@@ -22,65 +22,64 @@ APPICON = ASSETS / "AppIcon.appiconset"
 BRAND = ASSETS / "App Icon & Top Shelf Image.brandassets"
 README_ICON = ROOT / "docs/icon.png"
 
-# Palette: deep cinema red, lit from the top.
-BG_TOP = "#ff4a5c"
-BG_MID = "#d0122f"
-BG_BOTTOM = "#5c0414"
+# Palette: violet to cinema red to amber, lit from the top left.
+BG_START = "#5b2bd9"
+BG_MID = "#d4145a"
+BG_END = "#ff8a3d"
 
 DEFS = f"""
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="{BG_TOP}"/>
-    <stop offset="0.45" stop-color="{BG_MID}"/>
-    <stop offset="1" stop-color="{BG_BOTTOM}"/>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="{BG_START}"/>
+    <stop offset="0.55" stop-color="{BG_MID}"/>
+    <stop offset="1" stop-color="{BG_END}"/>
   </linearGradient>
-  <radialGradient id="sheen" cx="0.3" cy="0.05" r="0.9">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.18"/>
+  <radialGradient id="sheen" cx="0.25" cy="0.05" r="0.9">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.16"/>
     <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="vignette" cx="0.5" cy="0.45" r="0.75">
-    <stop offset="0.6" stop-color="#000" stop-opacity="0"/>
-    <stop offset="1" stop-color="#000" stop-opacity="0.35"/>
-  </radialGradient>
   <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.06"/>
+    <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0.18"/>
   </linearGradient>
   <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="1"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.82"/>
+    <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
   </linearGradient>
-  <filter id="lift" x="-60%" y="-60%" width="220%" height="240%">
-    <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#3a0008" flood-opacity="0.40"/>
+  <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
+    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#2a0030" flood-opacity="0.35"/>
   </filter>
 </defs>
 """
 
-# Glyph in a 1024 x 1024 space: a glass screen with a play triangle and a stand bar.
-SCREEN = '<rect x="196" y="250" width="632" height="430" rx="104"/>'
-PLAY = '<path d="M452 386 L452 544 L589 465 Z" stroke-linejoin="round" stroke-width="58"/>'
-STAND = '<rect x="400" y="732" width="224" height="40" rx="20"/>'
+# Glyph in a 1024 x 1024 space: frosted glass screens stacked like channels, a play triangle on the front one.
+PANES = (
+    '<rect x="314" y="200" width="520" height="360" rx="80" fill="#fff" opacity="0.16"/>'
+    '<rect x="264" y="280" width="560" height="390" rx="88" fill="#fff" opacity="0.22" filter="url(#lift)"/>'
+)
+SCREEN = '<rect x="210" y="370" width="600" height="420" rx="96"/>'
+PLAY = '<path d="M466 516 L466 644 L578 580 Z" stroke-linejoin="round" stroke-width="40"/>'
 
 
 def glyph(screen: bool = True, play: bool = True) -> str:
     parts = []
     if screen:
         parts.append(f"""
+  {PANES}
   <g filter="url(#lift)">
-    <g fill="url(#glass)" stroke="url(#rim)" stroke-width="32">{SCREEN}</g>
-    <g fill="#fff" opacity="0.92">{STAND}</g>
+    <g fill="url(#glass)">{SCREEN}</g>
+    <g fill="none" stroke="url(#rim)" stroke-width="6">{SCREEN}</g>
   </g>""")
     if play:
         parts.append(f"""
-  <g filter="url(#lift)" fill="#fff" stroke="#fff">{PLAY}</g>""")
+  <g fill="#fff" stroke="#fff">{PLAY}</g>""")
     return "".join(parts)
 
 
 def background(width: int, height: int) -> str:
     return f"""
   <rect width="{width}" height="{height}" fill="url(#bg)"/>
-  <rect width="{width}" height="{height}" fill="url(#sheen)"/>
-  <rect width="{width}" height="{height}" fill="url(#vignette)"/>"""
+  <rect width="{width}" height="{height}" fill="url(#sheen)"/>"""
 
 
 def svg(width: int, height: int, body: str) -> str:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+### Changed
+- Nouvelle icône (iOS, macOS, tvOS, Top Shelf) : écrans en verre dépoli empilés, lecture sur l'écran de devant,
+  sur un dégradé violet, rouge et orange
+
 ## 1.5.0
 
 ### Added
