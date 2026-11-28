@@ -203,8 +203,21 @@ final class XtreamClient: IPTVClient {
     }
 
     func shortEPG(forChannelRef ref: String) async throws -> [EPGEntry] {
-        let json = try await fetchJSON(action: "get_short_epg",
-                                       extra: [URLQueryItem(name: "stream_id", value: ref)])
+        let channel = URLQueryItem(name: "stream_id", value: ref)
+        let upcoming = try await listings(action: "get_short_epg",
+                                          extra: [channel, URLQueryItem(name: "limit", value: "10")])
+        let now = Date()
+        if upcoming.contains(where: { $0.start <= now && now < $0.end }) { return upcoming }
+        // Many panels' short guide starts after the programme on now: the day's table has it.
+        let table = (try? await listings(action: "get_simple_data_table", extra: [channel])) ?? []
+        let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
+        let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
+        return day.isEmpty ? upcoming : day
+    }
+
+    /// `epg_listings` of a guide action, with base64 titles and summaries decoded.
+    private func listings(action: String, extra: [URLQueryItem]) async throws -> [EPGEntry] {
+        let json = try await fetchJSON(action: action, extra: extra)
         guard let dict = json as? [String: Any],
               let listings = dict["epg_listings"] as? [[String: Any]] else { return [] }
         return listings.compactMap { entry in

@@ -53,16 +53,20 @@ final class EPGStore: ObservableObject {
 
     /// Programmes of `channel`, from the whole guide.
     /// The whole guide's programmes and the short guide's, merged: a whole guide often has holes (the
-    /// programme on now missing, only tonight's later ones), which the short guide fills. Programmes
-    /// starting at the same minute are kept once, as guides list a channel several times.
+    /// programme on now missing, only tonight's later ones), which the short guide fills.
     func entries(for channel: MediaItem) -> [EPGEntry] {
         let full = guide[channel.id] ?? []
         let short = shortGuide[channel.id] ?? []
-        guard !short.isEmpty || full.count > 1 else { return full }
-        var seen = Set<Int>()
-        return (full + short)
-            .sorted { $0.start < $1.start }
-            .filter { seen.insert(Int($0.start.timeIntervalSince1970 / 60)).inserted }
+        guard !short.isEmpty || full.count > 1 else { return full.filter { $0.end > $0.start } }
+        // One programme per start minute, the longest: guides list a channel several times, sometimes with
+        // programmes that end as they start, which would hide the real one.
+        var byMinute: [Int: EPGEntry] = [:]
+        for entry in full + short where entry.end > entry.start {
+            let minute = Int(entry.start.timeIntervalSince1970 / 60)
+            if let kept = byMinute[minute], kept.end >= entry.end { continue }
+            byMinute[minute] = entry
+        }
+        return byMinute.values.sorted { $0.start < $1.start }
     }
 
     /// What `channel` is showing right now.
