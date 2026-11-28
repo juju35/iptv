@@ -279,7 +279,7 @@ struct SystemPlayerView: View {
                     StandardPlayerView(player: player) { dismiss() }
                 }
                 #else
-                StandardPlayerView(player: player) { dismiss() }
+                StandardPlayerView(player: player, request: request) { dismiss() }
                 #endif
             } else {
                 #if !os(tvOS)
@@ -372,6 +372,8 @@ struct SystemPlayerView: View {
 /// bar and tabs stay hidden for the whole playback.
 struct StandardPlayerView: View {
     let player: AVPlayer
+    /// What plays, shown with the controls on macOS (iOS and tvOS have their own transport info).
+    var request: PlaybackRequest?
     let onClose: () -> Void
 
     #if !os(tvOS)
@@ -393,6 +395,9 @@ struct StandardPlayerView: View {
                     closeButton
                     Spacer()
                     FullScreenButton()
+                }
+                if let request {
+                    nowPlaying(request)
                 }
                 #endif
                 ChannelSwitchBar()
@@ -441,6 +446,26 @@ struct StandardPlayerView: View {
     #endif
 
     #if os(macOS)
+    /// The channel and its programme (or the title) at the bottom left, above AppKit's floating controls,
+    /// on a gradient so it reads over a bright picture.
+    private func nowPlaying(_ request: PlaybackRequest) -> some View {
+        VStack {
+            Spacer()
+            NowPlayingInfo(request: request)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 96)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 300)
+                        .allowsHitTesting(false)
+                }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea()
+    }
+
     private var closeButton: some View {
         Button(action: onClose) {
             Image(systemName: "xmark.circle.fill")

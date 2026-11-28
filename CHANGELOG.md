@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.3
+
+### Fixed
+- macOS : le lecteur système affiche la chaîne, le programme en cours (horaires, progression, résumé) et le suivant
+  avec les commandes, comme le lecteur VLC
+- Programme en cours manquant quand le guide complet n'avait que les programmes suivants : le guide court de la
+  chaîne complète désormais le guide complet au lieu d'être ignoré
+- Programmes en double dans « Ensuite » (chaîne listée plusieurs fois dans le guide XMLTV)
+
 ## 1.5.2
 
 ### Changed
