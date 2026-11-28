@@ -6,10 +6,13 @@
 - Guide de secours : un guide XMLTV public (xmltvfr.fr, « Complet » par défaut, ou France, TNT, une adresse
   personnalisée, ou désactivé dans Réglages › Guide de secours) comble ce que les guides du fournisseur omettent,
   dont le programme en cours qu'il ne liste plus. Téléchargé compressé une fois par 12 h, lu en flux, chaînes
-  associées par identifiant de guide ou par nom ; il ne remplace jamais les programmes du fournisseur
+  associées par identifiant de guide ou par nom (par nom seulement pour les chaînes francophones ou sans préfixe
+  de pays) ; il ne remplace jamais les programmes du fournisseur, et un programme qui déborde sur le suivant du
+  fournisseur est coupé à son début au lieu d'être écarté (il s'affiche alors aussi dans le lecteur)
 - Écran de chargement (logo, fournisseur, progression) au lancement et au changement de fournisseur, tant que
   ses listes ne sont pas affichées : l'app ne semble plus bloquée pendant ce temps. Avec des listes en cache,
-  il disparaît dès qu'elles s'affichent, la mise à jour continuant en arrière-plan
+  il disparaît dès qu'elles s'affichent, la mise à jour continuant en arrière-plan. Au bout de 6 s, il propose de
+  passer à un autre fournisseur ou de continuer sans attendre
 
 ### Fixed
 - DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou

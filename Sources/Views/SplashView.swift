@@ -3,7 +3,10 @@ import SwiftUI
 /// Shown over the app while the selected provider's lists load (launch, provider switch): the app's
 /// mark, the provider and a spinner, instead of screens that look ready but don't respond yet.
 struct SplashView: View {
+    @EnvironmentObject private var store: AppStore
     let provider: Provider?
+    /// After a few seconds: a provider slow to answer shouldn't hold the app.
+    @State private var offersWayOut = false
 
     var body: some View {
         ZStack {
@@ -26,10 +29,35 @@ struct SplashView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
                 }
+                if offersWayOut {
+                    wayOut
+                        .transition(.opacity)
+                }
             }
         }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .task(id: provider?.id) {
+            offersWayOut = false
+            try? await Task.sleep(for: .seconds(6))
+            withAnimation { offersWayOut = true }
+        }
+    }
+
+    /// Another provider, or the app as it is while this one keeps loading.
+    private var wayOut: some View {
+        VStack(spacing: 12) {
+            ForEach(store.providers.filter { $0.id != provider?.id }) { other in
+                Button {
+                    store.selectedProviderID = other.id
+                } label: {
+                    Text("Switch to \(other.name)")
+                        .frame(maxWidth: 320)
+                }
+            }
+            Button("Continue without waiting") { store.stopPreparing() }
+        }
+        .buttonStyle(.bordered)
+        .tint(.white)
     }
 
     #if os(tvOS)

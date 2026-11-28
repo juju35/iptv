@@ -72,7 +72,8 @@ enum FallbackGuide {
             return FallbackParser.parse(file: file, channels: wanted,
                                         window: Date().addingTimeInterval(-6 * 3600)...Date().addingTimeInterval(36 * 3600))
         }.value
-        if let guide, !guide.isEmpty { Cache.save(guide, key: cacheKey) }
+        // An empty result (no channel of this provider in the guide) is kept too: not downloaded again for 12 h.
+        if let guide { Cache.save(guide, key: cacheKey) }
         return guide
     }
 
@@ -224,12 +225,22 @@ private final class FallbackParser: NSObject, XMLParserDelegate {
         return delegate.programmes.mapValues { $0.sorted { $0.start < $1.start } }
     }
 
+    /// Countries whose channels the French guides can describe.
+    private static let frenchSpeaking: Set<String> = ["fr", "be", "ch", "lu", "mc", "ca", "qc"]
+
+    /// The country tag a provider puts before a channel's name ("FR | TF1", "UK: BBC One"), if any.
+    static func countryPrefix(_ name: String) -> String? {
+        let separator = name.firstIndex { $0 == "|" || $0 == ":" }
+        guard let separator else { return nil }
+        let tag = name[..<separator].trimmingCharacters(in: .whitespaces).lowercased()
+        return (2...3).contains(tag.count) && tag.allSatisfy(\.isLetter) ? tag : nil
+    }
+
     /// "FR | TF1 FHD", "TF1", "TF1.fr" → "tf1": no country prefix, quality tag, domain, accent or punctuation.
     static func key(_ name: String) -> String {
         var text = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
-        if let bar = text.lastIndex(of: "|") { text = String(text[text.index(after: bar)...]) }
-        if let colon = text.firstIndex(of: ":"), text.distance(from: text.startIndex, to: colon) <= 4 {
-            text = String(text[text.index(after: colon)...])
+        if let separator = text.firstIndex(where: { $0 == "|" || $0 == ":" }), countryPrefix(name) != nil {
+            text = String(text[text.index(after: separator)...])
         }
         for suffix in [".fr", ".be", ".ch", ".ca", ".lu", ".mc"] where text.hasSuffix(suffix) {
             text = String(text.dropLast(suffix.count))
@@ -255,7 +266,11 @@ private final class FallbackParser: NSObject, XMLParserDelegate {
         byKey[""] = nil
         for channel in channels {
             let key = Self.key(channel.name)
-            let guideId = channel.guideId.flatMap { byId[$0.lowercased()] } ?? (key.isEmpty ? nil : byKey[key])
+            // By name only for channels of French-speaking countries (or without a country tag): a German
+            // "RTL" isn't the guide's RTL.
+            let nameMatches = Self.countryPrefix(channel.name).map(Self.frenchSpeaking.contains) ?? true
+            let byName = nameMatches && !key.isEmpty ? byKey[key] : nil
+            let guideId = channel.guideId.flatMap { byId[$0.lowercased()] } ?? byName
             if let guideId { matches[guideId, default: []].append(channel.id) }
         }
         return matches

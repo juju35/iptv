@@ -1,10 +1,13 @@
 import Foundation
+import os
 
 /// Xtream Codes client (player_api.php).
 final class XtreamClient: IPTVClient {
     let provider: Provider
-    /// Set once `get_simple_data_table` answers nothing: not asked again for this client.
-    private var dayTableUnavailable = false
+    /// Set once `get_simple_data_table` answers nothing: not asked again for this client. Locked: channels
+    /// ask their guides at the same time.
+    private let dayTableState = OSAllocatedUnfairLock(initialState: false)
+    private var dayTableUnavailable: Bool { dayTableState.withLock { $0 } }
 
     init(provider: Provider) {
         self.provider = provider
@@ -220,7 +223,7 @@ final class XtreamClient: IPTVClient {
         // A cancelled table request is not "no table": don't hand back an incomplete guide as an answer.
         try Task.checkCancellation()
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
-        if table.isEmpty { dayTableUnavailable = true }
+        if table.isEmpty { dayTableState.withLock { $0 = true } }
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
         return day.isEmpty ? upcoming : day
     }

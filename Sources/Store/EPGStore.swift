@@ -46,7 +46,8 @@ final class EPGStore: ObservableObject {
         didSet { merged.removeAll() }
     }
     @Published private(set) var isLoadingFallback = false
-    private var fallbackTask: Task<Void, Never>?
+    /// The provider and source being loaded: a second request for them waits for that one.
+    private var fallbackInFlight: String?
     /// When each channel's short guide may be asked again.
     private var shortRetryAt: [String: Date] = [:]
     /// `entries(for:)` by channel: rows ask for it at every redraw.
@@ -80,9 +81,15 @@ final class EPGStore: ObservableObject {
         let fromShort = collapse(short)
         let fromFull = collapse(full).filter { entry in !fromShort.contains { isSameProgramme($0, entry) } }
         let provider = collapse(fromShort + fromFull)
-        // The fallback guide only fills hours the provider's guides leave empty.
-        let fills = collapse(fallback).filter { entry in
-            !provider.contains { $0.start < entry.end && entry.start < $0.end }
+        // The fallback guide only fills hours the provider's guides leave empty. Its times rarely match
+        // theirs to the minute: a programme running into the provider's next one is cut where that one
+        // starts (the programme on now that the provider no longer lists, 21:05–00:40 before its 00:35).
+        let fills = collapse(fallback).compactMap { entry -> EPGEntry? in
+            let overlapping = provider.filter { $0.start < entry.end && entry.start < $0.end }
+            guard let first = overlapping.min(by: { $0.start < $1.start }) else { return entry }
+            guard entry.start < first.start, first.start.timeIntervalSince(entry.start) >= 300 else { return nil }
+            return EPGEntry(id: entry.id, title: entry.title, start: entry.start, end: first.start,
+                            description: entry.description)
         }
         return (provider + fills).sorted { $0.start < $1.start }
     }
@@ -149,7 +156,11 @@ final class EPGStore: ObservableObject {
     /// is asked again at most every 10 minutes, sooner once its last known programme has ended, a
     /// minute later after a failure.
     func loadShortIfNeeded(for channel: MediaItem) async {
-        guard channel.kind == .live, let client = shortClient, current(for: channel) == nil,
+        // On the provider's guides only: the fallback guide never stands in for the provider's short guide.
+        let providerEntries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
+        let now = Date()
+        guard channel.kind == .live, let client = shortClient,
+              !providerEntries.contains(where: { $0.start <= now && now < $0.end }),
               !shortInFlight.contains(channel.id) else { return }
         if let retry = shortRetryAt[channel.id], Date() < retry { return }
         shortInFlight.insert(channel.id)
@@ -190,21 +201,38 @@ final class EPGStore: ObservableObject {
     /// Loads the fallback guide for the provider's channels in the background (cached for 12 hours); called
     /// with the provider's guide and when the fallback source changes.
     func refreshFallback(using store: AppStore, force: Bool = false) {
-        fallbackTask?.cancel()
         guard let provider = store.selectedProvider, FallbackGuideSource.current != .off, !Demo.isOn else {
             fallback = [:]
+            fallbackProviderID = nil
             return
         }
         let channels = store.liveItems
         guard !channels.isEmpty else { return }
-        fallbackTask = Task {
-            isLoadingFallback = true
-            defer { isLoadingFallback = false }
+        // The download and the parse can't be stopped midway: never two at once for the same guide.
+        let request = "\(provider.id)-\(FallbackGuideSource.current.rawValue)"
+        guard fallbackInFlight != request else { return }
+        if fallbackProviderID != provider.id {
+            fallback = [:]
+            fallbackProviderID = provider.id
+        }
+        fallbackInFlight = request
+        isLoadingFallback = true
+        Task {
+            defer {
+                if fallbackInFlight == request {
+                    fallbackInFlight = nil
+                    isLoadingFallback = false
+                }
+            }
             let loaded = await FallbackGuide.load(for: channels, providerID: provider.id, force: force)
-            guard !Task.isCancelled, store.selectedProvider?.id == provider.id else { return }
-            fallback = loaded ?? [:]
+            // A failure keeps what was shown; another provider's answer is dropped.
+            guard let loaded, store.selectedProvider?.id == provider.id,
+                  "\(provider.id)-\(FallbackGuideSource.current.rawValue)" == request else { return }
+            fallback = loaded
         }
     }
+
+    private var fallbackProviderID: Provider.ID?
 
     /// Loads the selected provider's guide: from the cache while it's fresh, otherwise from the
     /// provider (a stale cache is shown meanwhile). `force` always downloads it.

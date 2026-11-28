@@ -49,6 +49,10 @@ struct FallbackGuideSection: View {
             }
         }
         .onChange(of: source) { reload() }
+        // The custom address applies once typed (return, or leaving the settings), not at each key.
+        .onDisappear {
+            if source == FallbackGuideSource.custom.rawValue { reload() }
+        }
     }
 
     private func reload() {

@@ -95,6 +95,11 @@ final class AppStore: ObservableObject {
     /// The selected provider's lists aren't on screen yet (launch, provider switch): a splash covers the
     /// app meanwhile, as it can't be used and its first lists take a moment to build.
     @Published private(set) var isPreparing = true
+
+    /// The splash's way out when the provider is slow to answer: the app shows what it has meanwhile.
+    func stopPreparing() {
+        isPreparing = false
+    }
     /// Fresh install signed in to iCloud: its providers haven't arrived yet (see `ProviderSyncStore`).
     @Published var isWaitingForCloudProviders = false
     @Published var lastError: String?
@@ -255,10 +260,12 @@ final class AppStore: ObservableObject {
             return
         }
         if catalogProviderID != provider.id {
-            isPreparing = true
-            // Lets the splash show before the old lists go and the new ones are built.
-            try? await Task.sleep(for: .milliseconds(80))
-            guard selectedProvider?.id == provider.id else { return }
+            if !isPreparing {
+                isPreparing = true
+                // Lets the splash show before the old lists go and the new ones are built.
+                try? await Task.sleep(for: .milliseconds(80))
+                guard selectedProvider?.id == provider.id else { return }
+            }
             // Don't keep showing another provider's lists.
             catalog = Catalog()
             catalogProviderID = provider.id
