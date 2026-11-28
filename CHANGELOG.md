@@ -13,6 +13,7 @@
 ### Changed
 - Xtream : les chaînes sont associées au guide XMLTV sans tenir compte de la casse ni des espaces
 - Lecteur VLC : « DIRECT » en pastille rouge
+- Dépôt renommé juju35/iptv : archives de release `iptv-<version>-…zip`
 
 ## 1.4.0
 
