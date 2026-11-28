@@ -158,9 +158,9 @@ final class EPGStore: ObservableObject {
     func loadShortIfNeeded(for channel: MediaItem) async {
         // On the provider's guides only: the fallback guide never stands in for the provider's short guide.
         let providerEntries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
-        let now = Date()
+        let asked = Date()
         guard channel.kind == .live, let client = shortClient,
-              !providerEntries.contains(where: { $0.start <= now && now < $0.end }),
+              !providerEntries.contains(where: { $0.start <= asked && asked < $0.end }),
               !shortInFlight.contains(channel.id) else { return }
         if let retry = shortRetryAt[channel.id], Date() < retry { return }
         shortInFlight.insert(channel.id)
