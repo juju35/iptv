@@ -393,9 +393,33 @@ extension StalkerClient {
         guard channel.id.hasPrefix(prefix) else { return [] }
         let channelId = String(channel.id.dropFirst(prefix.count))
         try await ensureToken()
-        let js = try await fetchJS(type: "itv", action: "get_short_epg",
-                                   extra: [URLQueryItem(name: "ch_id", value: channelId),
-                                           URLQueryItem(name: "size", value: "10")])
+        let channel = URLQueryItem(name: "ch_id", value: channelId)
+        let upcoming = try await programmes(action: "get_short_epg", channelId: channelId,
+                                            extra: [channel, URLQueryItem(name: "size", value: "10")])
+        let now = Date()
+        guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
+            return upcoming
+        }
+        // The short guide starts after the programme on now: the day's table (page 0 is the one with
+        // the programme on now) has it.
+        let day = (try? await programmes(action: "get_simple_data_table", channelId: channelId, extra: [
+            channel, URLQueryItem(name: "date", value: Self.dayFormatter.string(from: now)),
+            URLQueryItem(name: "p", value: "0"),
+        ])) ?? []
+        try Task.checkCancellation()
+        return day.contains(where: { $0.start <= now && now < $0.end }) ? day : upcoming
+    }
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    /// The programmes of a guide action (`get_short_epg`'s list or a table's `data`).
+    private func programmes(action: String, channelId: String, extra: [URLQueryItem]) async throws -> [EPGEntry] {
+        let js = try await fetchJS(type: "itv", action: action, extra: extra)
         let programmes = (js as? [[String: Any]]) ?? ((js as? [String: Any])?["data"] as? [[String: Any]]) ?? []
         return programmes.compactMap { programme -> EPGEntry? in
             guard let start = Self.epgDate(programme["start_timestamp"] ?? programme["time"]),

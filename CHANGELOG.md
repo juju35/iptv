@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.1
+
+### Fixed
+- Programme en cours parfois absent de la liste des chaînes :
+  - une demande de guide court annulée (ligne sortie de l'écran en défilant) ou en échec bloquait la chaîne
+    10 min comme si elle n'avait pas de guide ; elle est redemandée au prochain affichage (1 min après un échec)
+  - les lignes affichées avant que le guide soit prêt (au lancement, au changement de fournisseur) le demandent
+    dès qu'il l'est
+  - à la fin du programme en cours, la ligne redemande la suite
+  - Xtream et Stalker : beaucoup de portails donnent un guide court qui commence après le programme en cours ;
+    il est alors complété par le guide du jour de la chaîne (`get_simple_data_table`), demandé seulement pour
+    les chaînes qui ont un guide
+  - les programmes sans durée d'un guide XMLTV, et les doublons de sources décalées de quelques minutes, ne
+    masquent plus le vrai programme
+
+### Changed
+- Liste des chaînes plus fluide : les programmes fusionnés (guide complet + guide court) sont gardés par chaîne
+  au lieu d'être recalculés à chaque affichage de ligne ; les guides courts attendent leur tour dans une file
+
 ## 1.6.0
 
 ### Added

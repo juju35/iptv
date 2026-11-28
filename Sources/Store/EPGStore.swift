@@ -4,7 +4,9 @@ import Foundation
 /// configurable time so channels show what's on without asking the provider again.
 @MainActor
 final class EPGStore: ObservableObject {
-    @Published private(set) var guide: [String: [EPGEntry]] = [:]
+    @Published private(set) var guide: [String: [EPGEntry]] = [:] {
+        didSet { merged.removeAll() }
+    }
     /// When the shown guide was downloaded.
     @Published private(set) var updatedAt: Date?
     @Published private(set) var isLoading = false
@@ -38,31 +40,43 @@ final class EPGStore: ObservableObject {
     /// Per-channel short guides, for channels the whole guide doesn't cover (no `xmltv.php`, unmatched
     /// guide ids, guide turned off): fetched as rows and the player show them.
     @Published private(set) var shortGuide: [String: [EPGEntry]] = [:]
-    private var shortFetchedAt: [String: Date] = [:]
+    /// When each channel's short guide may be asked again.
+    private var shortRetryAt: [String: Date] = [:]
+    /// `entries(for:)` by channel: rows ask for it at every redraw.
+    private var merged: [String: [EPGEntry]] = [:]
     private var shortInFlight: Set<String> = []
     private var shortClient: IPTVClient?
     /// Bumped when the provider changes, so a late answer for the previous one is dropped.
-    private var shortGeneration = 0
+    @Published private(set) var shortGeneration = 0
     /// Short guides fetched at once: a list scrolled quickly must not flood the provider.
-    private var shortRunning = 0
-    private static let shortConcurrency = 4
+    private let shortSlots = AsyncLimiter(limit: 4)
 
     init() {
         lifetime = UserDefaults.standard.object(forKey: Self.lifetimeKey) as? TimeInterval ?? 12 * 3600
     }
 
-    /// Programmes of `channel`, from the whole guide.
     /// The whole guide's programmes and the short guide's, merged: a whole guide often has holes (the
-    /// programme on now missing, only tonight's later ones), which the short guide fills. Programmes
-    /// starting at the same minute are kept once, as guides list a channel several times.
+    /// programme on now missing, only tonight's later ones), which the short guide fills.
     func entries(for channel: MediaItem) -> [EPGEntry] {
-        let full = guide[channel.id] ?? []
-        let short = shortGuide[channel.id] ?? []
-        guard !short.isEmpty || full.count > 1 else { return full }
-        var seen = Set<Int>()
-        return (full + short)
-            .sorted { $0.start < $1.start }
-            .filter { seen.insert(Int($0.start.timeIntervalSince1970 / 60)).inserted }
+        if let cached = merged[channel.id] { return cached }
+        let entries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
+        merged[channel.id] = entries
+        return entries
+    }
+
+    /// Guides list a channel several times, from sources a few minutes apart, sometimes with programmes
+    /// that end as they start: programmes without a duration are dropped, and of overlapping ones that
+    /// start within 10 minutes of each other the longest is kept.
+    static func merge(_ full: [EPGEntry], _ short: [EPGEntry]) -> [EPGEntry] {
+        var kept: [EPGEntry] = []
+        for entry in (full + short).filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
+            if let last = kept.last, entry.start < last.end, entry.start.timeIntervalSince(last.start) <= 600 {
+                if entry.end > last.end { kept[kept.count - 1] = entry }
+            } else {
+                kept.append(entry)
+            }
+        }
+        return kept
     }
 
     /// What `channel` is showing right now.
@@ -75,28 +89,43 @@ final class EPGStore: ObservableObject {
         entries(for: channel).first { $0.start >= date }
     }
 
+    private static let refreshInterval: TimeInterval = 600
+    private static let retryAfterFailure: TimeInterval = 60
+
     /// Fetches `channel`'s short guide when the whole guide has nothing on now for it. A channel
-    /// is asked again at most every 10 minutes, sooner once its last known programme has ended.
+    /// is asked again at most every 10 minutes, sooner once its last known programme has ended, a
+    /// minute later after a failure.
     func loadShortIfNeeded(for channel: MediaItem) async {
         guard channel.kind == .live, let client = shortClient, current(for: channel) == nil,
               !shortInFlight.contains(channel.id) else { return }
-        let known = shortGuide[channel.id] ?? []
-        let exhausted = !known.isEmpty && !known.contains { $0.end > Date() }
-        if let fetched = shortFetchedAt[channel.id], Date().timeIntervalSince(fetched) < (exhausted ? 60 : 600) { return }
+        if let retry = shortRetryAt[channel.id], Date() < retry { return }
         shortInFlight.insert(channel.id)
         defer { shortInFlight.remove(channel.id) }
-        while shortRunning >= Self.shortConcurrency {
-            try? await Task.sleep(for: .milliseconds(150))
-            if Task.isCancelled { return }
-        }
-        shortRunning += 1
-        defer { shortRunning -= 1 }
+        await shortSlots.acquire()
+        defer { shortSlots.release() }
+        guard !Task.isCancelled else { return }
         let generation = shortGeneration
-        let entries = (try? await client.shortEPG(for: channel)) ?? []
+        let entries: [EPGEntry]
+        do {
+            entries = try await client.shortEPG(for: channel)
+        } catch {
+            // Cancelled (the row scrolled away) or failed: not a "no guide" answer. Asked again on the
+            // row's next appearance, a minute later after a failure.
+            if generation == shortGeneration, !Task.isCancelled {
+                shortRetryAt[channel.id] = Date().addingTimeInterval(Self.retryAfterFailure)
+            }
+            return
+        }
         guard generation == shortGeneration else { return }
-        shortFetchedAt[channel.id] = Date()
-        let kept = entries.filter { $0.end > Date() }.sorted { $0.start < $1.start }
-        if !kept.isEmpty || shortGuide[channel.id] != nil { shortGuide[channel.id] = kept }
+        let now = Date()
+        let kept = entries.filter { $0.end > now }.sorted { $0.start < $1.start }
+        // Again in 10 minutes, or once the last known programme ends if that's sooner (never under a minute).
+        let refresh = min(now.addingTimeInterval(Self.refreshInterval), kept.last?.end ?? .distantFuture)
+        shortRetryAt[channel.id] = max(refresh, now.addingTimeInterval(Self.retryAfterFailure))
+        if !kept.isEmpty || shortGuide[channel.id] != nil {
+            shortGuide[channel.id] = kept
+            merged[channel.id] = nil
+        }
     }
 
     /// Loads the selected provider's guide: from the cache while it's fresh, otherwise from the
@@ -104,7 +133,8 @@ final class EPGStore: ObservableObject {
     func refresh(using store: AppStore, force: Bool = false) async {
         if store.selectedProvider?.id != providerID || shortClient == nil {
             shortGuide = [:]
-            shortFetchedAt = [:]
+            shortRetryAt = [:]
+            merged.removeAll()
             shortGeneration += 1
             shortClient = store.selectedProvider.map { store.client(for: $0) }
         }
@@ -178,6 +208,35 @@ final class EPGStore: ObservableObject {
 
         private static func fileURL(_ providerID: UUID) -> URL {
             directory.appending(path: "\(providerID.uuidString).json")
+        }
+    }
+}
+
+/// At most `limit` tasks past `acquire()` at once; the others wait their turn, in order.
+@MainActor
+final class AsyncLimiter {
+    private let limit: Int
+    private var running = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    func acquire() async {
+        if running < limit {
+            running += 1
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// Hands the slot to the next waiting task, else frees it.
+    func release() {
+        if waiting.isEmpty {
+            running -= 1
+        } else {
+            waiting.removeFirst().resume()
         }
     }
 }
