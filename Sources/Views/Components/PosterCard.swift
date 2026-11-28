@@ -8,7 +8,7 @@ struct PosterCard: View {
     /// Second caption line, e.g. the episode being watched ("S1 E3").
     var subtitle: String?
     var width: CGFloat = Theme.posterWidth
-    /// The name under the poster (the grids); Home's rows show the artwork alone, as Netflix does.
+    /// The name under the poster (the grids); Home's rows show the artwork alone.
     var showsTitle = true
 
     var body: some View {
@@ -83,7 +83,7 @@ struct PosterCard: View {
     #endif
 }
 
-/// A titled shelf of posters. Netflix-style: the artwork alone, no captions (channels keep their names), and a
+/// A titled shelf of posters: the artwork alone, no captions (channels keep their names), and a
 /// "See All" header that opens the whole list where there is one.
 struct MediaRow: View {
     let title: String

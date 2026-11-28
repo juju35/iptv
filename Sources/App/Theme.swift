@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dark, cinematic theme (Netflix-inspired, original palette).
+/// Dark, cinematic theme (original palette).
 enum Theme {
     static let background = Color(red: 0.055, green: 0.055, blue: 0.07)
     static let surface = Color(red: 0.11, green: 0.11, blue: 0.13)

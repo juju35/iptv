@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Netflix-style season picker followed by the selected season's episodes.
+/// Season picker followed by the selected season's episodes.
 struct SeasonEpisodesView: View {
     let detail: SeriesDetail
     @Binding var season: Int

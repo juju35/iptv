@@ -406,9 +406,6 @@
         }
       }
     },
-    "AppleIPTV" : {
-      "shouldTranslate" : false
-    },
     "Authentication failed: %@" : {
       "localizations" : {
         "de" : {

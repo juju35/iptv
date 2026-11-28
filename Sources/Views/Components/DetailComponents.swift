@@ -1,7 +1,7 @@
 import SwiftUI
 
 #if !os(tvOS)
-/// Netflix's top of the detail sheet: the artwork edge to edge, fading into the page under the title. The poster
+/// Top of the detail sheet: the artwork edge to edge, fading into the page under the title. The poster
 /// already loaded for the row shows at once, a sharper copy replaces it.
 struct DetailBackdrop: View {
     let item: MediaItem

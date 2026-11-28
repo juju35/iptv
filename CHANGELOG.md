@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0
+
+### Added
+- Live TV : chaque chaîne affiche le programme en cours (titre, horaires, progression) à la place de sa catégorie,
+  y compris quand le fournisseur n'a pas de guide complet : le guide court de la chaîne est alors demandé à
+  l'affichage de la ligne (4 à la fois, redemandé toutes les 10 min ou à la fin du dernier programme connu)
+- Lecteur : programme en cours avec horaires, barre de progression et résumé, puis le programme suivant ; mis à
+  jour à chaque changement de chaîne et à la fin d'un programme
+- Stalker : guide court par chaîne (`itv/get_short_epg`)
+
+### Changed
+- Xtream : les chaînes sont associées au guide XMLTV sans tenir compte de la casse ni des espaces
+- Lecteur VLC : « DIRECT » en pastille rouge
+- App et dépôt renommés IPTV (juju35/iptv) : projet Xcode `IPTV.xcodeproj`, archives de release
+  `iptv-<version>-…zip`
+
 ## 1.4.0
 
 ### Added
@@ -54,7 +70,7 @@
 ## 1.1.0
 
 ### Changed
-- Accueil façon Netflix : bannière plein écran sous la barre de navigation (Lecture, Ma liste, Plus d'infos),
+- Accueil : bannière plein écran sous la barre de navigation (Lecture, Ma liste, Plus d'infos),
   titre mis en avant tiré au hasard, rangées d'affiches sans légende, Top 10 films et séries (note du
   fournisseur) avec grands chiffres, « Tout afficher » sur chaque rangée, squelette animé pendant le chargement
 - Apple TV : billboard au-dessus des rangées qui suit l'affiche sous le focus (artwork, titre, infos, résumé)
@@ -72,7 +88,7 @@
 ## 1.0.0
 
 ### New
-- Client IPTV pour iPhone (iPhone Duo compris), iPad, Mac et Apple TV, en SwiftUI, à l'interface inspirée de Netflix :
+- Client IPTV pour iPhone (iPhone Duo compris), iPad, Mac et Apple TV, en SwiftUI, à l'interface de plateforme de streaming :
   accueil avec bannière et carrousels par catégorie, onglets Live TV, Films et Séries avec grille, filtre par
   catégorie et recherche
 - Fournisseurs Xtream Codes (identifiant / mot de passe) et Stalker / Ministra (adresse MAC), plusieurs comptes,

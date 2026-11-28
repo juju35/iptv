@@ -10,10 +10,10 @@ cd "$(dirname "$0")/.."
 log="${1:-}"
 if [ -z "$log" ]; then
   log="$(mktemp -t iptv-build).log"
-  [ -d AppleIPTV.xcodeproj ] || xcodegen --quiet
+  [ -d IPTV.xcodeproj ] || xcodegen --quiet
   # Analyzer rules need every file compiled in this log: a clean build in its own DerivedData.
   derived="$(mktemp -d -t iptv-derived)"
-  xcodebuild clean build -project AppleIPTV.xcodeproj -scheme IPTV \
+  xcodebuild clean build -project IPTV.xcodeproj -scheme IPTV \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
     CODE_SIGNING_ALLOWED=NO > "$log" || { tail -40 "$log"; exit 1; }
 fi

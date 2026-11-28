@@ -37,9 +37,9 @@ DERIVED=build/screenshots
 # APP / TV_APP=path/to/IPTV.app use those builds (the Screenshots workflow builds once).
 build() {
   local scheme="$1" destination="$2"
-  [ -d AppleIPTV.xcodeproj ] || xcodegen --quiet
+  [ -d IPTV.xcodeproj ] || xcodegen --quiet
   mkdir -p build
-  if ! xcodebuild build -quiet -project AppleIPTV.xcodeproj -scheme "$scheme" -configuration Debug \
+  if ! xcodebuild build -quiet -project IPTV.xcodeproj -scheme "$scheme" -configuration Debug \
     -destination "$destination" -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO \
     >"build/screenshots-$scheme.log" 2>&1; then
     cat "build/screenshots-$scheme.log"

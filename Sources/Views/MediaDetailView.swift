@@ -119,7 +119,7 @@ struct MediaDetailView: View {
 
     #if !os(tvOS)
     private static let titleOverlap: CGFloat = 40
-    /// Top right on iPhone and iPad, as on Netflix; where the system puts it on the Mac.
+    /// Top right on iPhone and iPad; where the system puts it on the Mac.
     #if os(iOS)
     private static let closePlacement = ToolbarItemPlacement.topBarTrailing
     #else
@@ -128,7 +128,7 @@ struct MediaDetailView: View {
     #endif
 
     #if os(tvOS)
-    /// Channels have favorites; movies and series go to My List, as on Netflix.
+    /// Channels have favorites; movies and series go to My List.
     private var favoriteButton: some View {
         let isFavorite = store.isFavorite(item)
         return Button {

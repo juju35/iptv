@@ -45,7 +45,7 @@ jobs:
       - name: Build iOS
         run: |
           set -o pipefail
-          xcodebuild build -project AppleIPTV.xcodeproj -scheme IPTV \
+          xcodebuild build -project IPTV.xcodeproj -scheme IPTV \
             -destination "id=${{ steps.sim.outputs.id }}" \
             CODE_SIGNING_ALLOWED=NO | tee "$RUNNER_TEMP/build.log" | xcbeautify --renderer github-actions
 
@@ -57,13 +57,13 @@ jobs:
       - name: Build macOS
         run: |
           set -o pipefail
-          xcodebuild build -project AppleIPTV.xcodeproj -scheme IPTV-macOS \
+          xcodebuild build -project IPTV.xcodeproj -scheme IPTV-macOS \
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
 
       - name: Build tvOS
         run: |
           set -o pipefail
-          xcodebuild build -project AppleIPTV.xcodeproj -scheme IPTV-tvOS \
+          xcodebuild build -project IPTV.xcodeproj -scheme IPTV-tvOS \
             -destination 'generic/platform=tvOS Simulator' \
             CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions

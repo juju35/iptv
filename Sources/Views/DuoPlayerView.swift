@@ -2,7 +2,7 @@
 import SwiftUI
 import AVFoundation
 
-/// Lays a player out around the fold of iPhone Duo (iOS 27.1+), Netflix-style.
+/// Lays a player out around the fold of iPhone Duo (iOS 27.1+), laptop-style.
 ///
 /// Uses the active *division* reserved region (Apple's recommended layout API, rather than
 /// the hinge angle); it exists only while the device is partially folded:
@@ -73,7 +73,7 @@ struct FoldAwarePlayerLayout<Video: View, Controls: View, Flat: View>: View {
     }
 }
 
-/// Netflix-style transport panel shown on the controls side of the fold.
+/// Transport panel shown on the controls side of the fold.
 struct FoldControlsPanel: View {
     let title: String
     /// Small artwork of what plays, under the title.
