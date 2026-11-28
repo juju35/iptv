@@ -337,7 +337,6 @@ struct ChannelInfoPanel: View {
     let error: String?
     let onWatch: () -> Void
 
-    @State private var epg: [EPGEntry] = []
     @State private var isLoadingEPG = true
 
     var body: some View {
@@ -391,14 +390,15 @@ struct ChannelInfoPanel: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: "\(channel.id)-\(guide.updatedAt?.timeIntervalSince1970 ?? 0)") { await loadEPG() }
+        .task(id: "\(channel.id)-\(guide.shortGeneration)") { await loadEPG() }
     }
 
     @ViewBuilder
     private var programme: some View {
         let now = Date()
-        let current = epg.first { $0.start <= now && now < $0.end }
-        let upcoming = epg.filter { $0.start > now }.prefix(5)
+        let schedule = guide.schedule(for: channel, at: now)
+        let current = schedule.first { $0.start <= now }
+        let upcoming = schedule.filter { $0.start > now }.prefix(5)
         if let current {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOW").font(.caption.weight(.heavy)).foregroundStyle(Theme.accent)
@@ -440,16 +440,10 @@ struct ChannelInfoPanel: View {
         }
     }
 
+    /// The whole guide when it has what's on, else the channel's short guide (shared with the rows).
     private func loadEPG() async {
         isLoadingEPG = true
         defer { isLoadingEPG = false }
-        // The whole guide when the provider has one, else the channel's short guide.
-        let cached = guide.entries(for: channel)
-        if !cached.isEmpty {
-            epg = cached
-            return
-        }
-        guard let provider = store.selectedProvider else { return }
-        epg = (try? await store.client(for: provider).shortEPG(forChannelRef: channel.playbackRef)) ?? []
+        await guide.loadShortIfNeeded(for: channel)
     }
 }

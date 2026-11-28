@@ -15,7 +15,8 @@ struct MediaDetailView: View {
     /// Fetched when the list didn't carry it (Xtream movies, some series).
     @State private var loadedPlot: String?
     @State private var selectedSeason: Int?
-    @State private var epg: [EPGEntry] = []
+    /// What's on the channel and next, from the shared guide.
+    private var epg: [EPGEntry] { item.kind == .live ? guide.schedule(for: item) : [] }
     @State private var playback: PlaybackRequest?
     @State private var loadError: String?
     @State private var isResolving = false
@@ -296,8 +297,7 @@ extension MediaDetailView {
             loadedPlot = try? await client.plot(for: item)
         }
         if item.kind == .live {
-            let cached = guide.entries(for: item).filter { $0.end > Date() }
-            epg = cached.isEmpty ? ((try? await client.shortEPG(forChannelRef: item.playbackRef)) ?? []) : cached
+            await guide.loadShortIfNeeded(for: item)
         }
     }
 

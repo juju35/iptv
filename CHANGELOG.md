@@ -8,6 +8,11 @@
 - Synchro audio : la session audio est prête avant que VLC ouvre sa sortie, pour que la latence Bluetooth / AirPlay
   soit bien compensée dès le départ
 - Liste des chaînes : une ligne sortie puis revenue pendant qu'elle attendait son tour redemande bien son guide
+- Programmes en double ou mal placés (TF1…) quand le guide mêle des sources aux horaires décalés : deux
+  programmes qui se chevauchent sur plus de la moitié du plus court ne font qu'un (le plus long est gardé), et
+  « Ensuite » ne liste que ce qui commence après la fin du programme en cours
+- Fiche de la chaîne (Live TV, détail) : elle lit le guide partagé et demande le guide court comme les lignes,
+  au lieu d'une copie figée qui ignorait le guide court quand le guide complet n'avait pas le programme en cours
 
 ### Changed
 - Réglage DNS : texte orienté confidentialité / fiabilité, signale que les noms du réseau local ne sont plus

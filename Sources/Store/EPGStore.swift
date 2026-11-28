@@ -64,19 +64,27 @@ final class EPGStore: ObservableObject {
         return entries
     }
 
-    /// Guides list a channel several times, from sources a few minutes apart, sometimes with programmes
-    /// that end as they start: programmes without a duration are dropped, and of overlapping ones that
-    /// start within 10 minutes of each other the longest is kept.
+    /// Guides list a channel several times, from sources whose times differ, sometimes with programmes
+    /// that end as they start: programmes without a duration are dropped, and two programmes overlapping
+    /// for more than half of the shorter one are the same programme, of which the longest is kept.
     static func merge(_ full: [EPGEntry], _ short: [EPGEntry]) -> [EPGEntry] {
         var kept: [EPGEntry] = []
         for entry in (full + short).filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
-            if let last = kept.last, entry.start < last.end, entry.start.timeIntervalSince(last.start) <= 600 {
-                if entry.end > last.end { kept[kept.count - 1] = entry }
+            if let last = kept.last, isSameProgramme(last, entry) {
+                if entry.end.timeIntervalSince(entry.start) > last.end.timeIntervalSince(last.start) {
+                    kept[kept.count - 1] = entry
+                }
             } else {
                 kept.append(entry)
             }
         }
         return kept
+    }
+
+    private static func isSameProgramme(_ lhs: EPGEntry, _ rhs: EPGEntry) -> Bool {
+        let overlap = min(lhs.end, rhs.end).timeIntervalSince(max(lhs.start, rhs.start))
+        let shorter = min(lhs.end.timeIntervalSince(lhs.start), rhs.end.timeIntervalSince(rhs.start))
+        return overlap > shorter / 2
     }
 
     /// What `channel` is showing right now.
@@ -86,7 +94,16 @@ final class EPGStore: ObservableObject {
 
     /// What `channel` shows after the current programme.
     func next(for channel: MediaItem, at date: Date = Date()) -> EPGEntry? {
-        entries(for: channel).first { $0.start >= date }
+        schedule(for: channel, at: date).first { $0.start >= date }
+    }
+
+    /// The programme on now, then those starting once it ends: a programme still listed as starting
+    /// during the current one (a source whose times are off) is not shown as coming next.
+    func schedule(for channel: MediaItem, at date: Date = Date()) -> [EPGEntry] {
+        let entries = entries(for: channel)
+        let current = entries.first { $0.start <= date && date < $0.end }
+        let after = current?.end ?? date
+        return (current.map { [$0] } ?? []) + entries.filter { $0.start >= after }
     }
 
     private static let refreshInterval: TimeInterval = 600
