@@ -12,8 +12,9 @@ extension AVPlayerItem {
         }
         externalMetadata = metadata
         guard let artworkURL else { return }
-        Task { @MainActor in
-            guard let image = await ImageLoader.shared.image(for: artworkURL, maxPixelSize: 600),
+        // Weak: an item already replaced (channel switch) is not kept alive nor updated.
+        Task { @MainActor [weak self] in
+            guard let image = await ImageLoader.shared.image(for: artworkURL, maxPixelSize: 600), let self,
                   let data = UIImage(cgImage: image).pngData() else { return }
             let artwork = Self.metadataItem(.commonIdentifierArtwork, value: data as NSData)
             artwork.dataType = kCMMetadataBaseDataType_PNG as String

@@ -6,7 +6,7 @@ import Network
 ///
 /// Applied to the whole app through Network's default privacy context: the app's requests, the guide and
 /// the system player resolve through it, HTTPS included. VLC resolves names on its own, so its HTTP stream
-/// URLs are looked up here and played by address.
+/// URLs are looked up here and played by address when the network's DNS blocks them.
 enum EncryptedDNS: String, CaseIterable, Identifiable {
     case system
     case cloudflare
@@ -72,16 +72,44 @@ enum EncryptedDNS: String, CaseIterable, Identifiable {
         cache.clear()
     }
 
-    /// `url` with its host replaced by an address from the encrypted resolver, for VLC: HTTP only (an
-    /// HTTPS certificate wouldn't match an address), unchanged when the resolver is the network's or the
-    /// lookup fails.
+    /// `url` with its host replaced by an address from the encrypted resolver, for VLC, but only when the
+    /// network's DNS doesn't find the host or answers other addresses (a block): VLC then sends the address
+    /// as the host name, which servers behind a CDN or a reverse proxy refuse. HTTP only (an HTTPS
+    /// certificate wouldn't match an address); unchanged for local names and when a lookup fails.
     static func playableByVLC(_ url: URL) async -> URL {
         guard url.scheme?.lowercased() == "http", let host = url.host, !isAddress(host),
+              host.contains("."), !host.lowercased().hasSuffix(".local"),
               let jsonURL = current.jsonURL,
-              let address = await address(of: host, using: jsonURL),
+              let encrypted = await addresses(of: host, using: jsonURL), !encrypted.isEmpty else { return url }
+        let network = await networkAddresses(of: host)
+        let blocked = network.isEmpty || network.isDisjoint(with: encrypted)
+            || network.contains { $0.hasPrefix("127.") || $0 == "0.0.0.0" }
+        guard blocked, let address = encrypted.sorted().first,
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
         components.host = address
         return components.url ?? url
+    }
+
+    /// The host's IPv4 addresses from the network's DNS (`getaddrinfo`, as VLC resolves them).
+    private static func networkAddresses(of host: String) async -> Set<String> {
+        await Task.detached(priority: .userInitiated) {
+            var hints = addrinfo()
+            hints.ai_family = AF_INET
+            hints.ai_socktype = SOCK_STREAM
+            var result: UnsafeMutablePointer<addrinfo>?
+            guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else { return [] }
+            defer { freeaddrinfo(first) }
+            var addresses = Set<String>()
+            for info in sequence(first: first, next: { $0.pointee.ai_next }) {
+                guard let socketAddress = info.pointee.ai_addr else { continue }
+                var name = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+                if getnameinfo(socketAddress, info.pointee.ai_addrlen, &name, socklen_t(name.count),
+                               nil, 0, NI_NUMERICHOST) == 0 {
+                    addresses.insert(String(cString: name))
+                }
+            }
+            return addresses
+        }.value
     }
 
     private static func isAddress(_ host: String) -> Bool {
@@ -90,8 +118,8 @@ enum EncryptedDNS: String, CaseIterable, Identifiable {
 
     private static let cache = AddressCache()
 
-    private static func address(of host: String, using jsonURL: URL) async -> String? {
-        if let cached = await cache.address(for: host) { return cached }
+    private static func addresses(of host: String, using jsonURL: URL) async -> Set<String>? {
+        if let cached = await cache.addresses(for: host) { return cached }
         guard var components = URLComponents(url: jsonURL, resolvingAgainstBaseURL: false) else { return nil }
         components.queryItems = [URLQueryItem(name: "name", value: host), URLQueryItem(name: "type", value: "A")]
         guard let url = components.url else { return nil }
@@ -99,26 +127,27 @@ enum EncryptedDNS: String, CaseIterable, Identifiable {
         request.setValue("application/dns-json", forHTTPHeaderField: "Accept")
         guard let (data, _) = try? await URLSession.shared.data(for: request),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let answers = json["Answer"] as? [[String: Any]],
-              // Type 1: an IPv4 address (CNAMEs come first in the answer).
-              let answer = answers.first(where: { ($0["type"] as? Int) == 1 }),
-              let address = answer["data"] as? String else { return nil }
-        let ttl = (answer["TTL"] as? Int).map(TimeInterval.init) ?? 300
-        await cache.store(address, for: host, ttl: max(ttl, 60))
-        return address
+              let answers = json["Answer"] as? [[String: Any]] else { return nil }
+        // Type 1: an IPv4 address (CNAMEs come first in the answer).
+        let records = answers.filter { ($0["type"] as? Int) == 1 }
+        let addresses = Set(records.compactMap { $0["data"] as? String })
+        guard !addresses.isEmpty else { return nil }
+        let ttl = records.compactMap { $0["TTL"] as? Int }.min().map(TimeInterval.init) ?? 300
+        await cache.store(addresses, for: host, ttl: max(ttl, 60))
+        return addresses
     }
 }
 
 private actor AddressCache {
-    private var entries: [String: (address: String, expires: Date)] = [:]
+    private var entries: [String: (addresses: Set<String>, expires: Date)] = [:]
 
-    func address(for host: String) -> String? {
+    func addresses(for host: String) -> Set<String>? {
         guard let entry = entries[host], entry.expires > Date() else { return nil }
-        return entry.address
+        return entry.addresses
     }
 
-    func store(_ address: String, for host: String, ttl: TimeInterval) {
-        entries[host] = (address, Date().addingTimeInterval(ttl))
+    func store(_ addresses: Set<String>, for host: String, ttl: TimeInterval) {
+        entries[host] = (addresses, Date().addingTimeInterval(ttl))
     }
 
     nonisolated func clear() {

@@ -39,7 +39,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             applyAudioDelay()
         }
     }
-    private var delayApplied = false
+    @ObservationIgnored private var delayApplied = false
 
     override init() {
         super.init()
@@ -50,16 +50,17 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     }
 
     func start(_ request: PlaybackRequest) {
-        #if !os(macOS)
-        // A movie-playback session makes VLC's audio output read the route's latency (AirPods, Bluetooth
-        // speakers, AirPlay) and play the sound that much earlier, so it stays on the picture.
-        Task.detached(priority: .userInitiated) {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            try? AVAudioSession.sharedInstance().setActive(true)
-        }
-        #endif
         startTask?.cancel()
         startTask = Task {
+            #if !os(macOS)
+            // A movie-playback session makes VLC's audio output read the route's latency (AirPods,
+            // Bluetooth speakers, AirPlay) and play the sound that much earlier, so it stays on the
+            // picture: set before VLC opens its output. Off the main thread (flagged as a hang risk).
+            await Task.detached(priority: .userInitiated) {
+                try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+                try? AVAudioSession.sharedInstance().setActive(true)
+            }.value
+            #endif
             let url = await EncryptedDNS.playableByVLC(request.url)
             guard !Task.isCancelled else { return }
             play(url, request: request)
@@ -82,7 +83,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         }
         player.media = media
         delayApplied = false
-        print("[VLC] playing \(url.absoluteString)")
+        // The host only: Xtream stream URLs carry the account's username and password.
+        print("[VLC] playing a stream from \(url.host ?? "?")")
         player.play()
     }
 

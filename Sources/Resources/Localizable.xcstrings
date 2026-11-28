@@ -2137,24 +2137,24 @@
         }
       }
     },
-    "Resolves the providers' addresses through an encrypted resolver, when the network's DNS blocks them. With VLC, only HTTP streams use it." : {
+    "Resolves names through an encrypted resolver, for privacy or when the network's DNS is unreliable. Names only known to your local network are no longer found." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Löst die Adressen der Anbieter über einen verschlüsselten Resolver auf, wenn das DNS des Netzwerks sie sperrt. Mit VLC nutzen ihn nur HTTP-Streams."
+            "value" : "Löst Namen über einen verschlüsselten Resolver auf, für mehr Privatsphäre oder wenn das DNS des Netzwerks unzuverlässig ist. Namen, die nur dein lokales Netzwerk kennt, werden nicht mehr gefunden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resuelve las direcciones de los proveedores con un resolvedor cifrado cuando el DNS de la red las bloquea. Con VLC, solo lo usan las emisiones HTTP."
+            "value" : "Resuelve los nombres con un resolvedor cifrado, por privacidad o cuando el DNS de la red no es fiable. Los nombres que solo conoce tu red local dejan de encontrarse."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résout les adresses des fournisseurs avec un résolveur chiffré quand le DNS du réseau les bloque. Avec VLC, seuls les flux HTTP l’utilisent."
+            "value" : "Résout les noms avec un résolveur chiffré, pour la confidentialité ou quand le DNS du réseau est peu fiable. Les noms connus seulement de votre réseau local ne sont plus trouvés."
           }
         }
       }

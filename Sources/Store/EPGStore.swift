@@ -101,9 +101,10 @@ final class EPGStore: ObservableObject {
         if let retry = shortRetryAt[channel.id], Date() < retry { return }
         shortInFlight.insert(channel.id)
         defer { shortInFlight.remove(channel.id) }
-        await shortSlots.acquire()
+        // Cancelled while waiting (the row scrolled away): gives up its turn and its in-flight mark, so the
+        // row asks again as soon as it's back.
+        guard await shortSlots.acquire() else { return }
         defer { shortSlots.release() }
-        guard !Task.isCancelled else { return }
         let generation = shortGeneration
         let entries: [EPGEntry]
         do {
@@ -212,23 +213,33 @@ final class EPGStore: ObservableObject {
     }
 }
 
-/// At most `limit` tasks past `acquire()` at once; the others wait their turn, in order.
+/// At most `limit` tasks past `acquire()` at once; the others wait their turn, in order. A task
+/// cancelled while waiting leaves the line.
 @MainActor
 final class AsyncLimiter {
     private let limit: Int
     private var running = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var waiting: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
 
     init(limit: Int) {
         self.limit = limit
     }
 
-    func acquire() async {
+    /// True once the task holds a slot (to `release()`), false when it was cancelled before.
+    func acquire() async -> Bool {
+        guard !Task.isCancelled else { return false }
         if running < limit {
             running += 1
-            return
+            return true
         }
-        await withCheckedContinuation { waiting.append($0) }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                waiting.append((id, continuation))
+            }
+        } onCancel: {
+            Task { @MainActor in self.leave(id) }
+        }
     }
 
     /// Hands the slot to the next waiting task, else frees it.
@@ -236,7 +247,12 @@ final class AsyncLimiter {
         if waiting.isEmpty {
             running -= 1
         } else {
-            waiting.removeFirst().resume()
+            waiting.removeFirst().continuation.resume(returning: true)
         }
+    }
+
+    private func leave(_ id: UUID) {
+        guard let index = waiting.firstIndex(where: { $0.id == id }) else { return }
+        waiting.remove(at: index).continuation.resume(returning: false)
     }
 }

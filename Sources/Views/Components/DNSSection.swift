@@ -25,11 +25,12 @@ struct DNSSection: View {
             Text("Network")
         } footer: {
             Text("""
-                Resolves the providers' addresses through an encrypted resolver, when the network's DNS blocks \
-                them. With VLC, only HTTP streams use it.
+                Resolves names through an encrypted resolver, for privacy or when the network's DNS is \
+                unreliable. Names only known to your local network are no longer found.
                 """)
         }
         .onChange(of: choice) { EncryptedDNS.apply() }
-        .onChange(of: customURL) { EncryptedDNS.apply() }
+        // The custom address applies once typed (return, or leaving the settings), not at each key.
+        .onDisappear { EncryptedDNS.apply() }
     }
 }

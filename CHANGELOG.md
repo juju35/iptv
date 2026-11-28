@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.2
+
+### Fixed
+- DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou
+  répond d'autres adresses ; les panels derrière un CDN ou un reverse proxy (qui ont besoin du nom) restent lisibles
+- Synchro audio : la session audio est prête avant que VLC ouvre sa sortie, pour que la latence Bluetooth / AirPlay
+  soit bien compensée dès le départ
+- Liste des chaînes : une ligne sortie puis revenue pendant qu'elle attendait son tour redemande bien son guide
+
+### Changed
+- Réglage DNS : texte orienté confidentialité / fiabilité, signale que les noms du réseau local ne sont plus
+  trouvés ; l'adresse personnalisée s'applique une fois saisie, plus à chaque frappe
+- Les journaux du lecteur VLC n'affichent plus l'URL du flux (identifiants Xtream), seulement le serveur
+
 ## 1.6.1
 
 ### Fixed
