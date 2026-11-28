@@ -51,7 +51,6 @@ final class EPGStore: ObservableObject {
         lifetime = UserDefaults.standard.object(forKey: Self.lifetimeKey) as? TimeInterval ?? 12 * 3600
     }
 
-    /// Programmes of `channel`, from the whole guide.
     /// The whole guide's programmes and the short guide's, merged: a whole guide often has holes (the
     /// programme on now missing, only tonight's later ones), which the short guide fills.
     func entries(for channel: MediaItem) -> [EPGEntry] {
