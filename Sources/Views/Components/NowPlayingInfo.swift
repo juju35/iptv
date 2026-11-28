@@ -1,13 +1,41 @@
 import SwiftUI
 
-/// What plays, shown with the player controls: the channel with the programme on now (title, time slot,
-/// progress, summary) and the next one, kept current by the minute; the series and the episode, or the
-/// movie's title.
+/// What plays, shown with the player controls: the channel's logo or the poster, then the channel with the
+/// programme on now (title, time slot, progress, summary) and the next one, kept current by the minute; the
+/// series and the episode, or the movie's title.
 struct NowPlayingInfo: View {
     @EnvironmentObject private var guide: EPGStore
     let request: PlaybackRequest
 
     var body: some View {
+        HStack(alignment: .center, spacing: Self.artworkSpacing) {
+            artwork
+            details
+        }
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.6), radius: 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The channel's logo on its tile, else the poster or episode still at its own aspect ratio.
+    @ViewBuilder private var artwork: some View {
+        if let channel = request.channel {
+            ChannelLogo(channel: channel)
+                .frame(width: Self.logoSize.width, height: Self.logoSize.height)
+        } else if let url = request.artworkURL {
+            RemoteImage(url: url, maxPixelSize: 400) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                GeneratedArtwork(title: request.title, kind: .movie)
+                    .aspectRatio(Theme.posterAspect, contentMode: .fit)
+            }
+            .frame(maxWidth: Self.posterHeight * 16 / 9, maxHeight: Self.posterHeight)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    private var details: some View {
         TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 6) {
                 Text(request.channel?.name ?? request.title)
@@ -34,9 +62,6 @@ struct NowPlayingInfo: View {
                 if let channel = request.channel { await guide.loadShortIfNeeded(for: channel) }
             }
         }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.6), radius: 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func refreshKey(at date: Date) -> String {
@@ -93,6 +118,9 @@ struct NowPlayingInfo: View {
     private static let timeFont = Font.callout.monospacedDigit()
     private static let badgeFont = Font.caption.weight(.heavy)
     private static let progressWidth: CGFloat = 360
+    private static let logoSize = CGSize(width: 180, height: 108)
+    private static let posterHeight: CGFloat = 180
+    private static let artworkSpacing: CGFloat = 28
     #else
     private static let titleFont = Font.headline
     private static let programmeFont = Font.subheadline.weight(.semibold)
@@ -100,5 +128,8 @@ struct NowPlayingInfo: View {
     private static let timeFont = Font.caption.monospacedDigit()
     private static let badgeFont = Font.caption2.weight(.heavy)
     private static let progressWidth: CGFloat = 220
+    private static let logoSize = CGSize(width: 96, height: 58)
+    private static let posterHeight: CGFloat = 96
+    private static let artworkSpacing: CGFloat = 14
     #endif
 }

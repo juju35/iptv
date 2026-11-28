@@ -45,6 +45,19 @@ final class PlayerController {
             metadata.append(Self.metadataItem(.iTunesMetadataTrackSubTitle, value: subtitle))
         }
         item.externalMetadata = metadata
+        if let artworkURL = request.artworkURL {
+            // The logo or poster in AVKit's info panel and in Now Playing, once downloaded.
+            Task { @MainActor in
+                guard let image = await ImageLoader.shared.image(for: artworkURL, maxPixelSize: 600),
+                      let data = UIImage(cgImage: image).pngData() else { return }
+                let artwork = AVMutableMetadataItem()
+                artwork.identifier = .commonIdentifierArtwork
+                artwork.value = data as NSData
+                artwork.dataType = kCMMetadataBaseDataType_PNG as String
+                artwork.extendedLanguageTag = "und"
+                item.externalMetadata = metadata + [artwork]
+            }
+        }
         #endif
 
         // Observe before attaching to the player: attaching is what starts loading.

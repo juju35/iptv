@@ -2,6 +2,11 @@
 
 ## 1.5.3
 
+### Added
+- Lecteur : logo de la chaîne, ou jaquette du film / de la série, à côté du titre et du programme (VLC sur iOS,
+  macOS et Apple TV, lecteur système macOS) ; le lecteur système iOS / Apple TV la reçoit aussi dans ses
+  métadonnées (panneau d'infos, À l'écoute)
+
 ### Fixed
 - macOS : le lecteur système affiche la chaîne, le programme en cours (horaires, progression, résumé) et le suivant
   avec les commandes, comme le lecteur VLC
