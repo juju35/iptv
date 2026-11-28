@@ -104,6 +104,8 @@ struct SettingsView: View {
 
                 ProgrammeGuideSection()
 
+                FallbackGuideSection()
+
                 AudioSyncSection()
 
                 DNSSection()

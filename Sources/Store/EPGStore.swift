@@ -40,6 +40,13 @@ final class EPGStore: ObservableObject {
     /// Per-channel short guides, for channels the whole guide doesn't cover (no `xmltv.php`, unmatched
     /// guide ids, guide turned off): fetched as rows and the player show them.
     @Published private(set) var shortGuide: [String: [EPGEntry]] = [:]
+    /// The public fallback guide's programmes (`FallbackGuide`), by `MediaItem.id`: fills only what the
+    /// provider's guides leave out.
+    @Published private(set) var fallback: [String: [EPGEntry]] = [:] {
+        didSet { merged.removeAll() }
+    }
+    @Published private(set) var isLoadingFallback = false
+    private var fallbackTask: Task<Void, Never>?
     /// When each channel's short guide may be asked again.
     private var shortRetryAt: [String: Date] = [:]
     /// `entries(for:)` by channel: rows ask for it at every redraw.
@@ -59,7 +66,8 @@ final class EPGStore: ObservableObject {
     /// programme on now missing, only tonight's later ones), which the short guide fills.
     func entries(for channel: MediaItem) -> [EPGEntry] {
         if let cached = merged[channel.id] { return cached }
-        let entries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
+        let entries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [],
+                                 fallback: fallback[channel.id] ?? [])
         merged[channel.id] = entries
         return entries
     }
@@ -68,10 +76,15 @@ final class EPGStore: ObservableObject {
     /// from sources whose times differ. Its programmes fill the hours the short guide doesn't cover, and
     /// within each source two programmes overlapping for more than half of the shorter one are the same
     /// programme, of which the longest is kept. Programmes without a duration are dropped.
-    static func merge(_ full: [EPGEntry], _ short: [EPGEntry]) -> [EPGEntry] {
+    static func merge(_ full: [EPGEntry], _ short: [EPGEntry], fallback: [EPGEntry] = []) -> [EPGEntry] {
         let fromShort = collapse(short)
         let fromFull = collapse(full).filter { entry in !fromShort.contains { isSameProgramme($0, entry) } }
-        return collapse(fromShort + fromFull)
+        let provider = collapse(fromShort + fromFull)
+        // The fallback guide only fills hours the provider's guides leave empty.
+        let fills = collapse(fallback).filter { entry in
+            !provider.contains { $0.start < entry.end && entry.start < $0.end }
+        }
+        return (provider + fills).sorted { $0.start < $1.start }
     }
 
     private static func collapse(_ entries: [EPGEntry]) -> [EPGEntry] {
@@ -174,9 +187,29 @@ final class EPGStore: ObservableObject {
         }
     }
 
+    /// Loads the fallback guide for the provider's channels in the background (cached for 12 hours); called
+    /// with the provider's guide and when the fallback source changes.
+    func refreshFallback(using store: AppStore, force: Bool = false) {
+        fallbackTask?.cancel()
+        guard let provider = store.selectedProvider, FallbackGuideSource.current != .off, !Demo.isOn else {
+            fallback = [:]
+            return
+        }
+        let channels = store.liveItems
+        guard !channels.isEmpty else { return }
+        fallbackTask = Task {
+            isLoadingFallback = true
+            defer { isLoadingFallback = false }
+            let loaded = await FallbackGuide.load(for: channels, providerID: provider.id, force: force)
+            guard !Task.isCancelled, store.selectedProvider?.id == provider.id else { return }
+            fallback = loaded ?? [:]
+        }
+    }
+
     /// Loads the selected provider's guide: from the cache while it's fresh, otherwise from the
     /// provider (a stale cache is shown meanwhile). `force` always downloads it.
     func refresh(using store: AppStore, force: Bool = false) async {
+        refreshFallback(using: store, force: force)
         if store.selectedProvider?.id != providerID || shortClient == nil {
             shortGuide = [:]
             shortRetryAt = [:]

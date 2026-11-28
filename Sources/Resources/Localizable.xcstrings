@@ -783,6 +783,28 @@
         }
       }
     },
+    "Custom XMLTV address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene XMLTV-Adresse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección XMLTV personalizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse XMLTV personnalisée"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -962,6 +984,28 @@
         }
       }
     },
+    "Fallback guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersatz-Programmführer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía de respaldo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide de secours"
+          }
+        }
+      }
+    },
     "Favorites" : {
       "localizations" : {
         "de" : {
@@ -980,6 +1024,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        }
+      }
+    },
+    "Fills in what the provider's guides leave out, such as the programme on now once the provider stops listing it. Guide by xmltvfr.fr (XML-TV-Fr), updated daily; %lld channels matched by name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergänzt, was in den Programmführern des Anbieters fehlt, etwa die laufende Sendung, wenn der Anbieter sie nicht mehr aufführt. Programmführer von xmltvfr.fr (XML-TV-Fr), täglich aktualisiert; %lld Sender über den Namen zugeordnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa lo que falta en las guías del proveedor, como el programa en emisión cuando el proveedor deja de listarlo. Guía de xmltvfr.fr (XML-TV-Fr), actualizada a diario; %lld canales asociados por nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complète ce que les guides du fournisseur omettent, comme le programme en cours quand le fournisseur ne le liste plus. Guide de xmltvfr.fr (XML-TV-Fr), mis à jour chaque jour ; %lld chaînes associées par leur nom."
           }
         }
       }
@@ -1208,6 +1274,9 @@
       }
     },
     "https://dns.example.com/dns-query" : {
+      "shouldTranslate" : false
+    },
+    "https://example.com/guide.xml.gz" : {
       "shouldTranslate" : false
     },
     "If the sound is ahead of the picture, play it later; if it lags behind, play it earlier." : {
@@ -2068,6 +2137,28 @@
         }
       }
     },
+    "Off: channels only show what the provider's guides list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Sender zeigen nur, was die Programmführer des Anbieters enthalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada: los canales solo muestran lo que indican las guías del proveedor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : les chaînes n’affichent que ce que listent les guides du fournisseur."
+          }
+        }
+      }
+    },
     "Playback" : {
       "localizations" : {
         "de" : {
@@ -2092,6 +2183,28 @@
     },
     "Quad9 (9.9.9.9)" : {
       "shouldTranslate" : false
+    },
+    "Refresh the fallback guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersatz-Programmführer aktualisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar la guía de respaldo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser le guide de secours"
+          }
+        }
+      }
     },
     "Reload from iCloud" : {
       "localizations" : {
@@ -3743,6 +3856,53 @@
           }
         }
       }
+    },
+    "xmltvfr.fr · Complete (about 780 channels)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Vollständig (etwa 780 Sender)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Completa (unos 780 canales)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Complet (environ 780 chaînes)"
+          }
+        }
+      }
+    },
+    "xmltvfr.fr · France (about 400 channels)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Frankreich (etwa 400 Sender)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Francia (unos 400 canales)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · France (environ 400 chaînes)"
+          }
+        }
+      }
+    },
+    "xmltvfr.fr · TNT" : {
+      "shouldTranslate" : false
     },
     "Xtream credentials" : {
       "localizations" : {

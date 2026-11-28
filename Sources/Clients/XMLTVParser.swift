@@ -35,7 +35,7 @@ final class XMLTVParser: NSObject, XMLParserDelegate {
         return delegate.programmes.mapValues { $0.sorted { $0.start < $1.start } }
     }
 
-    private static func date(_ value: String?) -> Date? {
+    static func date(_ value: String?) -> Date? {
         guard let value else { return nil }
         // Some guides omit the offset ("20261029120000"): read it as UTC.
         return formatter.date(from: value) ?? formatter.date(from: value + " +0000")

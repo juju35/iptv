@@ -3,6 +3,10 @@
 ## 1.6.2
 
 ### Added
+- Guide de secours : un guide XMLTV public (xmltvfr.fr, « Complet » par défaut, ou France, TNT, une adresse
+  personnalisée, ou désactivé dans Réglages › Guide de secours) comble ce que les guides du fournisseur omettent,
+  dont le programme en cours qu'il ne liste plus. Téléchargé compressé une fois par 12 h, lu en flux, chaînes
+  associées par identifiant de guide ou par nom ; il ne remplace jamais les programmes du fournisseur
 - Écran de chargement (logo, fournisseur, progression) au lancement et au changement de fournisseur, tant que
   ses listes ne sont pas affichées : l'app ne semble plus bloquée pendant ce temps. Avec des listes en cache,
   il disparaît dès qu'elles s'affichent, la mise à jour continuant en arrière-plan
