@@ -21,7 +21,7 @@ struct HomeRow: Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// Netflix-style landing page: a featured title, then Continue Watching, My List, the movie and series lists
+/// Landing page: a featured title, then Continue Watching, My List, the movie and series lists
 /// and their Top 10. On Apple TV, the billboard above the rows follows the focused poster.
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
@@ -435,7 +435,7 @@ struct HeroBanner: View {
 #endif
 
 extension MediaItem {
-    /// "2025 · ★ 7.3 · Drama": Netflix's line of facts under a title.
+    /// "2025 · ★ 7.3 · Drama": the line of facts under a title.
     func metadataLine(category: String) -> String {
         var parts: [String] = []
         if let year, !year.isEmpty { parts.append(year) }

@@ -69,7 +69,7 @@
 ## 1.1.0
 
 ### Changed
-- Accueil façon Netflix : bannière plein écran sous la barre de navigation (Lecture, Ma liste, Plus d'infos),
+- Accueil : bannière plein écran sous la barre de navigation (Lecture, Ma liste, Plus d'infos),
   titre mis en avant tiré au hasard, rangées d'affiches sans légende, Top 10 films et séries (note du
   fournisseur) avec grands chiffres, « Tout afficher » sur chaque rangée, squelette animé pendant le chargement
 - Apple TV : billboard au-dessus des rangées qui suit l'affiche sous le focus (artwork, titre, infos, résumé)
@@ -87,7 +87,7 @@
 ## 1.0.0
 
 ### New
-- Client IPTV pour iPhone (iPhone Duo compris), iPad, Mac et Apple TV, en SwiftUI, à l'interface inspirée de Netflix :
+- Client IPTV pour iPhone (iPhone Duo compris), iPad, Mac et Apple TV, en SwiftUI, à l'interface de plateforme de streaming :
   accueil avec bannière et carrousels par catégorie, onglets Live TV, Films et Séries avec grille, filtre par
   catégorie et recherche
 - Fournisseurs Xtream Codes (identifiant / mot de passe) et Stalker / Ministra (adresse MAC), plusieurs comptes,

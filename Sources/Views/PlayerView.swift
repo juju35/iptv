@@ -256,7 +256,7 @@ struct ClosePlayerAction: Equatable {
 
 /// AVFoundation-backed player (HLS, MP4). Reports failures through `onFailure`.
 /// On iPhone Duo (iOS 27.1+), half-folding the device switches to a
-/// Netflix-style laptop layout: video above the fold, controls below.
+/// Laptop layout: video above the fold, controls below.
 struct SystemPlayerView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var guide: EPGStore

@@ -4,7 +4,7 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 
-Netflix-style IPTV client for **iOS, macOS and Apple TV (tvOS)**, built with SwiftUI and AVKit.
+Streaming-style IPTV client for **iOS, macOS and Apple TV (tvOS)**, built with SwiftUI and AVKit.
 
 Supports two provider protocols:
 
@@ -21,7 +21,7 @@ Multiple providers can be configured; switch the active one in Settings.
 - Full-screen playback via AVPlayer (HLS live streams, VOD mp4/mkv), AirPlay enabled
 - Provider form with connection test and automatic MAC formatting/validation
 - Providers synced across devices via iCloud Key-Value Store (UserDefaults fallback; active provider stays per-device)
-- iPhone Duo fold-aware player (iOS 27.1+), on both the system and VLC engines: half-fold the device during playback and the layout follows the fold's reserved division region — laptop/tabletop (horizontal fold): video above, Netflix-style controls (play/pause, ±10 s, scrubber, LIVE badge) below; book (vertical fold): video and controls side by side
+- iPhone Duo fold-aware player (iOS 27.1+), on both the system and VLC engines: half-fold the device during playback and the layout follows the fold's reserved division region — laptop/tabletop (horizontal fold): video above, playback controls (play/pause, ±10 s, scrubber, LIVE badge) below; book (vertical fold): video and controls side by side
 - Localized in English, French, Spanish and German (String Catalog: `Sources/Resources/Localizable.xcstrings`)
 
 ## Screenshots

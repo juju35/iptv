@@ -146,7 +146,7 @@ private struct FavoriteContextMenu: ViewModifier {
             Button {
                 store.toggleFavorite(item)
             } label: {
-                // Channels have favorites; movies and series go to My List, as on Netflix.
+                // Channels have favorites; movies and series go to My List.
                 switch (item.kind == .live, store.isFavorite(item)) {
                 case (true, true): Label("Remove from Favorites", systemImage: "heart.slash")
                 case (true, false): Label("Add to Favorites", systemImage: "heart")

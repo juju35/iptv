@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Buttons
 
 #if !os(tvOS)
-/// Netflix's main action: a white button with black text (Play, Resume). Apple TV keeps the system button.
+/// Main action: a white button with black text (Play, Resume). Apple TV keeps the system button.
 struct PrimaryActionButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -63,7 +63,7 @@ struct PressableCardStyle: ButtonStyle {
 
 // MARK: - Top 10
 
-/// Netflix's Top 10 lockup: the rank in large outlined digits, the poster overlapping it.
+/// Top 10 lockup: the rank in large outlined digits, the poster overlapping it.
 struct RankedPosterCard: View {
     let rank: Int
     let item: MediaItem

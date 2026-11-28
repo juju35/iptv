@@ -35,7 +35,7 @@ extension View {
         #endif
     }
 
-    /// The main action of a screen (Play, Resume): Netflix's white button elsewhere, the system button on Apple TV.
+    /// The main action of a screen (Play, Resume): a white button elsewhere, the system button on Apple TV.
     @ViewBuilder
     func primaryActionStyle() -> some View {
         #if os(tvOS)
