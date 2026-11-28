@@ -154,7 +154,7 @@ struct ExpiryLabel: View {
                                 : "Expires \(date.formatted(date: .abbreviated, time: .omitted))",
                   systemImage: remaining < 0 ? "exclamationmark.circle.fill" : "calendar")
                 .font(.caption)
-                .foregroundStyle(remaining < 0 ? AnyShapeStyle(.red)
+                .foregroundStyle(remaining < 0 ? AnyShapeStyle(.orange)
                                  : remaining < 14 * 24 * 3600 ? AnyShapeStyle(.orange) : Theme.rowSecondary)
         }
     }

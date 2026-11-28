@@ -9,7 +9,7 @@ struct GeneratedArtwork: View {
     var showsTitle = true
 
     private static let palettes: [(Color, Color)] = [
-        (Color(red: 0.55, green: 0.10, blue: 0.16), Color(red: 0.12, green: 0.02, blue: 0.06)),
+        (Color(red: 0.24, green: 0.16, blue: 0.62), Color(red: 0.05, green: 0.03, blue: 0.16)),
         (Color(red: 0.12, green: 0.27, blue: 0.55), Color(red: 0.03, green: 0.06, blue: 0.16)),
         (Color(red: 0.07, green: 0.40, blue: 0.38), Color(red: 0.02, green: 0.10, blue: 0.12)),
         (Color(red: 0.52, green: 0.30, blue: 0.08), Color(red: 0.14, green: 0.06, blue: 0.02)),
