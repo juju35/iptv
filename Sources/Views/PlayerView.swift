@@ -373,6 +373,7 @@ struct SystemPlayerView: View {
 struct StandardPlayerView: View {
     let player: AVPlayer
     /// What plays, shown with the controls on macOS (iOS and tvOS have their own transport info).
+    // swiftlint:disable:next unused_declaration
     var request: PlaybackRequest?
     let onClose: () -> Void
 
