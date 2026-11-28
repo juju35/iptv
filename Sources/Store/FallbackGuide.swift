@@ -111,10 +111,14 @@ enum FallbackGuide {
             } else if magic.starts(with: [0x1F, 0x8B]) {
                 try reader.seek(toOffset: gzipHeaderLength(reader, flags: magic.count > 3 ? magic[3] : 0))
                 return try decompress(reader, into: writer, algorithm: .zlib)
-            } else {
+            } else if let start = String(data: head, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                      start.hasPrefix("<?xml") || start.hasPrefix("<tv") {
                 try reader.seek(toOffset: 0)
                 while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty { writer.write(chunk) }
                 return true
+            } else {
+                // An error page served for an address this source doesn't have: try the next one.
+                return false
             }
         } catch {
             // A gzip member ends with a checksum the raw deflate stream doesn't expect: what was unpacked
