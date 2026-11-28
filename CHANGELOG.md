@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.4
+
+### Fixed
+- Décalage son / image avec le lecteur VLC : la session audio est configurée pour la lecture vidéo, pour que VLC
+  compense la latence de la sortie (AirPods, Bluetooth, AirPlay)
+
+### Added
+- Synchro audio réglable par pas de 50 ms (de −1 s à +1 s), gardée sur l'appareil : dans Réglages › Lecture sur
+  toutes les plateformes, et dans un menu du lecteur sur iPhone, iPad et Mac
+
 ## 1.5.3
 
 ### Added

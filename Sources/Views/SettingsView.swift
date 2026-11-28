@@ -103,6 +103,8 @@ struct SettingsView: View {
                 }
 
                 ProgrammeGuideSection()
+
+                AudioSyncSection()
             }
             .navigationTitle("Settings")
             .task { await store.refreshAccountInfo() }
