@@ -331,6 +331,14 @@ struct VLCPlayerView: View {
             }
             #else
             if controlsVisible && controller.errorMessage == nil {
+                // Its own full-screen layer: the whole width from the start, whatever the controls' layout.
+                LinearGradient(stops: [.init(color: .clear, location: 0.35),
+                                       .init(color: .black.opacity(0.65), location: 0.6),
+                                       .init(color: .black.opacity(0.85), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
                 controls
             }
             #endif
@@ -415,17 +423,6 @@ struct VLCPlayerView: View {
                 }
             }
             .padding()
-            // Starts above the programme so its text reads over a bright picture.
-            .padding(.top, 48)
-            // The veil spans the whole width, whatever the content's.
-            .frame(maxWidth: .infinity)
-            .background(
-                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: .black.opacity(0.65), location: 0.3),
-                                       .init(color: .black.opacity(0.85), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea(edges: [.bottom, .horizontal])
-            )
         }
         .foregroundStyle(.white)
         .transition(.opacity)
