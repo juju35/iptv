@@ -209,7 +209,6 @@ final class XtreamClient: IPTVClient {
         let upcoming = try await listings(action: "get_short_epg",
                                           extra: [channel, URLQueryItem(name: "limit", value: "10")])
         let now = Date()
-        EPGLog.logger.notice("[\(ref, privacy: .public)] get_short_epg: \(EPGLog.describe(upcoming), privacy: .public)")
         // No short guide: the provider has none for this channel, no need for the (big) day table; nor
         // when this panel's table came back empty before (some panels don't serve it).
         guard !upcoming.isEmpty, !dayTableUnavailable,
@@ -223,10 +222,6 @@ final class XtreamClient: IPTVClient {
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
         if table.isEmpty { dayTableUnavailable = true }
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
-        EPGLog.logger.notice("""
-            [\(ref, privacy: .public)] get_simple_data_table: \(table.count) entries, \(day.count) around now: \
-            \(EPGLog.describe(day.filter { $0.end > now }), privacy: .public)
-            """)
         return day.isEmpty ? upcoming : day
     }
 

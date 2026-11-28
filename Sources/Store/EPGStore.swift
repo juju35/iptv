@@ -139,11 +139,6 @@ final class EPGStore: ObservableObject {
         guard channel.kind == .live, let client = shortClient, current(for: channel) == nil,
               !shortInFlight.contains(channel.id) else { return }
         if let retry = shortRetryAt[channel.id], Date() < retry { return }
-        let full = guide[channel.id] ?? []
-        EPGLog.logger.notice("""
-            \(channel.name, privacy: .public): nothing on now, asking the short guide. Full guide (\(full.count)): \
-            \(EPGLog.describe(full.filter { $0.end > Date() }), privacy: .public)
-            """)
         shortInFlight.insert(channel.id)
         defer { shortInFlight.remove(channel.id) }
         // Cancelled while waiting (the row scrolled away): gives up its turn and its in-flight mark, so the
@@ -155,10 +150,6 @@ final class EPGStore: ObservableObject {
         do {
             entries = try await client.shortEPG(for: channel)
         } catch {
-            if !Task.isCancelled {
-                let message = error.localizedDescription
-                EPGLog.logger.error("\(channel.name, privacy: .public): short guide failed: \(message, privacy: .public)")
-            }
             // Cancelled (the row scrolled away) or failed: not a "no guide" answer. Asked again on the
             // row's next appearance, a minute later after a failure.
             if generation == shortGeneration, !Task.isCancelled {
@@ -181,12 +172,6 @@ final class EPGStore: ObservableObject {
             shortGuide[channel.id] = kept
             merged[channel.id] = nil
         }
-        let onNow = current(for: channel)
-        EPGLog.logger.notice("""
-            \(channel.name, privacy: .public): short guide \(kept.count) entries; on now: \
-            \(onNow.map { EPGLog.describe([$0]) } ?? "none", privacy: .public); merged: \
-            \(EPGLog.describe(self.entries(for: channel).filter { $0.end > now }), privacy: .public)
-            """)
     }
 
     /// Loads the selected provider's guide: from the cache while it's fresh, otherwise from the
