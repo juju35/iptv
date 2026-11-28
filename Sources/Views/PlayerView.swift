@@ -39,12 +39,7 @@ final class PlayerController {
         let asset = AVURLAsset(url: request.url, options: options)
         let item = AVPlayerItem(asset: asset)
         #if !os(macOS)
-        // Shows the title in the system player chrome / Now Playing; unavailable on macOS.
-        var metadata = [Self.metadataItem(.commonIdentifierTitle, value: request.title)]
-        if let subtitle {
-            metadata.append(Self.metadataItem(.iTunesMetadataTrackSubTitle, value: subtitle))
-        }
-        item.externalMetadata = metadata
+        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle, artworkURL: request.artworkURL)
         #endif
 
         // Observe before attaching to the player: attaching is what starts loading.
@@ -130,14 +125,6 @@ final class PlayerController {
             parts.append(String(localized: "This container isn't supported by the system player."))
         }
         return parts.joined(separator: " · ")
-    }
-
-    private static func metadataItem(_ identifier: AVMetadataIdentifier, value: String) -> AVMetadataItem {
-        let item = AVMutableMetadataItem()
-        item.identifier = identifier
-        item.value = value as NSString
-        item.extendedLanguageTag = "und"
-        return item
     }
 }
 
@@ -279,7 +266,7 @@ struct SystemPlayerView: View {
                     StandardPlayerView(player: player) { dismiss() }
                 }
                 #else
-                StandardPlayerView(player: player) { dismiss() }
+                StandardPlayerView(player: player, request: request) { dismiss() }
                 #endif
             } else {
                 #if !os(tvOS)
@@ -372,6 +359,8 @@ struct SystemPlayerView: View {
 /// bar and tabs stay hidden for the whole playback.
 struct StandardPlayerView: View {
     let player: AVPlayer
+    /// What plays, shown with the controls on macOS (iOS and tvOS have their own transport info).
+    var request: PlaybackRequest? // swiftlint:disable:this unused_declaration
     let onClose: () -> Void
 
     #if !os(tvOS)
@@ -393,6 +382,9 @@ struct StandardPlayerView: View {
                     closeButton
                     Spacer()
                     FullScreenButton()
+                }
+                if let request {
+                    nowPlaying(request)
                 }
                 #endif
                 ChannelSwitchBar()
@@ -441,6 +433,26 @@ struct StandardPlayerView: View {
     #endif
 
     #if os(macOS)
+    /// The channel and its programme (or the title) at the bottom left, above AppKit's floating controls,
+    /// on a gradient so it reads over a bright picture.
+    private func nowPlaying(_ request: PlaybackRequest) -> some View {
+        VStack {
+            Spacer()
+            NowPlayingInfo(request: request)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 96)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 300)
+                        .allowsHitTesting(false)
+                }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea()
+    }
+
     private var closeButton: some View {
         Button(action: onClose) {
             Image(systemName: "xmark.circle.fill")
