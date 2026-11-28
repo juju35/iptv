@@ -9,9 +9,15 @@
   - les lignes affichées avant que le guide soit prêt (au lancement, au changement de fournisseur) le demandent
     dès qu'il l'est
   - à la fin du programme en cours, la ligne redemande la suite
-  - Xtream : beaucoup de panels donnent un guide court qui commence après le programme en cours ; il est alors
-    complété par le guide du jour de la chaîne (`get_simple_data_table`)
-  - les programmes sans durée (début = fin) d'un guide XMLTV ne masquent plus le vrai programme à la même heure
+  - Xtream et Stalker : beaucoup de portails donnent un guide court qui commence après le programme en cours ;
+    il est alors complété par le guide du jour de la chaîne (`get_simple_data_table`), demandé seulement pour
+    les chaînes qui ont un guide
+  - les programmes sans durée d'un guide XMLTV, et les doublons de sources décalées de quelques minutes, ne
+    masquent plus le vrai programme
+
+### Changed
+- Liste des chaînes plus fluide : les programmes fusionnés (guide complet + guide court) sont gardés par chaîne
+  au lieu d'être recalculés à chaque affichage de ligne ; les guides courts attendent leur tour dans une file
 
 ## 1.6.0
 

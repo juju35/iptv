@@ -207,9 +207,14 @@ final class XtreamClient: IPTVClient {
         let upcoming = try await listings(action: "get_short_epg",
                                           extra: [channel, URLQueryItem(name: "limit", value: "10")])
         let now = Date()
-        if upcoming.contains(where: { $0.start <= now && now < $0.end }) { return upcoming }
+        // No short guide: the provider has none for this channel, no need for the (big) day table.
+        guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
+            return upcoming
+        }
         // Many panels' short guide starts after the programme on now: the day's table has it.
         let table = (try? await listings(action: "get_simple_data_table", extra: [channel])) ?? []
+        // A cancelled table request is not "no table": don't hand back an incomplete guide as an answer.
+        try Task.checkCancellation()
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
         return day.isEmpty ? upcoming : day
