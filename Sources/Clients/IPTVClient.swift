@@ -60,7 +60,7 @@ extension URLSession {
     static let iptv: URLSession = {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 20
-        config.httpAdditionalHeaders = ["User-Agent": "AppleIPTV/1.0"]
+        config.httpAdditionalHeaders = ["User-Agent": "IPTV/1.0"]
         return URLSession(configuration: config)
     }()
 }

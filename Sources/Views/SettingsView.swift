@@ -321,7 +321,7 @@ struct OnboardingView: View {
             Image(systemName: "play.tv.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
-            Text("AppleIPTV")
+            Text(verbatim: "IPTV")
                 .font(.largeTitle.weight(.bold))
             if store.isWaitingForCloudProviders {
                 ProgressView()

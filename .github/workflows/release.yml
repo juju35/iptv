@@ -67,14 +67,14 @@ jobs:
           set -o pipefail
           version="${{ steps.version.outputs.version }}"
           build="${{ steps.version.outputs.build }}"
-          xcodebuild build -project AppleIPTV.xcodeproj -scheme IPTV -configuration Release \
+          xcodebuild build -project IPTV.xcodeproj -scheme IPTV -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             CURRENT_PROJECT_VERSION="$build" CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions
           ditto -c -k --keepParent build/sim/Build/Products/Release-iphonesimulator/IPTV.app \
             "iptv-$version-ios-simulator.zip"
           # Ad-hoc signed: right-click › Open the first time (not notarized).
-          xcodebuild build -project AppleIPTV.xcodeproj -scheme IPTV-macOS -configuration Release \
+          xcodebuild build -project IPTV.xcodeproj -scheme IPTV-macOS -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/mac \
             CURRENT_PROJECT_VERSION="$build" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | xcbeautify --renderer github-actions
@@ -127,7 +127,7 @@ jobs:
             scheme="${target%%:*}"
             platform="${target##*:}"
             echo "::group::$platform"
-            xcodebuild archive -project AppleIPTV.xcodeproj -scheme "$scheme" -configuration Release \
+            xcodebuild archive -project IPTV.xcodeproj -scheme "$scheme" -configuration Release \
               -destination "generic/platform=$platform" -archivePath "build/$scheme.xcarchive" \
               DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
               "${auth[@]}" | xcbeautify --renderer github-actions

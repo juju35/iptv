@@ -74,7 +74,7 @@ Requires Xcode 15+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 ```sh
 brew install xcodegen
 xcodegen generate
-open AppleIPTV.xcodeproj
+open IPTV.xcodeproj
 ```
 
 Pick the scheme for your platform: `IPTV` (iOS), `IPTV-macOS`, or `IPTV-tvOS`.

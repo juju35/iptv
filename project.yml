@@ -1,4 +1,4 @@
-name: AppleIPTV
+name: IPTV
 options:
   bundleIdPrefix: me.jstephan
   # Marks the project as checked against this Xcode version (LastUpgradeCheck),
