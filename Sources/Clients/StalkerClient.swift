@@ -397,6 +397,7 @@ extension StalkerClient {
         let upcoming = try await programmes(action: "get_short_epg", channelId: channelId,
                                             extra: [channel, URLQueryItem(name: "size", value: "10")])
         let now = Date()
+        EPGLog.logger.notice("[\(channelId, privacy: .public)] get_short_epg: \(EPGLog.describe(upcoming), privacy: .public)")
         guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
             return upcoming
         }
@@ -407,6 +408,10 @@ extension StalkerClient {
             URLQueryItem(name: "p", value: "0"),
         ])) ?? []
         try Task.checkCancellation()
+        EPGLog.logger.notice("""
+            [\(channelId, privacy: .public)] get_simple_data_table: \
+            \(EPGLog.describe(day.filter { $0.end > now }), privacy: .public)
+            """)
         return day.contains(where: { $0.start <= now && now < $0.end }) ? day : upcoming
     }
 

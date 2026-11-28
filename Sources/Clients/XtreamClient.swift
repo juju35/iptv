@@ -207,6 +207,7 @@ final class XtreamClient: IPTVClient {
         let upcoming = try await listings(action: "get_short_epg",
                                           extra: [channel, URLQueryItem(name: "limit", value: "10")])
         let now = Date()
+        EPGLog.logger.notice("[\(ref, privacy: .public)] get_short_epg: \(EPGLog.describe(upcoming), privacy: .public)")
         // No short guide: the provider has none for this channel, no need for the (big) day table.
         guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
             return upcoming
@@ -217,6 +218,10 @@ final class XtreamClient: IPTVClient {
         try Task.checkCancellation()
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
+        EPGLog.logger.notice("""
+            [\(ref, privacy: .public)] get_simple_data_table: \(table.count) entries, \(day.count) around now: \
+            \(EPGLog.describe(day.filter { $0.end > now }), privacy: .public)
+            """)
         return day.isEmpty ? upcoming : day
     }
 
