@@ -294,22 +294,36 @@ struct ProgrammeLine: View {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    // The time slot keeps its width; the bar gives way on narrow rows.
+                    .fixedSize()
             }
         }
     }
 }
 
-/// The next programme in a channel row, when the guide doesn't know what's on now.
+/// The next programme in a channel row, when the guide doesn't know what's on now: laid out like the
+/// programme on now (title, then the time) but dimmer, with "Next" before its start time.
 struct UpcomingLine: View {
     let entry: EPGEntry
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("NEXT").font(.caption2.weight(.heavy))
-            Text(entry.start, style: .time).font(.caption2.monospacedDigit())
-            Text(entry.title).font(.caption).lineLimit(1)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("NEXT")
+                    .font(.caption2.weight(.heavy))
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(entry.start, style: .time)
+                    .font(.caption2.monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .foregroundStyle(Theme.textSecondary)
         }
-        .foregroundStyle(Theme.textSecondary)
     }
 }
 
