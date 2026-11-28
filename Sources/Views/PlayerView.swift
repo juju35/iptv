@@ -39,25 +39,7 @@ final class PlayerController {
         let asset = AVURLAsset(url: request.url, options: options)
         let item = AVPlayerItem(asset: asset)
         #if !os(macOS)
-        // Shows the title in the system player chrome / Now Playing; unavailable on macOS.
-        var metadata = [Self.metadataItem(.commonIdentifierTitle, value: request.title)]
-        if let subtitle {
-            metadata.append(Self.metadataItem(.iTunesMetadataTrackSubTitle, value: subtitle))
-        }
-        item.externalMetadata = metadata
-        if let artworkURL = request.artworkURL {
-            // The logo or poster in AVKit's info panel and in Now Playing, once downloaded.
-            Task { @MainActor in
-                guard let image = await ImageLoader.shared.image(for: artworkURL, maxPixelSize: 600),
-                      let data = UIImage(cgImage: image).pngData() else { return }
-                let artwork = AVMutableMetadataItem()
-                artwork.identifier = .commonIdentifierArtwork
-                artwork.value = data as NSData
-                artwork.dataType = kCMMetadataBaseDataType_PNG as String
-                artwork.extendedLanguageTag = "und"
-                item.externalMetadata = metadata + [artwork]
-            }
-        }
+        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle, artworkURL: request.artworkURL)
         #endif
 
         // Observe before attaching to the player: attaching is what starts loading.
@@ -143,14 +125,6 @@ final class PlayerController {
             parts.append(String(localized: "This container isn't supported by the system player."))
         }
         return parts.joined(separator: " · ")
-    }
-
-    private static func metadataItem(_ identifier: AVMetadataIdentifier, value: String) -> AVMetadataItem {
-        let item = AVMutableMetadataItem()
-        item.identifier = identifier
-        item.value = value as NSString
-        item.extendedLanguageTag = "und"
-        return item
     }
 }
 

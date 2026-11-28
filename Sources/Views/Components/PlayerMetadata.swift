@@ -1,0 +1,33 @@
+import AVKit
+
+#if !os(macOS)
+extension AVPlayerItem {
+    /// The title, second line and artwork (the logo or poster, once downloaded) shown in the system player's
+    /// chrome and info panel, and in Now Playing. Unavailable on macOS.
+    @MainActor
+    func setNowPlayingMetadata(title: String, subtitle: String?, artworkURL: URL?) {
+        var metadata = [Self.metadataItem(.commonIdentifierTitle, value: title as NSString)]
+        if let subtitle {
+            metadata.append(Self.metadataItem(.iTunesMetadataTrackSubTitle, value: subtitle as NSString))
+        }
+        externalMetadata = metadata
+        guard let artworkURL else { return }
+        Task { @MainActor in
+            guard let image = await ImageLoader.shared.image(for: artworkURL, maxPixelSize: 600),
+                  let data = UIImage(cgImage: image).pngData() else { return }
+            let artwork = Self.metadataItem(.commonIdentifierArtwork, value: data as NSData)
+            artwork.dataType = kCMMetadataBaseDataType_PNG as String
+            externalMetadata = metadata + [artwork]
+        }
+    }
+
+    private static func metadataItem(_ identifier: AVMetadataIdentifier,
+                                     value: NSCopying & NSObjectProtocol) -> AVMutableMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = identifier
+        item.value = value
+        item.extendedLanguageTag = "und"
+        return item
+    }
+}
+#endif
