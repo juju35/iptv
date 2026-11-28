@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+### Added
+- DNS chiffré (DNS sur HTTPS) au choix dans Réglages › Réseau : celui du réseau, Cloudflare, Quad9, Google ou
+  une adresse personnalisée, pour les fournisseurs bloqués par le DNS du FAI. Il s'applique à toute l'app (listes,
+  guide, lecteur système, HTTPS compris) ; avec VLC, les flux HTTP sont lus par adresse IP résolue par ce DNS
+
 ## 1.5.4
 
 ### Fixed

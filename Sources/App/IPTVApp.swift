@@ -6,6 +6,10 @@ struct IPTVApp: App {
     @StateObject private var epg = EPGStore()
     @StateObject private var homeLayout = HomeLayoutStore()
 
+    init() {
+        EncryptedDNS.apply()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

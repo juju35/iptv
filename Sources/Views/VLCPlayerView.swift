@@ -58,7 +58,18 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             try? AVAudioSession.sharedInstance().setActive(true)
         }
         #endif
-        let media = VLCMedia(url: request.url)
+        startTask?.cancel()
+        startTask = Task {
+            let url = await EncryptedDNS.playableByVLC(request.url)
+            guard !Task.isCancelled else { return }
+            play(url, request: request)
+        }
+    }
+
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    private func play(_ url: URL, request: PlaybackRequest) {
+        let media = VLCMedia(url: url)
         // A bigger buffer rides out the hiccups of IPTV servers instead of freezing on them.
         media.addOption(":network-caching=3000")
         media.addOption(":live-caching=3000")
@@ -71,11 +82,12 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         }
         player.media = media
         delayApplied = false
-        print("[VLC] playing \(request.url.absoluteString)")
+        print("[VLC] playing \(url.absoluteString)")
         player.play()
     }
 
     func stop() {
+        startTask?.cancel()
         player.stop()
         player.drawable = nil
     }

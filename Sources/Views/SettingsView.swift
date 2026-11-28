@@ -105,6 +105,8 @@ struct SettingsView: View {
                 ProgrammeGuideSection()
 
                 AudioSyncSection()
+
+                DNSSection()
             }
             .navigationTitle("Settings")
             .task { await store.refreshAccountInfo() }
