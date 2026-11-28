@@ -157,7 +157,7 @@ final class EPGStore: ObservableObject {
         EPGLog.logger.notice("""
             \(channel.name, privacy: .public): short guide \(kept.count) entries; on now: \
             \(onNow.map { EPGLog.describe([$0]) } ?? "none", privacy: .public); merged: \
-            \(EPGLog.describe(entries(for: channel).filter { $0.end > now }), privacy: .public)
+            \(EPGLog.describe(self.entries(for: channel).filter { $0.end > now }), privacy: .public)
             """)
     }
 
