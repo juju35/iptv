@@ -35,6 +35,16 @@ struct RootView: View {
             OnboardingView()
         } else {
             MainTabView()
+                // Not focusable nor usable under the splash (Apple TV's focus would move behind it).
+                .disabled(store.isPreparing)
+                // Covers the app (and takes its touches) until the provider's lists are on screen.
+                .overlay {
+                    if store.isPreparing {
+                        SplashView(provider: store.selectedProvider)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.3), value: store.isPreparing)
         }
     }
 }

@@ -92,6 +92,9 @@ final class AppStore: ObservableObject {
             .flatMap { try? JSONDecoder().decode([Provider.ID: AccountInfo].self, from: $0) } ?? [:]
 
     @Published var isLoading = false
+    /// The selected provider's lists aren't on screen yet (launch, provider switch): a splash covers the
+    /// app meanwhile, as it can't be used and its first lists take a moment to build.
+    @Published private(set) var isPreparing = true
     /// Fresh install signed in to iCloud: its providers haven't arrived yet (see `ProviderSyncStore`).
     @Published var isWaitingForCloudProviders = false
     @Published var lastError: String?
@@ -248,15 +251,22 @@ final class AppStore: ObservableObject {
             catalogProviderID = nil
             catalogUpdatedAt = nil
             applyFilters()
+            isPreparing = false
             return
         }
         if catalogProviderID != provider.id {
+            isPreparing = true
+            // Lets the splash show before the old lists go and the new ones are built.
+            try? await Task.sleep(for: .milliseconds(80))
+            guard selectedProvider?.id == provider.id else { return }
             // Don't keep showing another provider's lists.
             catalog = Catalog()
             catalogProviderID = provider.id
             catalogUpdatedAt = nil
             applyFilters()
         }
+        // Whatever happens below (cache, download, failure), the splash goes once this provider's turn ends.
+        defer { if selectedProvider?.id == provider.id { isPreparing = false } }
         // From the start, cache read included: Home shows "Loading" while nothing is there yet.
         isLoading = true
         defer { isLoading = false }
@@ -266,6 +276,8 @@ final class AppStore: ObservableObject {
             catalog = cached.catalog
             catalogUpdatedAt = cached.savedAt
             applyFilters()
+            // The cached lists are on screen: the app is usable while they're refreshed.
+            isPreparing = false
             if Date().timeIntervalSince(cached.savedAt) < cacheLifetime { return }
         }
 

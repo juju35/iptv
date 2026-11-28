@@ -2,6 +2,11 @@
 
 ## 1.6.2
 
+### Added
+- Écran de chargement (logo, fournisseur, progression) au lancement et au changement de fournisseur, tant que
+  ses listes ne sont pas affichées : l'app ne semble plus bloquée pendant ce temps. Avec des listes en cache,
+  il disparaît dès qu'elles s'affichent, la mise à jour continuant en arrière-plan
+
 ### Fixed
 - DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou
   répond d'autres adresses ; les panels derrière un CDN ou un reverse proxy (qui ont besoin du nom) restent lisibles
