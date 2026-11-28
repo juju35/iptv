@@ -415,8 +415,14 @@ struct VLCPlayerView: View {
                 }
             }
             .padding()
+            // Starts above the programme so its text reads over a bright picture.
+            .padding(.top, 48)
             .background(
-                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: .clear, location: 0),
+                                       .init(color: .black.opacity(0.65), location: 0.3),
+                                       .init(color: .black.opacity(0.85), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea(edges: .bottom)
             )
         }
         .foregroundStyle(.white)

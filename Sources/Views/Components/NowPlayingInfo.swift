@@ -8,7 +8,7 @@ struct NowPlayingInfo: View {
     let request: PlaybackRequest
 
     var body: some View {
-        HStack(alignment: .center, spacing: Self.artworkSpacing) {
+        HStack(alignment: .top, spacing: Self.artworkSpacing) {
             artwork
             details
         }
@@ -91,8 +91,9 @@ struct NowPlayingInfo: View {
             if let description = entry.description, !description.isEmpty {
                 Text(description)
                     .font(Self.detailFont)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(2)
+                    .frame(maxWidth: Self.descriptionWidth, alignment: .leading)
             }
         }
     }
@@ -121,6 +122,7 @@ struct NowPlayingInfo: View {
     private static let logoSize = CGSize(width: 180, height: 108)
     private static let posterHeight: CGFloat = 180
     private static let artworkSpacing: CGFloat = 28
+    private static let descriptionWidth: CGFloat = 900
     #else
     private static let titleFont = Font.headline
     private static let programmeFont = Font.subheadline.weight(.semibold)
@@ -131,5 +133,6 @@ struct NowPlayingInfo: View {
     private static let logoSize = CGSize(width: 96, height: 58)
     private static let posterHeight: CGFloat = 96
     private static let artworkSpacing: CGFloat = 14
+    private static let descriptionWidth: CGFloat = 520
     #endif
 }
