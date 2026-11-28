@@ -64,12 +64,19 @@ final class EPGStore: ObservableObject {
         return entries
     }
 
-    /// Guides list a channel several times, from sources whose times differ, sometimes with programmes
-    /// that end as they start: programmes without a duration are dropped, and two programmes overlapping
-    /// for more than half of the shorter one are the same programme, of which the longest is kept.
+    /// The provider's own short guide wins: the whole guide (XMLTV) often lists a channel several times
+    /// from sources whose times differ. Its programmes fill the hours the short guide doesn't cover, and
+    /// within each source two programmes overlapping for more than half of the shorter one are the same
+    /// programme, of which the longest is kept. Programmes without a duration are dropped.
     static func merge(_ full: [EPGEntry], _ short: [EPGEntry]) -> [EPGEntry] {
+        let fromShort = collapse(short)
+        let fromFull = collapse(full).filter { entry in !fromShort.contains { isSameProgramme($0, entry) } }
+        return collapse(fromShort + fromFull)
+    }
+
+    private static func collapse(_ entries: [EPGEntry]) -> [EPGEntry] {
         var kept: [EPGEntry] = []
-        for entry in (full + short).filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
+        for entry in entries.filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
             if let last = kept.last, isSameProgramme(last, entry) {
                 if entry.end.timeIntervalSince(entry.start) > last.end.timeIntervalSince(last.start) {
                     kept[kept.count - 1] = entry
@@ -79,6 +86,22 @@ final class EPGStore: ObservableObject {
             }
         }
         return kept
+    }
+
+    /// `fetched` plus the programmes of `old` still on now that it no longer lists (providers drop a
+    /// programme from their guide some time after it starts).
+    private static func keepingRunning(_ old: [String: [EPGEntry]], in fetched: [String: [EPGEntry]])
+        -> [String: [EPGEntry]] {
+        let now = Date()
+        var guide = fetched
+        for (channel, entries) in old {
+            let running = entries.filter { entry in
+                entry.start <= now && now < entry.end
+                    && !(fetched[channel] ?? []).contains { isSameProgramme($0, entry) }
+            }
+            if !running.isEmpty { guide[channel] = (running + (fetched[channel] ?? [])).sorted { $0.start < $1.start } }
+        }
+        return guide
     }
 
     private static func isSameProgramme(_ lhs: EPGEntry, _ rhs: EPGEntry) -> Bool {
@@ -145,7 +168,12 @@ final class EPGStore: ObservableObject {
         }
         guard generation == shortGeneration else { return }
         let now = Date()
-        let kept = entries.filter { $0.end > now }.sorted { $0.start < $1.start }
+        // Providers stop listing a programme some time after it starts: one learnt earlier and still on
+        // stays, unless the new answer has a programme at that time.
+        let running = (shortGuide[channel.id] ?? []).filter { old in
+            old.start <= now && now < old.end && !entries.contains { Self.isSameProgramme($0, old) }
+        }
+        let kept = (entries.filter { $0.end > now } + running).sorted { $0.start < $1.start }
         // Again in 10 minutes, or once the last known programme ends if that's sooner (never under a minute).
         let refresh = min(now.addingTimeInterval(Self.refreshInterval), kept.last?.end ?? .distantFuture)
         shortRetryAt[channel.id] = max(refresh, now.addingTimeInterval(Self.retryAfterFailure))
@@ -196,7 +224,7 @@ final class EPGStore: ObservableObject {
             guard providerID == provider.id else { return }
             // An empty answer most likely means the provider has no full guide: keep what is shown.
             if !fetched.isEmpty || guide.isEmpty {
-                guide = fetched
+                guide = Self.keepingRunning(guide, in: fetched)
                 updatedAt = Date()
                 if !fetched.isEmpty { Cache.save(fetched, providerID: provider.id) }
             }

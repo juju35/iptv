@@ -11,6 +11,12 @@
 - Programmes en double ou mal placés (TF1…) quand le guide mêle des sources aux horaires décalés : deux
   programmes qui se chevauchent sur plus de la moitié du plus court ne font qu'un (le plus long est gardé), et
   « Ensuite » ne liste que ce qui commence après la fin du programme en cours
+- Programme en cours absent quand le fournisseur ne le liste plus (constaté : son guide court et son XMLTV ne
+  donnent que les programmes commencés depuis moins d'une demi-heure, TF1, M6, ARTE…) :
+  - un programme déjà connu et toujours en cours est gardé quand le guide est redemandé
+  - sinon la ligne de la chaîne affiche le suivant (« Ensuite 00:35 · … ») au lieu de la catégorie
+  - le guide court du fournisseur l'emporte sur l'XMLTV quand ils se contredisent (M6, TMC)
+  - Xtream : le guide du jour n'est plus redemandé quand le panel ne le sert pas
 - Fiche de la chaîne (Live TV, détail) : elle lit le guide partagé et demande le guide court comme les lignes,
   au lieu d'une copie figée qui ignorait le guide court quand le guide complet n'avait pas le programme en cours
 

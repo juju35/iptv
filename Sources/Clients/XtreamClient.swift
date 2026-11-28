@@ -3,6 +3,8 @@ import Foundation
 /// Xtream Codes client (player_api.php).
 final class XtreamClient: IPTVClient {
     let provider: Provider
+    /// Set once `get_simple_data_table` answers nothing: not asked again for this client.
+    private var dayTableUnavailable = false
 
     init(provider: Provider) {
         self.provider = provider
@@ -208,8 +210,10 @@ final class XtreamClient: IPTVClient {
                                           extra: [channel, URLQueryItem(name: "limit", value: "10")])
         let now = Date()
         EPGLog.logger.notice("[\(ref, privacy: .public)] get_short_epg: \(EPGLog.describe(upcoming), privacy: .public)")
-        // No short guide: the provider has none for this channel, no need for the (big) day table.
-        guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
+        // No short guide: the provider has none for this channel, no need for the (big) day table; nor
+        // when this panel's table came back empty before (some panels don't serve it).
+        guard !upcoming.isEmpty, !dayTableUnavailable,
+              !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
             return upcoming
         }
         // Many panels' short guide starts after the programme on now: the day's table has it.
@@ -217,6 +221,7 @@ final class XtreamClient: IPTVClient {
         // A cancelled table request is not "no table": don't hand back an incomplete guide as an answer.
         try Task.checkCancellation()
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
+        if table.isEmpty { dayTableUnavailable = true }
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
         EPGLog.logger.notice("""
             [\(ref, privacy: .public)] get_simple_data_table: \(table.count) entries, \(day.count) around now: \

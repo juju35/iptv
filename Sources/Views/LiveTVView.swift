@@ -225,6 +225,10 @@ struct ChannelRow: View {
                     Group {
                         if let now {
                             ProgrammeLine(entry: now, date: context.date)
+                        } else if let next = guide.next(for: channel, at: context.date),
+                                  next.start.timeIntervalSince(context.date) < 6 * 3600 {
+                            // The provider no longer lists what's on: say what comes next and when.
+                            UpcomingLine(entry: next)
                         } else {
                             Text(store.categoryName(channel.categoryId, kind: .live))
                                 .font(.caption)
@@ -292,6 +296,20 @@ struct ProgrammeLine: View {
                     .lineLimit(1)
             }
         }
+    }
+}
+
+/// The next programme in a channel row, when the guide doesn't know what's on now.
+struct UpcomingLine: View {
+    let entry: EPGEntry
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("NEXT").font(.caption2.weight(.heavy))
+            Text(entry.start, style: .time).font(.caption2.monospacedDigit())
+            Text(entry.title).font(.caption).lineLimit(1)
+        }
+        .foregroundStyle(Theme.textSecondary)
     }
 }
 
