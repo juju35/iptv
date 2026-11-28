@@ -22,10 +22,10 @@ APPICON = ASSETS / "AppIcon.appiconset"
 BRAND = ASSETS / "App Icon & Top Shelf Image.brandassets"
 README_ICON = ROOT / "docs/icon.png"
 
-# Palette: violet to cinema red to amber, lit from the top left.
-BG_START = "#5b2bd9"
-BG_MID = "#d4145a"
-BG_END = "#ff8a3d"
+# Palette: deep indigo to the app's violet to lavender, lit from the top left.
+BG_START = "#2e1a8a"
+BG_MID = "#5b2bd9"
+BG_END = "#b57bff"
 
 DEFS = f"""
 <defs>
@@ -47,7 +47,7 @@ DEFS = f"""
     <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
   </linearGradient>
   <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
-    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#2a0030" flood-opacity="0.35"/>
+    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#14063d" flood-opacity="0.35"/>
   </filter>
 </defs>
 """

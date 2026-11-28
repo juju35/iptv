@@ -4,7 +4,9 @@
 
 ### Changed
 - Nouvelle icône (iOS, macOS, tvOS, Top Shelf) : écrans en verre dépoli empilés, lecture sur l'écran de devant,
-  sur un dégradé violet, rouge et orange
+  sur un dégradé indigo, violet et lavande
+- Plus de rouge dans l'app : boutons, pastille DIRECT, progression et sélection passent au violet de l'icône ;
+  abonnement expiré en orange ; la couleur « Rouge » des fournisseurs devient « Violet »
 
 ## 1.5.0
 

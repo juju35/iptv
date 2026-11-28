@@ -270,7 +270,7 @@ enum AvatarGallery {
     }
 
     static let colors: [Swatch] = [
-        Swatch("red", "Red", Theme.accent), Swatch("orange", "Orange", .orange), Swatch("yellow", "Yellow", .yellow),
+        Swatch("violet", "Violet", Theme.accent), Swatch("orange", "Orange", .orange), Swatch("yellow", "Yellow", .yellow),
         Swatch("green", "Green", .green), Swatch("mint", "Mint", .mint), Swatch("teal", "Teal", .teal),
         Swatch("blue", "Blue", .blue), Swatch("indigo", "Indigo", .indigo), Swatch("purple", "Purple", .purple),
         Swatch("pink", "Pink", .pink), Swatch("brown", "Brown", .brown), Swatch("gray", "Gray", .gray),

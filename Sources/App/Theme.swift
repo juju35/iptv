@@ -4,7 +4,8 @@ import SwiftUI
 enum Theme {
     static let background = Color(red: 0.055, green: 0.055, blue: 0.07)
     static let surface = Color(red: 0.11, green: 0.11, blue: 0.13)
-    static let accent = Color(red: 0.90, green: 0.12, blue: 0.20)
+    /// The icon's violet, lightened to read on the dark background.
+    static let accent = Color(red: 0.49, green: 0.30, blue: 1.0)
     static let textSecondary = Color.white.opacity(0.65)
     /// Secondary text in list rows: on Apple TV the focused row turns white, so follow the row's own
     /// (focus-aware) foreground instead of a fixed light grey.
