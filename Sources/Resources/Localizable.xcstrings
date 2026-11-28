@@ -406,6 +406,28 @@
         }
       }
     },
+    "Audio sync" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio-Synchronisation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronización de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchro audio"
+          }
+        }
+      }
+    },
     "Authentication failed: %@" : {
       "localizations" : {
         "de" : {
@@ -1154,6 +1176,28 @@
         }
       }
     },
+    "If the sound is ahead of the picture, play it later; if it lags behind, play it earlier." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist der Ton dem Bild voraus, spiele ihn später ab; hinkt er hinterher, früher."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si el sonido va por delante de la imagen, retrásalo; si va por detrás, adelántalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le son est en avance sur l’image, jouez-le plus tard ; s’il est en retard, plus tôt."
+          }
+        }
+      }
+    },
     "In Favorites" : {
       "localizations" : {
         "de" : {
@@ -1880,6 +1924,28 @@
         }
       }
     },
+    "No offset" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Versatz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin desfase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun décalage"
+          }
+        }
+      }
+    },
     "No programme information for this channel." : {
       "localizations" : {
         "de" : {
@@ -1920,6 +1986,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune étiquette trouvée dans les noms de ce fournisseur."
+          }
+        }
+      }
+    },
+    "Playback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture"
           }
         }
       }
@@ -1986,6 +2074,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout afficher"
+          }
+        }
+      }
+    },
+    "Sound earlier (−50 ms)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton früher (−50 ms)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido antes (−50 ms)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son plus tôt (−50 ms)"
+          }
+        }
+      }
+    },
+    "Sound later (+50 ms)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton später (+50 ms)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido después (+50 ms)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son plus tard (+50 ms)"
           }
         }
       }

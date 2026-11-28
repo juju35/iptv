@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 // VLCKitSPM only re-exports MobileVLCKit / TVVLCKit / VLCKit (@_exported), which the analyzer
 // reads as an unused import; it is the module the package exposes, so keep it.
 // swiftlint:disable:next unused_import
@@ -31,6 +32,14 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     var position: Float = 0
     private(set) var elapsedText = "--:--"
     private(set) var remainingText = "--:--"
+    /// The user's audio offset (Settings, or the player's menu), applied once the stream plays.
+    var audioDelay = AudioDelay.milliseconds {
+        didSet {
+            AudioDelay.milliseconds = audioDelay
+            applyAudioDelay()
+        }
+    }
+    private var delayApplied = false
 
     override init() {
         super.init()
@@ -41,6 +50,14 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     }
 
     func start(_ request: PlaybackRequest) {
+        #if !os(macOS)
+        // A movie-playback session makes VLC's audio output read the route's latency (AirPods, Bluetooth
+        // speakers, AirPlay) and play the sound that much earlier, so it stays on the picture.
+        Task.detached(priority: .userInitiated) {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        #endif
         let media = VLCMedia(url: request.url)
         // A bigger buffer rides out the hiccups of IPTV servers instead of freezing on them.
         media.addOption(":network-caching=3000")
@@ -53,6 +70,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
         player.media = media
+        delayApplied = false
         print("[VLC] playing \(request.url.absoluteString)")
         player.play()
     }
@@ -92,7 +110,15 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         MainActor.assumeIsolated { syncTime() }
     }
 
+    /// VLC takes the offset per stream, in microseconds, and only once the stream has started.
+    private func applyAudioDelay() {
+        guard player.isPlaying else { return }
+        player.currentAudioPlaybackDelay = audioDelay * 1000
+        delayApplied = true
+    }
+
     private func syncState() {
+        if !delayApplied { applyAudioDelay() }
         let state = player.state
         isPlaying = player.isPlaying
         isSeekable = player.isSeekable
@@ -341,6 +367,9 @@ struct VLCPlayerView: View {
                             Image(systemName: "goforward.10").font(.title2)
                         }
                     }
+                    #if !os(tvOS)
+                    AudioDelayMenu(delay: $controller.audioDelay)
+                    #endif
                 }
                 .buttonStyle(.plain)
 
