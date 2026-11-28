@@ -714,6 +714,9 @@
         }
       }
     },
+    "Cloudflare (1.1.1.1)" : {
+      "shouldTranslate" : false
+    },
     "Continue Watching" : {
       "localizations" : {
         "de" : {
@@ -758,6 +761,28 @@
         }
       }
     },
+    "Custom (DNS over HTTPS)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigener (DNS über HTTPS)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizado (DNS sobre HTTPS)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalisé (DNS sur HTTPS)"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -779,6 +804,9 @@
           }
         }
       }
+    },
+    "DNS" : {
+      "shouldTranslate" : false
     },
     "Edit" : {
       "localizations" : {
@@ -978,6 +1006,9 @@
         }
       }
     },
+    "Google (8.8.8.8)" : {
+      "shouldTranslate" : false
+    },
     "Gray" : {
       "localizations" : {
         "de" : {
@@ -1175,6 +1206,9 @@
           }
         }
       }
+    },
+    "https://dns.example.com/dns-query" : {
+      "shouldTranslate" : false
     },
     "If the sound is ahead of the picture, play it later; if it lags behind, play it earlier." : {
       "localizations" : {
@@ -1814,6 +1848,50 @@
         }
       }
     },
+    "Network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réseau"
+          }
+        }
+      }
+    },
+    "Network's (default)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk (Standard)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De la red (predeterminado)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celui du réseau (par défaut)"
+          }
+        }
+      }
+    },
     "NEXT" : {
       "localizations" : {
         "de" : {
@@ -2012,6 +2090,9 @@
         }
       }
     },
+    "Quad9 (9.9.9.9)" : {
+      "shouldTranslate" : false
+    },
     "Reload from iCloud" : {
       "localizations" : {
         "de" : {
@@ -2052,6 +2133,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer de ma liste"
+          }
+        }
+      }
+    },
+    "Resolves the providers' addresses through an encrypted resolver, when the network's DNS blocks them. With VLC, only HTTP streams use it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löst die Adressen der Anbieter über einen verschlüsselten Resolver auf, wenn das DNS des Netzwerks sie sperrt. Mit VLC nutzen ihn nur HTTP-Streams."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuelve las direcciones de los proveedores con un resolvedor cifrado cuando el DNS de la red las bloquea. Con VLC, solo lo usan las emisiones HTTP."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résout les adresses des fournisseurs avec un résolveur chiffré quand le DNS du réseau les bloque. Avec VLC, seuls les flux HTTP l’utilisent."
           }
         }
       }
