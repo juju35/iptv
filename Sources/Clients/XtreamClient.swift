@@ -142,6 +142,21 @@ final class XtreamClient: IPTVClient {
         return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     }
 
+    /// The episode's own summary (`plot`, `overview` or `description`), unless it is the series' one.
+    private static func episodeSummary(in info: [String: Any]?, episode: [String: Any],
+                                       excluding seriesSummaries: Set<String>) -> String? {
+        let candidates = [info?["plot"], info?["overview"], info?["description"], episode["plot"]]
+        return candidates.compactMap { $0 as? String }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && !seriesSummaries.contains(normalizedSummary($0)) }
+    }
+
+    /// Compared without case, accents, spacing or punctuation: panels re-encode the same text.
+    private static func normalizedSummary(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(String.init).joined()
+    }
+
     func seriesDetail(for item: MediaItem) async throws -> SeriesDetail {
         let json = try await fetchJSON(action: "get_series_info",
                                        extra: [URLQueryItem(name: "series_id", value: item.playbackRef)])
@@ -150,7 +165,10 @@ final class XtreamClient: IPTVClient {
         }
         // The series' own summary, when its list entry had none.
         var item = item
-        if item.plot?.isEmpty ?? true { item.plot = Self.summary(in: dict["info"] as? [String: Any]) }
+        let seriesPlot = Self.summary(in: dict["info"] as? [String: Any])
+        if item.plot?.isEmpty ?? true { item.plot = seriesPlot }
+        // Many panels copy the series' summary into every episode: that's not the episode's.
+        let seriesSummaries = Set([seriesPlot, item.plot].compactMap { $0.map(Self.normalizedSummary) })
         // Panels send `episodes` either as {"1": [...], "2": [...]} or as an array of season arrays.
         let groups: [(key: Int?, list: [[String: Any]])]
         if let byKey = dict["episodes"] as? [String: [[String: Any]]] {
@@ -174,7 +192,7 @@ final class XtreamClient: IPTVClient {
                     title: ep["title"] as? String ?? "Episode \(number)",
                     season: season,
                     episode: number,
-                    plot: info?["plot"] as? String,
+                    plot: Self.episodeSummary(in: info, episode: ep, excluding: seriesSummaries),
                     posterURL: (info?["movie_image"] as? String).flatMap(URL.init(string:)),
                     playbackRef: id,
                     containerExtension: ep["container_extension"] as? String
@@ -184,6 +202,12 @@ final class XtreamClient: IPTVClient {
         }
         for key in seasons.keys {
             seasons[key]?.sort { $0.episode < $1.episode }
+        }
+        // One summary shared by every episode is the series' too, whatever the series' own says.
+        let all = seasons.values.flatMap { $0 }
+        let plots = Set(all.compactMap { $0.plot.map(Self.normalizedSummary) })
+        if all.count > 1, plots.count == 1, all.allSatisfy({ $0.plot != nil }) {
+            seasons = seasons.mapValues { $0.map(\.withoutPlot) }
         }
         return SeriesDetail(item: item, seasons: seasons)
     }

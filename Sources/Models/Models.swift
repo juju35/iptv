@@ -128,6 +128,14 @@ struct Episode: Identifiable, Hashable {
     let containerExtension: String?
 }
 
+extension Episode {
+    /// The same episode without a summary (one that was the series', not its own).
+    var withoutPlot: Episode {
+        Episode(id: id, title: title, season: season, episode: episode, plot: nil, posterURL: posterURL,
+                playbackRef: playbackRef, containerExtension: containerExtension)
+    }
+}
+
 struct SeriesDetail {
     let item: MediaItem
     let seasons: [Int: [Episode]]
