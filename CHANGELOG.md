@@ -17,6 +17,8 @@
 ### Fixed
 - Séries (Xtream) : les épisodes n'affichent plus le résumé de la série que beaucoup de panels recopient dans
   chaque épisode ; le vrai résumé de l'épisode est cherché dans `plot`, `overview` ou `description`
+- Séries (Xtream) : le titre de l'épisode est pris dans `info.name` / `info.title`, sinon débarrassé de ce que les
+  panels mettent autour (« Série - S01E03 - Titre » → « Titre ») ; « Épisode 3 » quand il ne reste rien
 - DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou
   répond d'autres adresses ; les panels derrière un CDN ou un reverse proxy (qui ont besoin du nom) restent lisibles
 - Synchro audio : la session audio est prête avant que VLC ouvre sa sortie, pour que la latence Bluetooth / AirPlay

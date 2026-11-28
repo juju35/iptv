@@ -142,6 +142,40 @@ final class XtreamClient: IPTVClient {
         return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     }
 
+    /// The episode's own title: `info.name` / `info.title` when the panel has it, else `title` without
+    /// what panels put around it ("Series - S01E03 - Title" → "Title"); "Episode 3" when nothing is left.
+    private static func episodeTitle(info: [String: Any]?, episode: [String: Any], series: String,
+                                     number: Int) -> String {
+        let seriesKey = normalizedSummary(series)
+        let candidates = [info?["name"], info?["title"], episode["title"]].compactMap { $0 as? String }
+        for candidate in candidates {
+            let cleaned = cleanedEpisodeTitle(candidate, series: series)
+            if !cleaned.isEmpty, normalizedSummary(cleaned) != seriesKey { return cleaned }
+        }
+        return String(localized: "Episode \(number)")
+    }
+
+    private static func cleanedEpisodeTitle(_ title: String, series: String) -> String {
+        var text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A leading series name, with or without the provider's country tag ("FR - ", "|FR| ").
+        let bareSeries = series.replacingOccurrences(of: #"^\W*[A-Z]{2,3}\W*[|:\-]+\s*"#, with: "",
+                                                     options: .regularExpression)
+        for prefix in [series, bareSeries] where !prefix.isEmpty {
+            if text.range(of: prefix, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil {
+                text = String(text.dropFirst(prefix.count))
+            }
+        }
+        // "S01E03", "S1 E3", "1x03", "Episode 3", "Épisode 3", "EP03" and the separators around them.
+        let patterns = [#"(?i)\bS\d{1,2}\s*E\d{1,3}\b"#, #"(?i)\b\d{1,2}x\d{1,3}\b"#,
+                        #"(?i)\b[ÉE]pisode\s*\d{1,3}\b"#, #"(?i)\bEP?\s*\d{1,3}\b"#]
+        for pattern in patterns {
+            text = text.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+        }
+        let separators = CharacterSet(charactersIn: " -–—:|·.,()[]").union(.whitespacesAndNewlines)
+        return text.trimmingCharacters(in: separators)
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+    }
+
     /// The episode's own summary (`plot`, `overview` or `description`), unless it is the series' one.
     private static func episodeSummary(in info: [String: Any]?, episode: [String: Any],
                                        excluding seriesSummaries: Set<String>) -> String? {
@@ -189,7 +223,7 @@ final class XtreamClient: IPTVClient {
                 let number = Self.int(ep["episode_num"]).flatMap { $0 > 0 ? $0 : nil } ?? index + 1
                 let episode = Episode(
                     id: id,
-                    title: ep["title"] as? String ?? "Episode \(number)",
+                    title: Self.episodeTitle(info: info, episode: ep, series: item.name, number: number),
                     season: season,
                     episode: number,
                     plot: Self.episodeSummary(in: info, episode: ep, excluding: seriesSummaries),
