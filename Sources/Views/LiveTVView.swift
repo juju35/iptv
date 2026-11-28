@@ -221,13 +221,21 @@ struct ChannelRow: View {
                     .lineLimit(1)
                 // What's on from the guide, else the channel's list.
                 TimelineView(.everyMinute) { context in
-                    if let now = guide.current(for: channel, at: context.date) {
-                        ProgrammeLine(entry: now, date: context.date)
-                    } else {
-                        Text(store.categoryName(channel.categoryId, kind: .live))
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
+                    let now = guide.current(for: channel, at: context.date)
+                    Group {
+                        if let now {
+                            ProgrammeLine(entry: now, date: context.date)
+                        } else {
+                            Text(store.categoryName(channel.categoryId, kind: .live))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    // Asks for the channel's short guide when nothing is on: on appearance, once the guide
+                    // is ready to (a row shown before it was), and when the programme on now ends.
+                    .task(id: "\(channel.id)-\(guide.shortGeneration)-\(now?.id ?? "-")") {
+                        await guide.loadShortIfNeeded(for: channel)
                     }
                 }
             }
@@ -260,7 +268,6 @@ struct ChannelRow: View {
         )
         #endif
         .contentShape(Rectangle())
-        .task(id: channel.id) { await guide.loadShortIfNeeded(for: channel) }
     }
 }
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1
+
+### Fixed
+- Programme en cours parfois absent de la liste des chaînes :
+  - une demande de guide court annulée (ligne sortie de l'écran en défilant) ou en échec bloquait la chaîne
+    10 min comme si elle n'avait pas de guide ; elle est redemandée au prochain affichage (1 min après un échec)
+  - les lignes affichées avant que le guide soit prêt (au lancement, au changement de fournisseur) le demandent
+    dès qu'il l'est
+  - à la fin du programme en cours, la ligne redemande la suite
+
 ## 1.6.0
 
 ### Added

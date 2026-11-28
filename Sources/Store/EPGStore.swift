@@ -42,7 +42,7 @@ final class EPGStore: ObservableObject {
     private var shortInFlight: Set<String> = []
     private var shortClient: IPTVClient?
     /// Bumped when the provider changes, so a late answer for the previous one is dropped.
-    private var shortGeneration = 0
+    @Published private(set) var shortGeneration = 0
     /// Short guides fetched at once: a list scrolled quickly must not flood the provider.
     private var shortRunning = 0
     private static let shortConcurrency = 4
@@ -92,7 +92,17 @@ final class EPGStore: ObservableObject {
         shortRunning += 1
         defer { shortRunning -= 1 }
         let generation = shortGeneration
-        let entries = (try? await client.shortEPG(for: channel)) ?? []
+        let entries: [EPGEntry]
+        do {
+            entries = try await client.shortEPG(for: channel)
+        } catch {
+            // Cancelled (the row scrolled away) or failed: not a "no guide" answer. Asked again on the
+            // row's next appearance, a minute later after a failure.
+            if generation == shortGeneration, !Task.isCancelled {
+                shortFetchedAt[channel.id] = Date().addingTimeInterval(-540)
+            }
+            return
+        }
         guard generation == shortGeneration else { return }
         shortFetchedAt[channel.id] = Date()
         let kept = entries.filter { $0.end > Date() }.sorted { $0.start < $1.start }
