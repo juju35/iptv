@@ -4431,6 +4431,116 @@
           }
         }
       }
+    },
+    "Maximum size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Größe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño máximo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille maximale"
+          }
+        }
+      }
+    },
+    "Used" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belegt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé"
+          }
+        }
+      }
+    },
+    "Empty Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache leeren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaciar caché"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vider le cache"
+          }
+        }
+      }
+    },
+    "Metadata Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadaten-Cache"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caché de metadatos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache des métadonnées"
+          }
+        }
+      }
+    },
+    "Answers from TMDB, TVmaze and the iTunes Store (episode titles, trailers, cast) kept for a week, so they aren't asked again. Past the maximum size, the least recently used go first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten von TMDB, TVmaze und dem iTunes Store (Episodentitel, Trailer, Besetzung) werden eine Woche lang aufbewahrt, damit sie nicht erneut abgefragt werden. Über der maximalen Größe werden die am längsten ungenutzten zuerst entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas de TMDB, TVmaze e iTunes Store (títulos de episodios, tráileres, reparto) se guardan una semana para no volver a pedirlas. Por encima del tamaño máximo, se eliminan primero las menos usadas recientemente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses de TMDB, TVmaze et de l'iTunes Store (titres d'épisodes, bandes-annonces, casting) sont gardées une semaine pour ne pas les redemander. Au-delà de la taille maximale, les moins utilisées récemment partent en premier."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

@@ -171,12 +171,15 @@ enum EpisodeMetadata {
             .unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(String.init).joined()
     }
 
+    /// The answer for `url`, from the device's cache when it was asked lately (`MetadataCache`).
     static func fetch(_ url: URL, bearer: String? = nil) async -> Data? {
+        if let cached = await MetadataCache.data(for: url) { return cached }
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        MetadataCache.store(data, for: url)
         return data
     }
 
@@ -185,7 +188,7 @@ enum EpisodeMetadata {
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    /// A week per series, in Caches/EpisodeMetadata.
+    /// A week per series, in the metadata cache (Caches/Metadata/episodes).
     private enum Cache {
         struct Entry: Codable {
             let savedAt: Date
@@ -196,8 +199,9 @@ enum EpisodeMetadata {
 
         private static func file(_ key: String) -> URL? {
             let name = key.unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(String.init).joined()
-            return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-                .appendingPathComponent("EpisodeMetadata", isDirectory: true)
+            // Inside the metadata cache: counted, capped and emptied with it.
+            return MetadataCache.directory?
+                .appendingPathComponent("episodes", isDirectory: true)
                 .appendingPathComponent("\(name.prefix(80)).json")
         }
 
