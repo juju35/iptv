@@ -21,6 +21,8 @@
 - Séries (Xtream) : le titre de l'épisode est pris dans `info.name` / `info.title`, sinon après son numéro dans
   `title` (« Lost in Space S03E01 (MULTi) - Three Little Birds » → « Three Little Birds », sans les étiquettes
   MULTi, VOSTFR, 1080p…) ; « Épisode 3 » quand le panel n'en donne pas
+- Xtream : les valeurs bouche-trou des panels ne s'affichent plus (résumé « n/A », « - »…, image
+  `not-found.jpg`) : ni comme résumé ni comme visuel des films, séries et épisodes
 - DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou
   répond d'autres adresses ; les panels derrière un CDN ou un reverse proxy (qui ont besoin du nom) restent lisibles
 - Synchro audio : la session audio est prête avant que VLC ouvre sa sortie, pour que la latence Bluetooth / AirPlay

@@ -108,7 +108,7 @@ final class XtreamClient: IPTVClient {
             guard let rawId = Self.string(dict[idKey]),
                   let name = dict["name"] as? String else { return nil }
             let posterKey = kind == .series ? "cover" : "stream_icon"
-            let poster = (dict[posterKey] as? String).flatMap(URL.init(string:))
+            let poster = Self.imageURL(dict[posterKey])
             // Recent panels list every category in `category_ids` and may leave `category_id` empty.
             let categoryIds = ((dict["category_ids"] as? [Any]) ?? []).compactMap(Self.string)
             let categoryId = Self.string(dict["category_id"]) ?? categoryIds.first
@@ -121,7 +121,7 @@ final class XtreamClient: IPTVClient {
                 playbackRef: rawId,
                 containerExtension: dict["container_extension"] as? String,
                 rating: Self.double(dict["rating"] ?? dict["rating_5based"]),
-                plot: dict["plot"] as? String,
+                plot: Self.meaningful(dict["plot"]),
                 year: Self.string(dict["year"] ?? dict["releaseDate"]),
                 otherCategoryIds: categoryIds.filter { $0 != categoryId }.nilIfEmpty,
                 epgChannelId: (dict["epg_channel_id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -140,8 +140,7 @@ final class XtreamClient: IPTVClient {
     }
 
     private static func summary(in info: [String: Any]?) -> String? {
-        let text = (info?["plot"] as? String) ?? (info?["description"] as? String)
-        return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        meaningful(info?["plot"]) ?? meaningful(info?["description"])
     }
 
     /// The episode's own title: `info.name` / `info.title` when the panel has it, else what follows the
@@ -183,9 +182,26 @@ final class XtreamClient: IPTVClient {
     private static func episodeSummary(in info: [String: Any]?, episode: [String: Any],
                                        excluding seriesSummaries: Set<String>) -> String? {
         let candidates = [info?["plot"], info?["overview"], info?["description"], episode["plot"]]
-        return candidates.compactMap { $0 as? String }
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty && !seriesSummaries.contains(normalizedSummary($0)) }
+        return candidates.compactMap(meaningful)
+            .first { !seriesSummaries.contains(normalizedSummary($0)) }
+    }
+
+    /// The text, unless empty or one of the placeholders panels fill missing fields with ("n/A", "-"…).
+    static func meaningful(_ value: Any?) -> String? {
+        guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+        else { return nil }
+        let placeholders: Set<String> = ["n/a", "na", "n.a.", "none", "null", "nil", "-", "--", "0", "?",
+                                         "no plot", "no description", "not available", "aucun", "aucune"]
+        return placeholders.contains(text.lowercased()) ? nil : text
+    }
+
+    /// The artwork address, unless missing or a panel's "no image" placeholder (`…/not-found.jpg`).
+    static func imageURL(_ value: Any?) -> URL? {
+        guard let text = meaningful(value), let url = URL(string: text), url.host != nil else { return nil }
+        let file = url.lastPathComponent.lowercased()
+        let placeholders = ["not-found", "notfound", "no-image", "no_image", "noimage", "nopic", "no-poster",
+                            "noposter", "default", "placeholder"]
+        return placeholders.contains { file.hasPrefix($0) } ? nil : url
     }
 
     /// Compared without case, accents, spacing or punctuation: panels re-encode the same text.
@@ -241,7 +257,7 @@ final class XtreamClient: IPTVClient {
                     season: season,
                     episode: number,
                     plot: Self.episodeSummary(in: info, episode: ep, excluding: seriesSummaries),
-                    posterURL: (info?["movie_image"] as? String).flatMap(URL.init(string:)),
+                    posterURL: Self.imageURL(info?["movie_image"]),
                     playbackRef: id,
                     containerExtension: ep["container_extension"] as? String
                 )
