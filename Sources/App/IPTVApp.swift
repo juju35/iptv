@@ -36,21 +36,23 @@ struct IPTVApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
 
+    #if os(macOS)
+    private static let hidesUnderSplash = false
+    #else
+    private static let hidesUnderSplash = true
+    #endif
+
     var body: some View {
         if store.providers.isEmpty {
             OnboardingView()
         } else {
             MainTabView()
-                #if os(macOS)
-                // The Mac hides its window toolbar (tabs, provider button) under the splash, as during playback
-                // (`MainTabView`); disabling or fading the tab view as well lost the toolbar for good after a
-                // provider switch. The splash covers the content and takes the clicks.
-                #else
                 // Not focusable nor usable under the splash (Apple TV's focus would move behind it), and not
-                // seen either: the tab bar and the provider button stayed visible around it.
-                .disabled(store.isPreparing)
-                .opacity(store.isPreparing ? 0 : 1)
-                #endif
+                // seen either: the tab bar and the provider button stayed visible around it. The Mac only hides
+                // its window toolbar (tabs, provider button), as during playback (`MainTabView`): disabling or
+                // fading the tab view as well lost the toolbar for good after a provider switch.
+                .disabled(Self.hidesUnderSplash && store.isPreparing)
+                .opacity(Self.hidesUnderSplash && store.isPreparing ? 0 : 1)
                 // Covers the whole screen (and takes its touches) until the provider's lists are on screen.
                 .overlay {
                     if store.isPreparing {
