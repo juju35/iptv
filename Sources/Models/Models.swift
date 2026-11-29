@@ -197,6 +197,8 @@ struct PlaybackRequest: Identifiable {
     /// Shown when `artworkURL` doesn't load: the series' poster behind an episode still, which panels often
     /// point at images that no longer exist.
     var fallbackArtworkURL: URL?
+    /// The series' episodes in viewing order, to go on to the next one (see `UpNextButton`).
+    var episodes: [Episode] = []
     /// The live channel playing, and the list it was started from, for zapping.
     var channel: MediaItem?
     var channelList: [MediaItem] = []

@@ -101,3 +101,18 @@ enum LockupMetrics {
     static let gridRowSpacing: CGFloat = 22
     #endif
 }
+
+extension View {
+    /// Full-screen cover, a sheet on macOS.
+    @ViewBuilder
+    func fullScreenCoverCompat<Item: Identifiable, Content: View>(
+        item: Binding<Item?>,
+        @ViewBuilder content: @escaping (Item) -> Content
+    ) -> some View {
+        #if os(macOS)
+        self.sheet(item: item, content: content)
+        #else
+        self.fullScreenCover(item: item, content: content)
+        #endif
+    }
+}

@@ -28,6 +28,10 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private(set) var isBuffering = true
     private(set) var isSeekable = false
     private(set) var errorMessage: String?
+    /// Played to the end (the next episode then starts), not stopped by closing the player.
+    private(set) var didEnd = false
+    @ObservationIgnored private var isStopping = false
+    @ObservationIgnored private var wasSeekable = false
     /// 0…1 progress; only meaningful when `isSeekable`.
     var position: Float = 0
     private(set) var elapsedText = "--:--"
@@ -89,6 +93,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     }
 
     func stop() {
+        isStopping = true
         startTask?.cancel()
         player.stop()
         player.drawable = nil
@@ -146,6 +151,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             errorMessage = String(localized: "VLC could not open this stream.")
         case .ended, .stopped:
             isBuffering = false
+            // Only a movie or episode that played (live streams have no end to go on from).
+            if !isStopping, wasSeekable { didEnd = true }
         @unknown default:
             break
         }
@@ -154,6 +161,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private func syncTime() {
         isBuffering = false
         if player.isSeekable {
+            wasSeekable = true
             position = player.position
             elapsedText = player.time.stringValue
             remainingText = player.remainingTime?.stringValue ?? "--:--"
@@ -235,6 +243,8 @@ struct VLCPlayerView: View {
     var body: some View {
         ZStack {
             playerLayout
+
+            UpNextButton(sample: { controller.progressSample }, ended: controller.didEnd)
 
             if let message = controller.errorMessage {
                 errorOverlay(message)

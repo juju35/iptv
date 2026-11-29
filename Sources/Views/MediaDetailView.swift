@@ -346,7 +346,7 @@ extension MediaDetailView {
         let context = PlaybackProgressContext.episode(episode, of: item)
         play(ref: episode.playbackRef, ext: episode.containerExtension, progress: context,
              from: store.progress(for: context.key)?.position ?? 0, artwork: episode.posterURL,
-             subtitle: String(localized: "S\(episode.season) E\(episode.episode) · \(episode.title)"),
+             subtitle: episode.playerLabel,
              summary: episode.plot)
     }
 
@@ -366,6 +366,9 @@ extension MediaDetailView {
                     request.artworkURL = artwork
                 }
                 request.subtitle = subtitle
+                if let detail, progress?.episodeId != nil {
+                    request.episodes = detail.seasons.keys.sorted().flatMap { detail.seasons[$0] ?? [] }
+                }
                 // The episode's own summary, else the movie's or series' one.
                 if let summary { request.summary = summary } else if let plot = displayedPlot { request.summary = plot }
                 if item.kind == .live {
@@ -385,20 +388,6 @@ extension MediaDetailView {
                 loadError = error.localizedDescription
             }
         }
-    }
-}
-
-extension View {
-    @ViewBuilder
-    func fullScreenCoverCompat<Item: Identifiable, Content: View>(
-        item: Binding<Item?>,
-        @ViewBuilder content: @escaping (Item) -> Content
-    ) -> some View {
-        #if os(macOS)
-        self.sheet(item: item, content: content)
-        #else
-        self.fullScreenCover(item: item, content: content)
-        #endif
     }
 }
 
