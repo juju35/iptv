@@ -53,7 +53,7 @@ struct SearchView: View {
                     }
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             .searchable(text: $query, prompt: "Channels, movies and series")
             .task(id: inputs) { await updateResults() }
             .task(id: inputs.counts) {

@@ -102,7 +102,7 @@ struct BrowseView: View {
     var body: some View {
         NavigationStack {
             content
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             .tabScreenTitle(title)
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))

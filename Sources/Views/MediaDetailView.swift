@@ -70,7 +70,7 @@ struct MediaDetailView: View {
                     .padding(.bottom, -Self.titleOverlap)
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             #if os(iOS)
             .ignoresSafeArea(edges: .top)
             .toolbarBackground(.hidden, for: .navigationBar)

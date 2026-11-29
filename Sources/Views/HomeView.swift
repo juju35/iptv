@@ -65,7 +65,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             content
-                .background(Theme.background.ignoresSafeArea())
+                .background(AppBackdrop())
                 .refreshableIfSupported { await store.reload(force: true) }
                 .providerToolbar(barHasTitle: false)
                 .navigationDestination(item: $seeAll) { row in
@@ -225,7 +225,7 @@ private struct HomeListGrid: View {
             }
             .padding()
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(AppBackdrop())
         .navigationTitle(row.title)
         .task(id: row.id) {
             let all = store.items(for: row.kind)

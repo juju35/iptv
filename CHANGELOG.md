@@ -68,6 +68,8 @@
 ### Changed
 - Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
 - Onglets : Direct passe après Films et Séries.
+- Fond des écrans aux couleurs de l'icône : indigo très sombre avec deux lueurs violettes discrètes, pour que les
+  textes restent lisibles.
 - Accueil : Reprendre d'abord, puis Ma liste, le Top 10 des films et les listes de films choisies dans les
   réglages, puis le Top 10 des séries et leurs listes. Le Top 10 prend les dix premiers titres du
   fournisseur quand il ne note pas assez de titres. Plus de titre mis en avant au-dessus (bandeau, ou fond qui

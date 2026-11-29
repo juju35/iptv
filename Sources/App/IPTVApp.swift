@@ -145,13 +145,13 @@ struct MainTabView: View {
         #if os(tvOS)
         .tvProviderSwitcher(isEnabled: launchFocusPlaced)
         #endif
-        .background(Theme.background)
+        .background(AppBackdrop())
         #if os(tvOS)
         .environment(\.showSettings, ShowSettingsAction { showingSettings = true })
         .fullScreenCover(isPresented: $showingSettings) {
             // Opaque: a full-screen cover is transparent on Apple TV and the tab showed through.
             SettingsView()
-                .background(Theme.background.ignoresSafeArea())
+                .background(AppBackdrop())
         }
         #else
         .environment(\.showSettings, ShowSettingsAction { tab = .settings })

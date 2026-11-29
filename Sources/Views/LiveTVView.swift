@@ -89,7 +89,7 @@ struct LiveTVView: View {
                     compactLayout
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             .tabScreenTitle("Live TV")
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))

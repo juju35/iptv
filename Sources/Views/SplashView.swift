@@ -10,7 +10,7 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            AppBackdrop()
             VStack(spacing: Self.spacing) {
                 AppMark()
                     .frame(width: Self.markSize, height: Self.markSize)
