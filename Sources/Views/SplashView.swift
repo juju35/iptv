@@ -41,13 +41,16 @@ struct SplashView: View {
             VStack(spacing: 10) {
                     ProgressView()
                         .tint(.white)
+                        #if os(macOS)
+                        .controlSize(.large)
+                        #endif
                     if let provider {
                         Text(provider.name)
-                            .font(.headline)
+                            .font(Self.nameFont)
                             .foregroundStyle(.white.opacity(0.85))
                     }
                     Text("Loading…")
-                        .font(.subheadline)
+                        .font(Self.statusFont)
                         .foregroundStyle(Theme.textSecondary)
                 }
             if offersWayOut {
@@ -77,9 +80,18 @@ struct SplashView: View {
     #if os(tvOS)
     private static let spacing: CGFloat = 36
     private static let bottomInset: CGFloat = 24
+    private static let nameFont = Font.title2.weight(.semibold)
+    private static let statusFont = Font.title3
+    #elseif os(macOS)
+    private static let spacing: CGFloat = 22
+    private static let bottomInset: CGFloat = 16
+    private static let nameFont = Font.title.weight(.semibold)
+    private static let statusFont = Font.title3
     #else
     private static let spacing: CGFloat = 22
     private static let bottomInset: CGFloat = 16
+    private static let nameFont = Font.headline
+    private static let statusFont = Font.subheadline
     #endif
 }
 
