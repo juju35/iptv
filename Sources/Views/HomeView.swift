@@ -16,18 +16,21 @@ struct HomeRow: Identifiable, Hashable {
     let categoryId: String?
     let items: [MediaItem]
     var isRanked = false
+    /// My List and Continue Watching of the Movies or Series tab: that kind only (Home: both).
+    var onlyKind: MediaKind?
 
     /// My List: the favorite movies and series, all of them in "See All".
-    static func myList(_ items: [MediaItem]) -> HomeRow {
-        HomeRow(id: myListID, title: String(localized: "My List"), kind: .movie, categoryId: nil, items: items)
+    static func myList(_ items: [MediaItem], kind: MediaKind? = nil) -> HomeRow {
+        HomeRow(id: myListID, title: String(localized: "My List"), kind: kind ?? .movie, categoryId: nil, items: items,
+                onlyKind: kind)
     }
 
     static let myListID = "my-list"
 
     /// Continue Watching, all of it in "See All", with each title's progress.
-    static func continueWatching(_ items: [MediaItem]) -> HomeRow {
-        HomeRow(id: continueWatchingID, title: String(localized: "Continue Watching"), kind: .movie, categoryId: nil,
-                items: items)
+    static func continueWatching(_ items: [MediaItem], kind: MediaKind? = nil) -> HomeRow {
+        HomeRow(id: continueWatchingID, title: String(localized: "Continue Watching"), kind: kind ?? .movie,
+                categoryId: nil, items: items, onlyKind: kind)
     }
 
     static let continueWatchingID = "continue-watching"
@@ -216,8 +219,8 @@ struct HomeView: View {
 
 // MARK: - See All
 
-/// A Home row's whole list, as a grid of posters.
-private struct HomeListGrid: View {
+/// A row's whole list as a grid of posters: Home's "See All", and My List / Continue Watching in Movies and Series.
+struct HomeListGrid: View {
     private struct ListInputs: Equatable {
         let favorites: [String]
         /// Continue Watching's titles, in order (a removed one goes; a newly started one comes first).
@@ -233,7 +236,7 @@ private struct HomeListGrid: View {
 
     private var listInputs: ListInputs {
         ListInputs(favorites: store.favoriteIDs,
-                   started: row.id == HomeRow.continueWatchingID ? store.continueWatching(nil).map(\.item.id) : [])
+                   started: row.id == HomeRow.continueWatchingID ? store.continueWatching(row.onlyKind).map(\.item.id) : [])
     }
 
     private var columns: [GridItem] {
@@ -263,9 +266,9 @@ private struct HomeListGrid: View {
         // My List and Continue Watching follow their titles as they change (removed here, added from a detail).
         .onChange(of: listInputs, initial: true) {
             if row.id == HomeRow.myListID {
-                items = store.favorites(nil).filter { $0.kind != .live }
+                items = store.favorites(row.onlyKind).filter { $0.kind != .live }
             } else if row.id == HomeRow.continueWatchingID {
-                let entries = store.continueWatching(nil)
+                let entries = store.continueWatching(row.onlyKind)
                 items = entries.map(\.item)
                 progress = Dictionary(entries.map { ($0.item.id, $0.progress) }, uniquingKeysWith: { first, _ in first })
             } else if items.isEmpty {

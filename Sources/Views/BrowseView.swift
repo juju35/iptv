@@ -9,6 +9,8 @@ struct BrowseView: View {
     @State private var selectedCategory: String?
     @State private var search = ""
     @State private var selectedItem: MediaItem?
+    /// Continue Watching or My List opened whole.
+    @State private var seeAll: HomeRow?
 
     /// Recomputed only when their inputs change: every store update re-renders this view, and filtering
     /// thousands of movies on each one weighed on scrolling.
@@ -69,10 +71,15 @@ struct BrowseView: View {
         VStack(alignment: .leading, spacing: 22) {
             CategoryChips(options: categoryOptions, selection: $selectedCategory)
             if search.isEmpty && selectedCategory == nil {
-                ContinueWatchingRow(entries: store.continueWatching(kind)) { selectedItem = $0 }
+                let started = store.continueWatching(kind)
+                ContinueWatchingRow(entries: started,
+                                    onSeeAll: { seeAll = .continueWatching(started.map(\.item), kind: kind) },
+                                    onSelect: { selectedItem = $0 })
                 let favorites = store.favorites(kind)
                 if !favorites.isEmpty {
-                    MediaRow(title: String(localized: "My List"), items: favorites) { selectedItem = $0 }
+                    MediaRow(title: String(localized: "My List"), items: favorites,
+                             onSeeAll: { seeAll = .myList(favorites, kind: kind) },
+                             onSelect: { selectedItem = $0 })
                 }
             }
         }
@@ -85,6 +92,11 @@ struct BrowseView: View {
         let isNarrowed = !search.isEmpty || selectedCategory != nil
         TVPosterGrid(items: filtered, continueWatching: isNarrowed ? [] : store.continueWatching(kind),
                      favorites: isNarrowed ? [] : store.favorites(kind), onSelect: { selectedItem = $0 },
+                     onSeeAll: { section in
+                         seeAll = section == .continueWatching
+                             ? .continueWatching(store.continueWatching(kind).map(\.item), kind: kind)
+                             : .myList(store.favorites(kind), kind: kind)
+                     },
                      chips: { CategoryChips(options: categoryOptions, selection: $selectedCategory) })
         .ignoresSafeArea(edges: .bottom)
         #else
@@ -108,6 +120,9 @@ struct BrowseView: View {
             .modifier(BrowseSearch(text: $search))
             .detailPresentation(item: $selectedItem) { item in
                 MediaDetailView(item: item)
+            }
+            .navigationDestination(item: $seeAll) { row in
+                HomeListGrid(row: row) { selectedItem = $0 }
             }
             // The search isn't an input: options and the unsearched list don't change while typing.
             .onChange(of: inputs, initial: true) {

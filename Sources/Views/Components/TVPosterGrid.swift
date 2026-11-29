@@ -13,6 +13,8 @@ struct TVPosterGrid<Chips: View>: UIViewControllerRepresentable {
     let continueWatching: [ContinueWatchingEntry]
     let favorites: [MediaItem]
     let onSelect: (MediaItem) -> Void
+    /// "See All" at the end of Continue Watching or My List (their first six only, as on Home).
+    let onSeeAll: (TVPosterGridController.Section) -> Void
     @ViewBuilder let chips: () -> Chips
 
     func makeUIViewController(context: Context) -> TVPosterGridController {
@@ -21,6 +23,7 @@ struct TVPosterGrid<Chips: View>: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: TVPosterGridController, context: Context) {
         controller.onSelect = onSelect
+        controller.onSeeAll = onSeeAll
         controller.onToggleFavorite = { [store] in store.toggleFavorite($0) }
         controller.onRemoveFromContinueWatching = { [store] in store.removeFromContinueWatching($0) }
         // A hosting configuration doesn't inherit the environment: hand the store over.
@@ -46,6 +49,7 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
     }
 
     var onSelect: (MediaItem) -> Void = { _ in }
+    var onSeeAll: (Section) -> Void = { _ in }
     var onToggleFavorite: (MediaItem) -> Void = { _ in }
     var onRemoveFromContinueWatching: (MediaItem) -> Void = { _ in }
 
@@ -59,6 +63,10 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
     private static let posterSize = CGSize(width: Theme.posterWidth, height: Theme.posterWidth / Theme.posterAspect)
     private static let titleKind = "title"
     private static let chipsRow = Row(section: .chips, id: "chips")
+    /// The "See All" tile's id in a row (not an item id: those are `<provider>-<kind>-<id>`).
+    private static let seeAllID = "#see-all"
+    /// Titles shown in Continue Watching and My List before the "See All" tile.
+    private static let rowLimit = 6
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -73,6 +81,9 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
         let chipsRegistration = UICollectionView.CellRegistration<UICollectionViewCell, Row> { [weak self] cell, _, _ in
             guard let self else { return }
             cell.contentConfiguration = UIHostingConfiguration { self.chips }.margins(.all, 0)
+        }
+        let seeAllRegistration = UICollectionView.CellRegistration<PosterCell, Row> { cell, _, _ in
+            cell.configureSeeAll(size: Self.posterSize)
         }
         let posterRegistration = UICollectionView.CellRegistration<PosterCell, Row> { [weak self] cell, _, row in
             guard let self, let item = itemsByID[row.id] else { return }
@@ -92,9 +103,13 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
             .margins(.all, 0)
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, row in
-            row.section == .chips
-                ? view.dequeueConfiguredReusableCell(using: chipsRegistration, for: indexPath, item: row)
-                : view.dequeueConfiguredReusableCell(using: posterRegistration, for: indexPath, item: row)
+            if row.section == .chips {
+                return view.dequeueConfiguredReusableCell(using: chipsRegistration, for: indexPath, item: row)
+            }
+            if row.id == Self.seeAllID {
+                return view.dequeueConfiguredReusableCell(using: seeAllRegistration, for: indexPath, item: row)
+            }
+            return view.dequeueConfiguredReusableCell(using: posterRegistration, for: indexPath, item: row)
         }
         dataSource.supplementaryViewProvider = { view, _, indexPath in
             view.dequeueConfiguredReusableSupplementary(using: titleRegistration, for: indexPath)
@@ -121,8 +136,8 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
             snapshot = NSDiffableDataSourceSnapshot()
             snapshot.appendSections([.chips])
             snapshot.appendItems([Self.chipsRow])
-            append(new.continueWatching.map(\.item.id), to: .continueWatching, in: &snapshot)
-            append(new.favorites.map(\.id), to: .favorites, in: &snapshot)
+            append(new.continueWatching.map(\.item.id), to: .continueWatching, seeAll: true, in: &snapshot)
+            append(new.favorites.map(\.id), to: .favorites, seeAll: true, in: &snapshot)
             append(new.items.map(\.id), to: .posters, in: &snapshot)
         } else {
             if new.favoriteIDs != old.favoriteIDs {
@@ -134,13 +149,15 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func append(_ ids: [String], to section: Section,
+    private func append(_ ids: [String], to section: Section, seeAll: Bool = false,
                         in snapshot: inout NSDiffableDataSourceSnapshot<Section, Row>) {
         guard !ids.isEmpty else { return }
         snapshot.appendSections([section])
         // Duplicate ids would crash the diffable data source.
         var seen = Set<String>()
-        snapshot.appendItems(ids.filter { seen.insert($0).inserted }.map { Row(section: section, id: $0) })
+        var unique = ids.filter { seen.insert($0).inserted }
+        if seeAll { unique = Array(unique.prefix(Self.rowLimit)) + [Self.seeAllID] }
+        snapshot.appendItems(unique.map { Row(section: section, id: $0) })
     }
 
     // MARK: Layout
@@ -211,7 +228,11 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if let found = item(at: indexPath) { onSelect(found.item) }
+        if let row = dataSource.itemIdentifier(for: indexPath), row.id == Self.seeAllID {
+            onSeeAll(row.section)
+        } else if let found = item(at: indexPath) {
+            onSelect(found.item)
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
@@ -290,6 +311,35 @@ private final class PosterCell: UICollectionViewCell {
         super.prepareForReuse()
         loading?.cancel()
         poster.image = nil
+    }
+
+    /// The "See All" tile: a poster-shaped violet gradient with a grid symbol, focused like the posters.
+    func configureSeeAll(size: CGSize) {
+        loading?.cancel()
+        url = nil
+        poster.contentSize = size
+        poster.title = String(localized: "See All")
+        poster.subtitle = nil
+        heart.isHidden = true
+        progressView.isHidden = true
+        poster.image = Self.seeAllImage(size: size)
+    }
+
+    private static func seeAllImage(size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { context in
+            let colors = [UIColor(Theme.accent).withAlphaComponent(0.85).cgColor, UIColor(Theme.surface).cgColor]
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
+                                         locations: [0, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: .zero,
+                                                     end: CGPoint(x: size.width, y: size.height), options: [])
+            }
+            let symbol = UIImage(systemName: "square.grid.2x2.fill",
+                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: size.width * 0.22))?
+                .withTintColor(.white, renderingMode: .alwaysOriginal)
+            if let symbol {
+                symbol.draw(at: CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2))
+            }
+        }
     }
 
     func configure(_ item: MediaItem, size: CGSize, isFavorite: Bool, progress: Double?, subtitle: String?) {
