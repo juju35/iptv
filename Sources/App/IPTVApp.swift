@@ -97,7 +97,11 @@ struct MainTabView: View {
                 .task(id: store.isPreparing) {
                     launchFocusPlaced = false
                     guard !store.isPreparing else { return }
-                    try? await Task.sleep(for: .milliseconds(600))
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled else { return }
+                    // The focus engine doesn't always pick the tab bar by itself: ask for it.
+                    TabBarFocus.focusSelectedTab()
+                    try? await Task.sleep(for: .milliseconds(400))
                     guard !Task.isCancelled else { return }
                     launchFocusPlaced = true
                 }
@@ -194,3 +198,22 @@ extension Demo.Screen {
         }
     }
 }
+
+#if os(tvOS)
+/// Moves Apple TV's focus to the tab bar, onto its selected tab (Home at launch).
+enum TabBarFocus {
+    @MainActor
+    static func focusSelectedTab() {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first,
+              let tabBar = tabBar(in: window), let focusSystem = UIFocusSystem.focusSystem(for: window) else { return }
+        focusSystem.requestFocusUpdate(to: tabBar)
+        focusSystem.updateFocusIfNeeded()
+    }
+
+    private static func tabBar(in view: UIView) -> UITabBar? {
+        if let tabBar = view as? UITabBar { return tabBar }
+        return view.subviews.lazy.compactMap(tabBar(in:)).first
+    }
+}
+#endif
