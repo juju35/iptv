@@ -68,6 +68,7 @@
 ### Changed
 - Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
 - Onglets : Direct passe après Films et Séries.
+- Apple TV : les affiches ont partout la taille de celles de l'Accueil (Films, Séries, Tout afficher, recherche).
 - Apple TV : l'onglet sélectionné s'affiche en violet quand le focus est ailleurs (Direct), au lieu du blanc.
 - Icône iOS / iPadOS en mode sombre (écrans violets sur le fond sombre du système) et teinté, en plus du mode
   clair.
