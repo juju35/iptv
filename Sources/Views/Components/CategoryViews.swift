@@ -87,7 +87,7 @@ struct CategorySidebar<ID: Hashable>: View {
 #if os(tvOS)
 /// Apple TV sidebar row, as in the system's own lists: white with dark text under the focus, a quiet fill for
 /// the selected list, nothing behind the others (the card style stacked a platter behind every row).
-private struct SidebarRowStyle: ButtonStyle {
+struct SidebarRowStyle: ButtonStyle {
     let isSelected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
