@@ -71,49 +71,131 @@ struct SplashView: View {
     #endif
 }
 
-/// The app icon drawn in SwiftUI (the icon itself can't be loaded as an image): a deck of three screens tilted on
-/// the violet gradient (cyan, pink, then the dark one in front playing). Positions from `design/render_icons.py`,
-/// in fractions of the side (1024 there).
+/// The app icon drawn in SwiftUI (the icon itself can't be loaded as an image): a TV with its antennas on the violet
+/// gradient, its screen a window on a starry night (crescent moon, hills), the play glyph traced by a constellation.
+/// Positions from `design/render_icons.py`, in the icon's 1024-point space.
 private struct AppMark: View {
+    private static let frame = Color(red: 0.96, green: 0.93, blue: 1)
+    private static let window = CGRect(x: 226, y: 312, width: 572, height: 400)
+    private struct Star {
+        let x: CGFloat
+        let y: CGFloat
+        let radius: CGFloat
+        var opacity = 1.0
+    }
+
+    /// Some of the icon's stars.
+    private static let stars: [Star] = [
+        Star(x: 571, y: 407, radius: 4, opacity: 0.9), Star(x: 289, y: 367, radius: 2, opacity: 0.7),
+        Star(x: 299, y: 589, radius: 2, opacity: 0.5), Star(x: 328, y: 552, radius: 4, opacity: 0.5),
+        Star(x: 486, y: 376, radius: 4, opacity: 0.5), Star(x: 366, y: 444, radius: 2, opacity: 0.9),
+        Star(x: 646, y: 355, radius: 2, opacity: 0.5), Star(x: 376, y: 478, radius: 4, opacity: 0.5),
+        Star(x: 360, y: 622, radius: 3, opacity: 0.9), Star(x: 425, y: 382, radius: 2, opacity: 0.7),
+        Star(x: 677, y: 490, radius: 4, opacity: 0.9), Star(x: 704, y: 515, radius: 3, opacity: 0.5),
+        Star(x: 547, y: 598, radius: 4, opacity: 0.7),
+    ]
+    private static let constellation: [CGPoint] = [CGPoint(x: 450, y: 440), CGPoint(x: 450, y: 600),
+                                                   CGPoint(x: 590, y: 520)]
+
     var body: some View {
         GeometryReader { proxy in
-            let side = proxy.size.width
-            ZStack {
-                RoundedRectangle(cornerRadius: side * 0.225, style: .continuous)
+            let unit = proxy.size.width / 1024
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 230 * unit, style: .continuous)
                     .fill(LinearGradient(colors: [Color(red: 0.18, green: 0.10, blue: 0.54),
                                                   Color(red: 0.36, green: 0.17, blue: 0.85),
                                                   Color(red: 0.71, green: 0.48, blue: 1.0)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
-                ZStack {
-                    screen(side, CGRect(x: 330, y: 170, width: 500, height: 330),
-                           [Color(red: 0.48, green: 0.84, blue: 1), Color(red: 0.42, green: 0.36, blue: 1)])
-                        .opacity(0.9)
-                    screen(side, CGRect(x: 270, y: 250, width: 540, height: 360),
-                           [Color(red: 1, green: 0.48, blue: 0.85), Color(red: 0.54, green: 0.30, blue: 1)])
-                    screen(side, CGRect(x: 200, y: 350, width: 600, height: 410),
-                           [Color(red: 0.11, green: 0.05, blue: 0.32), Color(red: 0.23, green: 0.11, blue: 0.62)])
-                        .overlay {
-                            RoundedRectangle(cornerRadius: side * 0.078, style: .continuous)
-                                .strokeBorder(.white.opacity(0.55), lineWidth: max(1, side * 0.006))
-                                .frame(width: side * 600 / 1024, height: side * 410 / 1024)
-                                .position(x: side * 500 / 1024, y: side * 555 / 1024)
-                        }
-                    Image(systemName: "play.fill")
-                        .font(.system(size: side * 0.15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .position(x: side * 505 / 1024, y: side * 535 / 1024)
-                }
-                .rotationEffect(.degrees(-8))
+                antennas(unit)
+                RoundedRectangle(cornerRadius: 132 * unit, style: .continuous)
+                    .fill(Self.frame)
+                    .shadow(color: Color(red: 0.03, green: 0.01, blue: 0.11).opacity(0.55), radius: 30 * unit, y: 30 * unit)
+                    .frame(width: 672 * unit, height: 500 * unit)
+                    .offset(x: 176 * unit, y: 262 * unit)
+                sky(unit)
+                    .frame(width: Self.window.width * unit, height: Self.window.height * unit)
+                    .clipShape(RoundedRectangle(cornerRadius: 96 * unit, style: .continuous))
+                    .offset(x: Self.window.minX * unit, y: Self.window.minY * unit)
+                Capsule().fill(Self.frame)
+                    .frame(width: 132 * unit, height: 16 * unit)
+                    .offset(x: 446 * unit, y: 796 * unit)
             }
         }
     }
 
-    /// A screen of the deck: `rect` in the icon's 1024-point space.
-    private func screen(_ side: CGFloat, _ rect: CGRect, _ colors: [Color]) -> some View {
-        RoundedRectangle(cornerRadius: side * 0.072, style: .continuous)
-            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .shadow(color: Color(red: 0.07, green: 0.02, blue: 0.24).opacity(0.5), radius: side * 0.024, y: side * 0.02)
-            .frame(width: side * rect.width / 1024, height: side * rect.height / 1024)
-            .position(x: side * rect.midX / 1024, y: side * rect.midY / 1024)
+    private func antennas(_ unit: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Path { path in
+                path.move(to: CGPoint(x: 480 * unit, y: 270 * unit))
+                path.addLine(to: CGPoint(x: 398 * unit, y: 158 * unit))
+                path.move(to: CGPoint(x: 544 * unit, y: 270 * unit))
+                path.addLine(to: CGPoint(x: 640 * unit, y: 165 * unit))
+            }
+            .stroke(Self.frame, style: StrokeStyle(lineWidth: 14 * unit, lineCap: .round))
+            ForEach([CGPoint(x: 398, y: 158), CGPoint(x: 640, y: 165)], id: \.x) { tip in
+                Circle().fill(Self.frame)
+                    .frame(width: 38 * unit, height: 38 * unit)
+                    .offset(x: (tip.x - 19) * unit, y: (tip.y - 19) * unit)
+            }
+        }
+    }
+
+    /// The window's night, in the window's own coordinates.
+    private func sky(_ unit: CGFloat) -> some View {
+        let origin = Self.window.origin
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - origin.x) * unit, y: (y - origin.y) * unit) }
+        return ZStack(alignment: .topLeading) {
+            RadialGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.44), Color(red: 0.04, green: 0.02, blue: 0.13)],
+                           center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: 520 * unit)
+            ForEach(Self.stars.indices, id: \.self) { index in
+                let star = Self.stars[index]
+                Circle().fill(.white.opacity(star.opacity))
+                    .frame(width: star.radius * 2 * unit, height: star.radius * 2 * unit)
+                    .position(point(star.x, star.y))
+            }
+            // The crescent: a pale disc, half hidden by one the colour of the sky.
+            Circle().fill(Color(red: 0.95, green: 0.91, blue: 1)).frame(width: 92 * unit, height: 92 * unit)
+                .position(point(700, 390))
+            Circle().fill(Color(red: 0.11, green: 0.05, blue: 0.32)).frame(width: 84 * unit, height: 84 * unit)
+                .position(point(722, 374))
+            Path { path in
+                path.move(to: point(226, 650))
+                path.addQuadCurve(to: point(520, 640), control: point(380, 600))
+                path.addQuadCurve(to: point(798, 620), control: point(660, 680))
+                path.addLine(to: point(798, 712))
+                path.addLine(to: point(226, 712))
+                path.closeSubpath()
+            }
+            .fill(Color(red: 0.23, green: 0.12, blue: 0.66).opacity(0.8))
+            Path { path in
+                path.addLines(Self.constellation.map { point($0.x, $0.y) })
+                path.closeSubpath()
+            }
+            .stroke(.white.opacity(0.5), lineWidth: 4 * unit)
+            let dots = constellationDots()
+            ForEach(dots.indices, id: \.self) { index in
+                let dot = dots[index]
+                Circle().fill(.white)
+                    .frame(width: dot.radius * 2 * unit, height: dot.radius * 2 * unit)
+                    .shadow(color: .white.opacity(0.8), radius: 6 * unit)
+                    .position(point(dot.x, dot.y))
+            }
+        }
+    }
+
+    /// Four stars along each side of the play glyph, the corners brighter.
+    private func constellationDots() -> [Star] {
+        let corners = Self.constellation
+        var dots: [Star] = []
+        for side in 0..<3 {
+            let start = corners[side]
+            let end = corners[(side + 1) % 3]
+            for step in 0..<4 {
+                let fraction = CGFloat(step) / 4
+                dots.append(Star(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction,
+                                 radius: step == 0 ? 11 : 7))
+            }
+        }
+        return dots
     }
 }

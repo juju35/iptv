@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import random
 from pathlib import Path
 
 from PIL import Image
@@ -38,65 +39,83 @@ DEFS = f"""
     <stop offset="0" stop-color="#fff" stop-opacity="0.2"/>
     <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#1b0e52"/>
-    <stop offset="1" stop-color="#3b1d9e"/>
+  <radialGradient id="night" cx="0.5" cy="0.35" r="0.85">
+    <stop offset="0" stop-color="#2a1570"/>
+    <stop offset="1" stop-color="#0a0520"/>
+  </radialGradient>
+  <radialGradient id="moon" cx="0.35" cy="0.35" r="0.7">
+    <stop offset="0" stop-color="#fff6ff"/>
+    <stop offset="1" stop-color="#d9c8ff"/>
+  </radialGradient>
+  <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff8fe0"/>
+    <stop offset="0.5" stop-color="#a77bff"/>
+    <stop offset="1" stop-color="#7fdcff"/>
   </linearGradient>
-  <linearGradient id="middle" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#ff7ad9"/>
-    <stop offset="1" stop-color="#8a4dff"/>
-  </linearGradient>
-  <linearGradient id="back" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#7ad7ff"/>
-    <stop offset="1" stop-color="#6b5cff"/>
-  </linearGradient>
+  <clipPath id="window"><rect x="226" y="312" width="572" height="400" rx="96"/></clipPath>
+  <filter id="star" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
   <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
     <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#12053d" flood-opacity="0.5"/>
   </filter>
 </defs>
 """
 
-# Glyph in a 1024 x 1024 space: a deck of channels, three screens stacked at a slight tilt (cyan, pink, then the
-# dark one in front), the front one playing: play glyph, progress bar and a live dot.
-TILT = 'transform="rotate(-8 512 512)"'
-BACK_SCREENS = (
-    '<rect x="330" y="170" width="500" height="330" rx="70" fill="{back}" opacity="{back_opacity}" filter="url(#lift)"/>'
-    '<rect x="270" y="250" width="540" height="360" rx="74" fill="{middle}" opacity="{middle_opacity}" filter="url(#lift)"/>'
-)
-FRONT_SCREEN = '<rect x="200" y="350" width="600" height="410" rx="80" fill="{front}" filter="url(#lift)"/>'
-FRONT_RIM = '<rect x="200" y="350" width="600" height="410" rx="80" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="6"/>'
-PROGRESS = (
-    '<rect x="240" y="680" width="300" height="14" rx="7" fill="{mark}" opacity="0.35"/>'
-    '<rect x="240" y="680" width="190" height="14" rx="7" fill="{mark}" opacity="0.95"/>'
-    '<circle cx="740" cy="400" r="20" fill="{mark}"/>'
-)
-PLAY = '<path d="M462 470 L462 600 L575 535 Z" fill="{mark}" stroke="{mark}" stroke-width="36" stroke-linejoin="round"/>'
+# Glyph in a 1024 x 1024 space: a TV with its antennas, a window on a starry violet night (crescent moon, hills),
+# the play glyph traced by a constellation.
+FRAME_LIGHT = "#f4eeff"
 
 
-def deck(screen: bool = True, play: bool = True, *, back: str = "url(#back)", middle: str = "url(#middle)",
-         front: str = "url(#front)", mark: str = "#fff", back_opacity: float = 0.9, middle_opacity: float = 0.95) -> str:
+def _stars() -> list[tuple[int, int, int, float]]:
+    rng = random.Random(7)  # Fixed: the same sky at every render.
+    return [(rng.randint(240, 780), rng.randint(330, 700), rng.choice([2, 2, 3, 4]), rng.choice([0.5, 0.7, 0.9]))
+            for _ in range(40)]
+
+
+def _constellation(mark: str) -> str:
+    corners = [(450, 440), (450, 600), (590, 520)]
+    points = []
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        points += [(ax + (bx - ax) * t, ay + (by - ay) * t) for t in (0, 0.25, 0.5, 0.75)]
+    dots = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{11 if n % 4 == 0 else 7}" fill="{mark}" filter="url(#star)"/>'
+                   for n, (x, y) in enumerate(points))
+    return f'<path d="M450 440 L450 600 L590 520 Z" fill="none" stroke="{mark}" stroke-opacity="0.5" stroke-width="4"/>{dots}'
+
+
+def tv(screen: bool = True, play: bool = True, *, frame: str = FRAME_LIGHT, sky: str = "url(#night)",
+       hills: str = "#3a1fa8", mark: str = "#fff", moon: str = "url(#moon)", moon_shadow: str = "#1d0e52") -> str:
     parts = []
     if screen:
-        parts.append(BACK_SCREENS.format(back=back, middle=middle, back_opacity=back_opacity,
-                                         middle_opacity=middle_opacity))
-        parts.append(FRONT_SCREEN.format(front=front) + FRONT_RIM)
+        stars = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{mark}" opacity="{o}"/>' for x, y, r, o in _stars())
+        parts.append(f"""
+  <g stroke="{frame}" stroke-width="14" stroke-linecap="round"><path d="M480 270 L398 158"/><path d="M544 270 L640 165"/></g>
+  <circle cx="398" cy="158" r="19" fill="{frame}"/><circle cx="640" cy="165" r="19" fill="{frame}"/>
+  <g filter="url(#lift)"><rect x="176" y="262" width="672" height="500" rx="132" fill="{frame}"/></g>
+  <g clip-path="url(#window)">
+    <rect x="226" y="312" width="572" height="400" fill="{sky}"/>{stars}
+    <circle cx="700" cy="390" r="46" fill="{moon}"/><circle cx="722" cy="374" r="42" fill="{moon_shadow}"/>
+    <path d="M226 650 Q380 600 520 640 T798 620 L798 712 L226 712 Z" fill="{hills}" opacity="0.8"/>
+  </g>
+  <rect x="446" y="796" width="132" height="16" rx="8" fill="{frame}"/>""")
     if play:
-        parts.append(PROGRESS.format(mark=mark) + PLAY.format(mark=mark))
-    return f"<g {TILT}>{''.join(parts)}</g>"
+        parts.append(f'<g clip-path="url(#window)">{_constellation(mark)}</g>')
+    return "".join(parts)
 
 
 def glyph(screen: bool = True, play: bool = True) -> str:
-    return deck(screen, play)
+    return tv(screen, play)
 
 
 def dark_glyph() -> str:
-    """Dark mode: the same deck on the system's dark background."""
-    return deck()
+    """Dark mode: the frame in the pink-violet-cyan gradient on the system's dark background."""
+    return tv(frame="url(#ribbon)")
 
 
 def tinted_glyph() -> str:
-    """Tinted mode: greys on black, which the system recolours with the user's tint; the marks cut out."""
-    return deck(back="#fff", middle="#fff", front="#fff", mark="#000", back_opacity=0.35, middle_opacity=0.6)
+    """Tinted mode: greys on black, which the system recolours with the user's tint."""
+    return tv(frame="#fff", sky="#1a1a1a", hills="#3a3a3a", mark="#fff", moon="#fff", moon_shadow="#1a1a1a")
 
 
 def background(width: int, height: int) -> str:
