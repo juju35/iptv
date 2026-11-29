@@ -65,7 +65,7 @@ enum FallbackGuide {
         if !force, let cached = await Cache.load(key: cacheKey), Date().timeIntervalSince(cached.savedAt) < lifetime {
             return cached.guide
         }
-        let wanted = channels.map { (id: $0.id, guideId: $0.epgChannelId, name: $0.name) }
+        let wanted = channels.map { FallbackParser.Channel(id: $0.id, guideId: $0.epgChannelId, name: $0.name) }
         let guide: [String: [EPGEntry]]? = await Task.detached(priority: .utility) {
             guard let file = await download(source) else { return nil }
             defer { try? FileManager.default.removeItem(at: file) }
@@ -194,7 +194,17 @@ enum FallbackGuide {
 /// Reads an XMLTV file as a stream (the complete guide is over 100 MB unpacked): the channel list first,
 /// to match the provider's channels by guide id or by name, then only those channels' programmes.
 private final class FallbackParser: NSObject, XMLParserDelegate {
-    typealias Channel = (id: String, guideId: String?, name: String)
+    struct Channel: Sendable {
+        let id: String
+        let guideId: String?
+        let name: String
+    }
+
+    private struct Programme {
+        let channel: String
+        let start: Date
+        let stop: Date
+    }
 
     private let channels: [Channel]
     private let window: ClosedRange<Date>
@@ -205,7 +215,7 @@ private final class FallbackParser: NSObject, XMLParserDelegate {
     private(set) var programmes: [String: [EPGEntry]] = [:]
 
     private var channelId: String?
-    private var programme: (channel: String, start: Date, stop: Date)?
+    private var programme: Programme?
     private var title = ""
     private var desc = ""
     private var text = ""
@@ -288,7 +298,7 @@ private final class FallbackParser: NSObject, XMLParserDelegate {
                   let start = XMLTVParser.date(attributeDict["start"]),
                   let stop = XMLTVParser.date(attributeDict["stop"]),
                   stop > window.lowerBound, start < window.upperBound else { return }
-            programme = (channel, start, stop)
+            programme = Programme(channel: channel, start: start, stop: stop)
             title = ""
             desc = ""
         case "display-name", "title", "desc":

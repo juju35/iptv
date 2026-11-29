@@ -266,39 +266,6 @@ final class StalkerClient: IPTVClient {
         return entries
     }
 
-    /// The portal's own id of an item (`MediaItem.id` is `<provider>-<kind>-<id>`).
-    private static func rawId(of item: MediaItem) -> String {
-        let prefix = "\(item.kind.rawValue)-"
-        guard let range = item.id.range(of: prefix, options: .backwards) else { return item.playbackRef }
-        return String(item.id[range.upperBound...])
-    }
-
-    /// Portals send booleans as true, 1 or "1".
-    private static func flag(_ value: Any?) -> Bool {
-        guard let value else { return false }
-        return (value as? Bool) ?? ["1", "true"].contains("\(value)".lowercased())
-    }
-
-    /// Season number from `season_number`, the name ("Season 2", "Saison 2", "S02") or the `<series>:<season>` id.
-    private static func seasonNumber(of entry: [String: Any], id: String) -> Int? {
-        if let value = entry["season_number"], let number = Int("\(value)") { return number }
-        if let name = entry["name"] as? String, let number = seasonNumber(inName: name) { return number }
-        return id.split(separator: ":").last.flatMap { Int($0) }
-    }
-
-    /// Number following an episode keyword ("Episode 3", "Épisode 03", "S01E03", "E03").
-    private static func episodeNumber(inName name: String) -> Int? {
-        let pattern = /(?i)(?:épisode|episode|\bs\d{1,3}\s*e|\be)\s*0*(\d{1,4})(?!\d)/
-        return name.firstMatch(of: pattern).flatMap { Int($0.1) }
-    }
-
-    /// Number following a season keyword ("Season 2", "Saison 02", "S2"), else a name that is only a number.
-    private static func seasonNumber(inName name: String) -> Int? {
-        let pattern = /(?i)(?:season|saison|staffel|temporada|stagione|\bs)\s*0*(\d{1,3})(?!\d)/
-        if let match = name.firstMatch(of: pattern) { return Int(match.1) }
-        return Int(name.trimmingCharacters(in: .whitespaces))
-    }
-
     func streamURL(kind: MediaKind, playbackRef: String, containerExtension: String?) async throws -> URL {
         try await ensureToken()
         let (type, extraEpisode): (String, String?) = {
@@ -464,5 +431,42 @@ extension StalkerClient {
             }
         }
         return AccountInfo()
+    }
+}
+
+// MARK: - Portal values
+
+extension StalkerClient {
+    /// The portal's own id of an item (`MediaItem.id` is `<provider>-<kind>-<id>`).
+    private static func rawId(of item: MediaItem) -> String {
+        let prefix = "\(item.kind.rawValue)-"
+        guard let range = item.id.range(of: prefix, options: .backwards) else { return item.playbackRef }
+        return String(item.id[range.upperBound...])
+    }
+
+    /// Portals send booleans as true, 1 or "1".
+    private static func flag(_ value: Any?) -> Bool {
+        guard let value else { return false }
+        return (value as? Bool) ?? ["1", "true"].contains("\(value)".lowercased())
+    }
+
+    /// Season number from `season_number`, the name ("Season 2", "Saison 2", "S02") or the `<series>:<season>` id.
+    private static func seasonNumber(of entry: [String: Any], id: String) -> Int? {
+        if let value = entry["season_number"], let number = Int("\(value)") { return number }
+        if let name = entry["name"] as? String, let number = seasonNumber(inName: name) { return number }
+        return id.split(separator: ":").last.flatMap { Int($0) }
+    }
+
+    /// Number following an episode keyword ("Episode 3", "Épisode 03", "S01E03", "E03").
+    private static func episodeNumber(inName name: String) -> Int? {
+        let pattern = /(?i)(?:épisode|episode|\bs\d{1,3}\s*e|\be)\s*0*(\d{1,4})(?!\d)/
+        return name.firstMatch(of: pattern).flatMap { Int($0.1) }
+    }
+
+    /// Number following a season keyword ("Season 2", "Saison 02", "S2"), else a name that is only a number.
+    private static func seasonNumber(inName name: String) -> Int? {
+        let pattern = /(?i)(?:season|saison|staffel|temporada|stagione|\bs)\s*0*(\d{1,3})(?!\d)/
+        if let match = name.firstMatch(of: pattern) { return Int(match.1) }
+        return Int(name.trimmingCharacters(in: .whitespaces))
     }
 }

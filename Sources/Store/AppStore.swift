@@ -82,7 +82,6 @@ final class AppStore: ObservableObject {
     @Published private(set) var favoriteIDs: [String] = []
     private let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)
 
-
     /// Subscription details by provider, refreshed when Settings opens and kept between launches.
     @Published var accountInfo: [Provider.ID: AccountInfo] =
         (UserDefaults.standard.data(forKey: "iptv.accountInfo"))
@@ -359,13 +358,7 @@ extension AppStore {
     private func applyFilters() {
         updateMissingKinds()
 
-        let all = [catalog.liveCategories, catalog.movieCategories, catalog.seriesCategories]
-        let categoryLanguage: [String: String] = Dictionary(
-            all.joined().compactMap { category in
-                ContentTags.language(of: category.name).map { (category.id, $0) }
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let categoryLanguage = categoryLanguages()
         // An item's own tag ("… (VOSTFR)") wins over its category's ("FR | Movies").
         func language(of item: MediaItem) -> String? {
             ContentTags.language(of: item.name) ?? item.categoryId.flatMap { categoryLanguage[$0] }
@@ -393,9 +386,15 @@ extension AppStore {
         let hidesTest = hidesTestChannels
         let testLiveLists: Set<String> = hidesTest
             ? Set(catalog.liveCategories.filter { ContentTags.isTest($0.name) }.map(\.id)) : []
+        let languageHiddenLists = listsHiddenByLanguage(hiddenLanguages)
         func isVisible(_ item: MediaItem) -> Bool {
-            // Hidden as soon as one of its lists is.
+            // Hidden as soon as one of its lists is, by hand or by its language: a hidden list's items stay out
+            // of "All" and of the search too, whatever their own tag.
             if item.categoryIds.contains(where: { isHiddenList(item.kind, $0) }) { return false }
+            if !languageHiddenLists.isEmpty,
+               item.categoryIds.contains(where: { languageHiddenLists.contains("\(item.kind.rawValue)-\($0)") }) {
+                return false
+            }
             if hidesTest, item.kind == .live,
                ContentTags.isTest(item.name) || item.categoryIds.contains(where: testLiveLists.contains) {
                 return false
@@ -425,6 +424,26 @@ extension AppStore {
                                       uniquingKeysWith: { first, _ in first })
     }
 
+    /// List id → the language tag in its name ("FR | Movies" → FR).
+    private func categoryLanguages() -> [String: String] {
+        let all = [catalog.liveCategories, catalog.movieCategories, catalog.seriesCategories]
+        return Dictionary(all.joined().compactMap { category in
+            ContentTags.language(of: category.name).map { (category.id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Lists hidden through their language ("EN | Movies" with English hidden), as "<kind>-<list id>": Xtream
+    /// numbers live, movie and series lists separately.
+    private func listsHiddenByLanguage(_ hiddenLanguages: Set<String>) -> Set<String> {
+        let kindLists: [(MediaKind, [ContentCategory])] = [(.live, catalog.liveCategories),
+                                                           (.movie, catalog.movieCategories),
+                                                           (.series, catalog.seriesCategories)]
+        return Set(kindLists.flatMap { kind, categories in
+            categories.filter { ContentTags.language(of: $0.name).map(hiddenLanguages.contains) ?? false }
+                .map { "\(kind.rawValue)-\($0.id)" }
+        })
+    }
+
     /// The lists offered in Settings, with their item counts.
     private func updateListOptions(provider: Provider.ID?, displayName: (String) -> String) {
         func options(_ kind: MediaKind, _ categories: [ContentCategory], _ items: [MediaItem])
@@ -440,44 +459,6 @@ extension AppStore {
             .movie: options(.movie, catalog.movieCategories, catalog.movieItems),
             .series: options(.series, catalog.seriesCategories, catalog.seriesItems),
         ]
-    }
-
-    #if os(macOS)
-    /// Live qualities streamed in HEVC, which only the VLC engine plays on macOS.
-    private static let vlcOnlyLiveQualities: Set<String> = ["8K", "4K", "HEVC"]
-    #endif
-
-    /// Resolves the stream URL of `item` (or of one of its episodes, through `ref`) for the player.
-    func playbackRequest(for item: MediaItem, ref: String? = nil, containerExtension: String? = nil,
-                         progress: PlaybackProgressContext? = nil, from start: Double = 0) async throws
-        -> PlaybackRequest {
-        guard let provider = selectedProvider else { throw IPTVError.invalidURL }
-        let client = client(for: provider)
-        let url = try await client.streamURL(
-            kind: item.kind,
-            playbackRef: ref ?? item.playbackRef,
-            containerExtension: ref == nil ? item.containerExtension : containerExtension
-        )
-        var request = PlaybackRequest(url: url, title: item.name, headers: client.streamHeaders)
-        request.progress = progress
-        request.startPosition = start
-        request.artworkURL = item.posterURL
-        if item.kind != .live { request.summary = item.plot }
-        if item.kind == .live {
-            request.channel = item
-            #if os(iOS)
-            // Live channels play in VLC on iPhone and iPad, like movies and series often do: same controls
-            // for everything (channel bar, tap to show), whatever the stream's format.
-            request.engine = .vlc
-            #elseif os(macOS)
-            // 4K channels are HEVC in MPEG-TS HLS segments, which AVFoundation doesn't decode (HLS HEVC needs fMP4):
-            // the system player stays black without failing, so it never falls back. VLC plays them.
-            if let quality = ContentTags.quality(of: item.name), Self.vlcOnlyLiveQualities.contains(quality) {
-                request.engine = .vlc
-            }
-            #endif
-        }
-        return request
     }
 
     // MARK: - Favorites

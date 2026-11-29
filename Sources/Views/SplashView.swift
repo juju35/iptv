@@ -83,9 +83,9 @@ private struct AppMark: View {
                                                   Color(red: 0.36, green: 0.17, blue: 0.85),
                                                   Color(red: 0.71, green: 0.48, blue: 1.0)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
-                pane(side, width: 0.51, height: 0.35, x: 0.07, y: -0.15, opacity: 0.16)
-                pane(side, width: 0.55, height: 0.38, x: 0.04, y: -0.05, opacity: 0.22)
-                pane(side, width: 0.59, height: 0.41, x: -0.01, y: 0.08, opacity: 0.4)
+                pane(side, size: CGSize(width: 0.51, height: 0.35), offset: CGPoint(x: 0.07, y: -0.15), opacity: 0.16)
+                pane(side, size: CGSize(width: 0.55, height: 0.38), offset: CGPoint(x: 0.04, y: -0.05), opacity: 0.22)
+                pane(side, size: CGSize(width: 0.59, height: 0.41), offset: CGPoint(x: -0.01, y: 0.08), opacity: 0.4)
                 Image(systemName: "play.fill")
                     .font(.system(size: side * 0.16, weight: .bold))
                     .foregroundStyle(.white)
@@ -94,13 +94,13 @@ private struct AppMark: View {
         }
     }
 
-    private func pane(_ side: CGFloat, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat,
-                      opacity: Double) -> some View {
+    /// A glass pane of the mark; `size` and `offset` in fractions of the mark's side.
+    private func pane(_ side: CGFloat, size: CGSize, offset: CGPoint, opacity: Double) -> some View {
         RoundedRectangle(cornerRadius: side * 0.09, style: .continuous)
             .fill(.white.opacity(opacity))
             .overlay(RoundedRectangle(cornerRadius: side * 0.09, style: .continuous)
                 .strokeBorder(.white.opacity(opacity + 0.25), lineWidth: max(1, side * 0.006)))
-            .frame(width: side * width, height: side * height)
-            .offset(x: side * x, y: side * y)
+            .frame(width: side * size.width, height: side * size.height)
+            .offset(x: side * offset.x, y: side * offset.y)
     }
 }

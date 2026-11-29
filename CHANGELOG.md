@@ -29,6 +29,8 @@
   passer à un autre fournisseur ou de continuer sans attendre
 
 ### Fixed
+- Films, séries et recherche : « Tout » n'affiche plus ce que contiennent les listes masquées par leur langue
+  (« EN | Films » avec l'anglais masqué), même quand le titre porte une autre étiquette (« MULTi »).
 - Reprise des séries via iCloud : la progression n'emporte plus le résumé de la série dans chaque épisode et
   reste sous un plafond de taille, pour ne plus dépasser le quota iCloud (au-delà, plus rien n'était synchronisé).
 - Séries (Xtream) : les épisodes n'affichent plus un résumé recopié par le panel (celui de la série, celui de la

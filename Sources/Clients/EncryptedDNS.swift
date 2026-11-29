@@ -84,7 +84,7 @@ enum EncryptedDNS: String, CaseIterable, Identifiable {
         let network = await networkAddresses(of: host)
         let blocked = network.isEmpty || network.isDisjoint(with: encrypted)
             || network.contains { $0.hasPrefix("127.") || $0 == "0.0.0.0" }
-        guard blocked, let address = encrypted.sorted().first,
+        guard blocked, let address = encrypted.min(),
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
         components.host = address
         return components.url ?? url
