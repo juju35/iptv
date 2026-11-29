@@ -11,7 +11,7 @@ enum TMDB {
     }
 
     /// The app's language for TMDB ("fr", "de"…).
-    private static var language: String {
+    static var language: String {
         Bundle.main.preferredLocalizations.first.map { String($0.prefix(2)) } ?? "en"
     }
 
@@ -23,7 +23,7 @@ enum TMDB {
 
     static func catalogue(name: String, year: String?, seasons: Set<Int>, key apiKey: String) async
         -> EpisodeMetadata.Catalogue {
-        guard let id = await showID(name: name, year: year, key: apiKey) else { return [:] }
+        guard let id = await titleID(series: true, name: name, year: year, key: apiKey) else { return [:] }
         var catalogue: EpisodeMetadata.Catalogue = [:]
         for season in seasons.sorted() {
             guard let url = endpoint("tv/\(id)/season/\(season)", key: apiKey),
@@ -39,33 +39,35 @@ enum TMDB {
         return catalogue
     }
 
-    /// The series of that name, of that year when known.
-    private static func showID(name: String, year: String?, key apiKey: String) async -> Int? {
+    /// The series (or movie) of that name, of that year when known.
+    static func titleID(series: Bool, name: String, year: String?, key apiKey: String) async -> Int? {
+        let path = series ? "search/tv" : "search/movie"
         var query = [URLQueryItem(name: "query", value: name)]
-        if let year { query.append(URLQueryItem(name: "first_air_date_year", value: year)) }
-        guard let url = endpoint("search/tv", key: apiKey, query: query),
+        if let year { query.append(URLQueryItem(name: series ? "first_air_date_year" : "year", value: year)) }
+        guard let url = endpoint(path, key: apiKey, query: query),
               var results = await EpisodeMetadata.json(url, bearer: bearer(apiKey))?["results"] as? [[String: Any]]
         else { return nil }
         if results.isEmpty, year != nil {
             // The panel's year is sometimes the season's, not the series'.
-            guard let url = endpoint("search/tv", key: apiKey, query: [URLQueryItem(name: "query", value: name)]),
+            guard let url = endpoint(path, key: apiKey, query: [URLQueryItem(name: "query", value: name)]),
                   let all = await EpisodeMetadata.json(url, bearer: bearer(apiKey))?["results"] as? [[String: Any]]
             else { return nil }
             results = all
         }
         let wanted = EpisodeMetadata.key(name)
         let exact = results.first { result in
-            [result["name"], result["original_name"]].contains { ($0 as? String).map(EpisodeMetadata.key) == wanted }
+            [result["name"], result["original_name"], result["title"], result["original_title"]]
+                .contains { ($0 as? String).map(EpisodeMetadata.key) == wanted }
         }
         return (exact ?? results.first)?["id"] as? Int
     }
 
     /// A v4 token is a JWT ("eyJ…"); a v3 key goes in the query.
-    private static func bearer(_ apiKey: String) -> String? {
+    static func bearer(_ apiKey: String) -> String? {
         apiKey.hasPrefix("eyJ") ? apiKey : nil
     }
 
-    private static func endpoint(_ path: String, key apiKey: String, query: [URLQueryItem] = []) -> URL? {
+    static func endpoint(_ path: String, key apiKey: String, query: [URLQueryItem] = []) -> URL? {
         var components = URLComponents(string: "https://api.themoviedb.org/3/\(path)")
         var items = query + [URLQueryItem(name: "language", value: language)]
         if bearer(apiKey) == nil { items.append(URLQueryItem(name: "api_key", value: apiKey)) }

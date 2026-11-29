@@ -62,6 +62,7 @@ struct MediaDetailView: View {
                             seasonEpisodes
                                 .padding(.top, 8)
                         }
+                        if item.kind != .live { DetailExtras(item: item).padding(.top, 8) }
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 30)
@@ -184,15 +185,6 @@ struct MediaDetailView: View {
     #else
     private static let actionMaxWidth: CGFloat? = .infinity
     #endif
-
-    /// "1:02:03" or "12:34".
-    private static func timeText(_ seconds: Double) -> String {
-        let total = Int(seconds)
-        let (hours, minutes, secs) = (total / 3600, total / 60 % 60, total % 60)
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
-            : String(format: "%d:%02d", minutes, secs)
-    }
 
     private func playButton(label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -441,6 +433,7 @@ extension MediaDetailView {
                 if item.kind == .series {
                     seasonEpisodes
                 }
+                if item.kind != .live { DetailExtras(item: item) }
             }
             .padding(.horizontal, 80)
             .padding(.vertical, 60)

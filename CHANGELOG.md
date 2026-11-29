@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+
+### Added
+- Fiches films et séries : rangée « Bandes-annonces et vidéos » (TMDB, bandes-annonces en premier, dans la
+  langue de l'app d'abord ; YouTube ou Vimeo, l'app YouTube sur Apple TV) et rangée « Casting » (photos, rôles),
+  avec la réalisation ou la création et la musique. Clé TMDB nécessaire ; sans clé, le casting des séries vient
+  de TVmaze.
+
 ## 1.6.3
 
 ### Removed
