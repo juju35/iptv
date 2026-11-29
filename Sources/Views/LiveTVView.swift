@@ -16,6 +16,8 @@ struct LiveTVView: View {
     }
 
     @State private var group: ChannelGroup = .all
+    /// The provider's first list is selected on entering the tab (it comes back reset each time).
+    @State private var pickedFirstList = false
     @State private var search = ""
     /// Channel shown in the info panel (large screens).
     @State private var highlighted: MediaItem?
@@ -100,8 +102,15 @@ struct LiveTVView: View {
         }
         // The search isn't an input: the sidebar and the unsearched list don't change while typing.
         .onChange(of: listInputs, initial: true) {
-            if search.isEmpty { channels = groupChannels() }
             groups = computeGroups()
+            if !pickedFirstList, let first = groups.first(where: { if case .category = $0.id { true } else { false } }) {
+                pickedFirstList = true
+                if group == .all {
+                    group = first.id
+                    return
+                }
+            }
+            if search.isEmpty { channels = groupChannels() }
         }
         .onChange(of: search) {
             if search.isEmpty { channels = groupChannels() }
