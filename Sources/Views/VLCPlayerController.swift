@@ -13,7 +13,18 @@ import VLCKitSPM
 @MainActor
 @Observable
 final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
-    let player = VLCMediaPlayer()
+    /// Made on first use: SwiftUI builds a `@State` default each time the view is re-created and keeps only the
+    /// first, so the throwaway controllers (one per re-render while zapping) don't make a VLC player each.
+    @ObservationIgnored private(set) lazy var player: VLCMediaPlayer = {
+        let player = VLCMediaPlayer()
+        player.delegate = self
+        #if !os(macOS)
+        player.drawable = videoView
+        #endif
+        hasPlayer = true
+        return player
+    }()
+    @ObservationIgnored private var hasPlayer = false
     #if !os(macOS)
     /// The one view VLC renders into for the whole playback. On iOS VLC can't switch to another view
     /// mid-stream (the picture vanishes, the sound goes on), so layout changes (iPhone Duo folding,
@@ -53,14 +64,6 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         }
     }
     @ObservationIgnored private var delayApplied = false
-
-    override init() {
-        super.init()
-        player.delegate = self
-        #if !os(macOS)
-        player.drawable = videoView
-        #endif
-    }
 
     /// `muted`: a silent preview (Live TV's channel panel), which leaves the audio session alone.
     func start(_ request: PlaybackRequest, muted: Bool = false) {
@@ -105,11 +108,15 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         player.play()
     }
 
+    /// Lets go of the stream. The VLC player is kept until it has stopped (`VLCPlayerRetirement`): released while
+    /// still stopping, it crashed (quick channel changes in Live TV's preview and while zapping).
     func stop() {
+        guard !isStopping else { return }
         isStopping = true
         startTask?.cancel()
-        player.stop()
-        player.drawable = nil
+        scrubCommit?.cancel()
+        guard hasPlayer else { return }
+        VLCPlayerRetirement.retire(player)
     }
 
     /// Current position and duration in seconds, for saving watch progress.
@@ -220,6 +227,37 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         } else {
             elapsedText = String(localized: "LIVE")
             remainingText = ""
+        }
+    }
+}
+
+/// VLC players on their way out: each one is stopped, then kept until VLC has stopped it (its decoding and
+/// network threads still use it, and its drawable, until then), and only then let go.
+@MainActor
+enum VLCPlayerRetirement {
+    private static var retiring: [ObjectIdentifier: VLCMediaPlayer] = [:]
+
+    static func retire(_ player: VLCMediaPlayer) {
+        let key = ObjectIdentifier(player)
+        guard retiring[key] == nil else { return }
+        // The controller going away no longer hears about it.
+        player.delegate = nil
+        retiring[key] = player
+        player.stop()
+        Task { @MainActor in
+            // A stream that won't let go is released after ten seconds anyway.
+            for _ in 0..<40 where !isStopped(player) {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            player.drawable = nil
+            retiring[key] = nil
+        }
+    }
+
+    private static func isStopped(_ player: VLCMediaPlayer) -> Bool {
+        switch player.state {
+        case .stopped, .ended, .error: true
+        default: !player.isPlaying && player.media == nil
         }
     }
 }

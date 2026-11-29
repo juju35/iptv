@@ -17,6 +17,10 @@
 - Réglages iCloud (DNS chiffré, clé TMDB, guide de secours) : un appareil qui n'avait pas encore reçu un
   changement ne renvoie plus son ancienne valeur par-dessus ; seuls les réglages changés sur l'appareil partent
   vers iCloud, et un DNS changé ailleurs s'applique tout de suite.
+- Direct : plantage en passant vite d'une chaîne à l'autre (aperçu de l'écran Direct, zapping dans le lecteur).
+  Le lecteur VLC d'une chaîne quittée est gardé jusqu'à son arrêt complet au lieu d'être libéré en plein arrêt,
+  le lecteur n'en crée plus un à chaque rafraîchissement de l'écran, et des zaps rapides finissent sur la
+  dernière chaîne demandée.
 
 ## 1.6.3
 
