@@ -1,5 +1,9 @@
-import SwiftUI
-import AVFoundation
+import Observation
+#if !os(macOS)
+// The audio session; iOS gets it through VLCKit too, so the analyzer reads it as unused there.
+// swiftlint:disable:next unused_import
+import AVFAudio
+#endif
 // VLCKitSPM only re-exports MobileVLCKit / TVVLCKit / VLCKit (@_exported), which the analyzer
 // reads as an unused import; it is the module the package exposes, so keep it.
 // swiftlint:disable:next unused_import
@@ -144,11 +148,13 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         }
     }
 
-    /// Moves the playhead by `seconds` from where it is shown.
+    #if os(tvOS)
+    /// Moves the playhead by `seconds` from where it is shown (Apple TV's remote).
     func scrub(bySeconds seconds: Double) {
         guard let length = player.media?.length.intValue, length > 0 else { return }
         scrub(to: displayedPosition + Float(seconds * 1000 / Double(length)))
     }
+    #endif
 
     /// Seeks to where the playhead was dragged.
     func commitScrub() {

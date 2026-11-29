@@ -4,7 +4,6 @@ import os
 /// Xtream Codes client (player_api.php).
 final class XtreamClient: IPTVClient {
     let provider: Provider
-    private static let diagnostics = Logger(subsystem: "me.jstephan.iptv", category: "Series")
 
     /// Set once `get_simple_data_table` answers nothing: not asked again for this client. Locked: channels
     /// ask their guides at the same time.
@@ -185,14 +184,6 @@ final class XtreamClient: IPTVClient {
 
     func seriesDetail(for item: MediaItem) async throws -> SeriesDetail {
         let seriesQuery = [URLQueryItem(name: "series_id", value: item.playbackRef)]
-        // TEMPORARY diagnostics (episode titles and summaries): the request, credentials included.
-        if let url = try? apiURL(action: "get_series_info", extra: seriesQuery) {
-            // Ready to paste in a terminal: the series' info and its first two episodes.
-            let filter = #"{info: .info | {name, plot}, episodes: ((.episodes | if type == "object" then [.[]] "#
-                + #"else . end)[0][0:2] | map({title, episode_num, info}))}"#
-            let curl = "curl -s -A 'IPTV/1.0' '\(url.absoluteString)' | jq '\(filter)'"
-            Self.diagnostics.notice("get_series_info \(item.name, privacy: .public):\n\(curl, privacy: .public)")
-        }
         let json = try await fetchJSON(action: "get_series_info", extra: seriesQuery)
         guard let dict = json as? [String: Any] else {
             return SeriesDetail(item: item, seasons: [:])
