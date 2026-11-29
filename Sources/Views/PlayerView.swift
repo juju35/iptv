@@ -210,7 +210,8 @@ struct PlayerView: View {
             channelName: channel.name,
             previous: { zap(by: -1) },
             next: { zap(by: 1) },
-            toggleList: { showsChannelList.toggle() }
+            toggleList: { showsChannelList.toggle() },
+            isListShown: showsChannelList
         )
     }
 

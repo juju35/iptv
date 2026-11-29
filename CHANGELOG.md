@@ -3,6 +3,8 @@
 ## 1.6.2
 
 ### Added
+- Apple TV, direct : balayer vers le haut ou le bas ouvre la liste des chaînes, où l'on se déplace en
+  balayant ; un clic haut ou bas change de chaîne.
 - Direct (iPad, Mac, Apple TV, iPhone Duo) : la chaîne sélectionnée joue en aperçu muet à la place de son logo
   dans le panneau de droite ; il s'arrête pendant la lecture en plein écran (une seule connexion), un toucher
   ouvre le lecteur.

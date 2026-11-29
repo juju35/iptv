@@ -6,6 +6,8 @@ struct ChannelSwitcher {
     let previous: () -> Void
     let next: () -> Void
     let toggleList: () -> Void
+    /// The channel list is open (Apple TV: the remote's swipes then move in it, not in the player).
+    var isListShown = false
 }
 
 extension EnvironmentValues {
@@ -59,6 +61,11 @@ struct ChannelListPanel: View {
     let onSelect: (MediaItem) -> Void
     let onClose: () -> Void
 
+    #if os(tvOS)
+    /// Apple TV: the playing channel takes the focus when the list opens; swipes then move through the list.
+    @FocusState private var focused: String?
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -79,7 +86,12 @@ struct ChannelListPanel: View {
                             Button { onSelect(channel) } label: {
                                 ChannelRow(channel: channel, isHighlighted: channel.id == current?.id)
                             }
+                            #if os(tvOS)
+                            .rowButtonStyle()
+                            .focused($focused, equals: channel.id)
+                            #else
                             .buttonStyle(.plain)
+                            #endif
                             .id(channel.id)
                         }
                     }
@@ -88,6 +100,9 @@ struct ChannelListPanel: View {
                 }
                 .onAppear {
                     if let current { proxy.scrollTo(current.id, anchor: .center) }
+                    #if os(tvOS)
+                    focused = current?.id ?? channels.first?.id
+                    #endif
                 }
             }
         }
@@ -95,6 +110,10 @@ struct ChannelListPanel: View {
         .frame(maxHeight: .infinity)
         .background(.ultraThinMaterial)
         .foregroundStyle(.white)
+        #if os(tvOS)
+        // Menu closes the list, back to the player.
+        .onExitCommand(perform: onClose)
+        #endif
     }
 }
 

@@ -9,7 +9,8 @@ import SwiftUI
 /// - Left / right: back / forward 10 seconds; paused, they move the playhead instead
 /// - Swiping on the remote's touch surface while paused: drags the playhead; playback goes there once the
 ///   finger rests (or on Select / Play)
-/// - Up / down: previous / next channel when zapping through a list, else show the bar
+/// - Up / down clicks: previous / next channel when zapping through a list, else show the bar
+/// - Up / down swipes: open the channel list, where the next swipes move (see `ChannelListPanel`)
 /// - Down in an episode's last 30 seconds: next episode (see `UpNextButton`)
 /// - Menu: hide the bar, or leave the player when it's hidden or paused
 struct TVTransportOverlay: View {
@@ -27,15 +28,23 @@ struct TVTransportOverlay: View {
     @FocusState private var isFocused: Bool
     /// A swipe also sends a left / right move: that one is not a 10-second step on top of the drag.
     @State private var lastSwipe = Date.distantPast
+    /// Vertical travel of the current swipe (in touch-surface widths), and when it last moved: a swipe up or
+    /// down opens the channel list, a click changes channel.
+    @State private var verticalTravel: CGFloat = 0
+    @State private var lastVerticalSwipe = Date.distantPast
 
     var body: some View {
         ZStack(alignment: .bottom) {
             // Takes the focus, hence the remote's presses, over the whole screen.
             Color.clear
 
-            RemoteSwipe { fraction in
-                guard !controller.isPlaying, controller.isSeekable else { return }
-                controller.scrub(bySeconds: Double(fraction) * Self.swipeSpan(controller.progressSample?.duration))
+            RemoteSwipe { delta in
+                if abs(delta.y) > abs(delta.x) {
+                    swiped(vertically: delta.y)
+                    return
+                }
+                guard !controller.isPlaying, controller.isSeekable, switcher?.isListShown != true else { return }
+                controller.scrub(bySeconds: Double(delta.x) * Self.swipeSpan(controller.progressSample?.duration))
                 lastSwipe = .now
                 show()
             }
@@ -71,6 +80,10 @@ struct TVTransportOverlay: View {
             } else {
                 onClose()
             }
+        }
+        // The channel list closed: the remote drives the player again.
+        .onChange(of: switcher?.isListShown) { _, shown in
+            if shown == false { isFocused = true }
         }
         .onChange(of: controller.isPlaying) { _, playing in
             if playing { scheduleHide() } else { show() }
@@ -141,19 +154,40 @@ struct TVTransportOverlay: View {
                 controller.scrub(bySeconds: Double(seconds))
                 show()
             }
-        case .up:
-            if let switcher { switcher.previous() } else { show() }
-        case .down:
-            if let switcher {
-                switcher.next()
-            } else if let upNext, isNearEnd(controller.progressSample) {
-                upNext.play()
+        case .up, .down:
+            guard let switcher else {
+                if direction == .down, let upNext, isNearEnd(controller.progressSample) { upNext.play() } else { show() }
+                return
+            }
+            // A swipe sends a move too: that one opened the list instead of changing channel.
+            if isSwipingVertically {
+                openChannelList()
+            } else if direction == .up {
+                switcher.previous()
             } else {
-                show()
+                switcher.next()
             }
         @unknown default:
             show()
         }
+    }
+
+    /// Within a swipe up or down (not a click), which opens the channel list.
+    private var isSwipingVertically: Bool {
+        verticalTravel > 0.04 && Date.now.timeIntervalSince(lastVerticalSwipe) < 0.4
+    }
+
+    private func swiped(vertically delta: CGFloat) {
+        guard let switcher, !switcher.isListShown else { return }
+        if Date.now.timeIntervalSince(lastVerticalSwipe) > 0.3 { verticalTravel = 0 }
+        verticalTravel += abs(delta)
+        lastVerticalSwipe = .now
+        if verticalTravel > 0.12 { openChannelList() }
+    }
+
+    private func openChannelList() {
+        guard let switcher, !switcher.isListShown else { return }
+        switcher.toggleList()
     }
 
     private func togglePlayback() {
@@ -219,10 +253,10 @@ private struct ProgressTrack: View {
         .frame(height: 10)
     }
 }
-/// Swipes on the Siri Remote's touch surface, as fractions of its width. The recognizer sits on the window, so it
+/// Swipes on the Siri Remote's touch surface, as fractions of its width (both directions). The recognizer sits on the window, so it
 /// sees the swipes whichever view has the focus, without taking the focus itself.
 private struct RemoteSwipe: UIViewRepresentable {
-    let onSwipe: (CGFloat) -> Void
+    let onSwipe: (CGPoint) -> Void
 
     func makeUIView(context: Context) -> SwipeView {
         let view = SwipeView()
@@ -236,7 +270,7 @@ private struct RemoteSwipe: UIViewRepresentable {
     }
 
     final class SwipeView: UIView {
-        var onSwipe: ((CGFloat) -> Void)?
+        var onSwipe: ((CGPoint) -> Void)?
         private lazy var recognizer: UIPanGestureRecognizer = {
             let recognizer = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
             recognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
@@ -254,7 +288,8 @@ private struct RemoteSwipe: UIViewRepresentable {
             guard let view = recognizer.view, recognizer.state == .changed else { return }
             let translation = recognizer.translation(in: view)
             recognizer.setTranslation(.zero, in: view)
-            onSwipe?(translation.x / max(view.bounds.width, 1))
+            let width = max(view.bounds.width, 1)
+            onSwipe?(CGPoint(x: translation.x / width, y: translation.y / width))
         }
     }
 }
