@@ -40,22 +40,45 @@ extension View {
     /// `isEnabled` false at launch: the focus goes to the Home tab rather than to these buttons.
     func tvProviderSwitcher(isEnabled: Bool = true) -> some View {
         overlay {
-            // Same inset from the top and the right edge as the tab bar from the top.
-            HStack(spacing: 24) {
-                TVSearchButton()
-                ProviderMenu()
-            }
-            .disabled(!isEnabled)
-            .padding(.top, 53)
-            .padding(.trailing, 53)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .ignoresSafeArea()
+            TVTopButtons(isEnabled: isEnabled)
         }
     }
 }
 #endif
 
 #if os(tvOS)
+/// Search and the provider switcher at the top right, centred on the tab bar's buttons (measured: the system
+/// doesn't say where it draws them), as far from the right edge as the bar's first button from the left.
+private struct TVTopButtons: View {
+    let isEnabled: Bool
+    /// Window coordinates of the tab bar's buttons: vertical centre and left edge.
+    @State private var barCentre: CGFloat = 89
+    @State private var barInset: CGFloat = 53
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        HStack(spacing: 24) {
+            TVSearchButton()
+            ProviderMenu()
+        }
+        .disabled(!isEnabled)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .padding(.top, max(0, barCentre - height / 2))
+        .padding(.trailing, barInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .ignoresSafeArea()
+        .task {
+            // The bar lays out after the first frame.
+            for delay in [0.3, 1.0] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let frame = TabBarFocus.buttonsFrame(), frame.midY > 0 else { continue }
+                barCentre = frame.midY
+                barInset = max(frame.minX, 40)
+            }
+        }
+    }
+}
+
 /// Apple TV's search: a magnifying glass beside the provider switcher, opening the search screen over the tabs.
 private struct TVSearchButton: View {
     /// Screenshot mode: `-demoScreen search` opens it.

@@ -197,6 +197,19 @@ enum TabBarFocus {
         focusSystem.updateFocusIfNeeded()
     }
 
+    /// Where the tab bar draws its buttons, in window coordinates (the bar's own frame is taller).
+    @MainActor
+    static func buttonsFrame() -> CGRect? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first, let tabBar = tabBar(in: window)
+        else { return nil }
+        let buttons = tabBar.subviews.flatMap { [$0] + $0.subviews }
+            .filter { String(describing: type(of: $0)).contains("Button") && $0.bounds.width > 0 }
+        let frames = buttons.map { $0.convert($0.bounds, to: window) }
+        guard let first = frames.first else { return tabBar.convert(tabBar.bounds, to: window) }
+        return frames.dropFirst().reduce(first) { $0.union($1) }
+    }
+
     private static func tabBar(in view: UIView) -> UITabBar? {
         if let tabBar = view as? UITabBar { return tabBar }
         return view.subviews.lazy.compactMap(tabBar(in:)).first
