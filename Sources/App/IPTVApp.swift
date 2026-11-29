@@ -200,14 +200,35 @@ enum TabBarFocus {
     /// Where the tab bar draws its buttons, in window coordinates (the bar's own frame is taller).
     @MainActor
     static func buttonsFrame() -> CGRect? {
+        guard let found = windowAndTabBar() else { return nil }
+        let (window, tabBar) = found
+        let frames = buttons(of: tabBar).map { $0.convert($0.bounds, to: window) }
+        guard let first = frames.first else { return tabBar.convert(tabBar.bounds, to: window) }
+        return frames.dropFirst().reduce(first) { $0.union($1) }
+    }
+
+    /// Moves the focus to the tab bar's last tab: left from the search button, which the focus engine doesn't
+    /// link to the bar by itself.
+    @MainActor
+    static func focusLastTab() {
+        guard let found = windowAndTabBar(), let focusSystem = UIFocusSystem.focusSystem(for: found.0) else { return }
+        let (window, tabBar) = found
+        let last = buttons(of: tabBar).max { $0.convert($0.bounds, to: window).minX < $1.convert($1.bounds, to: window).minX }
+        focusSystem.requestFocusUpdate(to: last ?? tabBar)
+        focusSystem.updateFocusIfNeeded()
+    }
+
+    @MainActor
+    private static func windowAndTabBar() -> (UIWindow, UITabBar)? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         guard let window = windows.first(where: \.isKeyWindow) ?? windows.first, let tabBar = tabBar(in: window)
         else { return nil }
-        let buttons = tabBar.subviews.flatMap { [$0] + $0.subviews }
+        return (window, tabBar)
+    }
+
+    private static func buttons(of tabBar: UITabBar) -> [UIView] {
+        tabBar.subviews.flatMap { [$0] + $0.subviews }
             .filter { String(describing: type(of: $0)).contains("Button") && $0.bounds.width > 0 }
-        let frames = buttons.map { $0.convert($0.bounds, to: window) }
-        guard let first = frames.first else { return tabBar.convert(tabBar.bounds, to: window) }
-        return frames.dropFirst().reduce(first) { $0.union($1) }
     }
 
     private static func tabBar(in view: UIView) -> UITabBar? {

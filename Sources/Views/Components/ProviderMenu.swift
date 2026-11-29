@@ -131,6 +131,9 @@ private struct TVSearchButton: View {
             Image(systemName: "magnifyingglass")
         }
         .accessibilityLabel("Search")
+        .onMoveCommand { direction in
+            if direction == .left { TabBarFocus.focusLastTab() }
+        }
         .fullScreenCover(isPresented: $isSearching) {
             // Opaque: a full-screen cover is transparent on Apple TV and the tab showed through.
             SearchView()
