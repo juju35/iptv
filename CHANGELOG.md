@@ -68,6 +68,7 @@
 ### Changed
 - Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
 - Onglets : Direct passe après Films et Séries.
+- Apple TV : l'onglet sélectionné s'affiche en violet quand le focus est ailleurs (Direct), au lieu du blanc.
 - Fond des écrans aux couleurs de l'icône : indigo très sombre avec deux lueurs violettes discrètes, pour que les
   textes restent lisibles.
 - Accueil : Reprendre d'abord, puis Ma liste, le Top 10 des films et les listes de films choisies dans les

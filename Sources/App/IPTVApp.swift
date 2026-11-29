@@ -9,6 +9,11 @@ struct IPTVApp: App {
     init() {
         CloudSettings.shared.start()
         EncryptedDNS.apply()
+        #if os(tvOS)
+        // The selected tab in the icon's violet when the focus is elsewhere (Live TV keeps the bar on screen),
+        // not the system's white; the rest of the app keeps the system's white-on-focus buttons.
+        UITabBar.appearance().tintColor = UIColor(Theme.accent)
+        #endif
     }
 
     var body: some Scene {
