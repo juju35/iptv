@@ -36,23 +36,27 @@ struct IPTVApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
 
-    #if os(macOS)
-    private static let hidesUnderSplash = false
-    #else
-    private static let hidesUnderSplash = true
-    #endif
-
     var body: some View {
         if store.providers.isEmpty {
             OnboardingView()
         } else {
+            #if os(macOS)
+            // The Mac shows the splash in place of the tab view: its tabs and provider button live in the window's
+            // toolbar, which neither an overlay covers nor came back once hidden (after a provider switch).
+            if store.isPreparing {
+                SplashView(provider: store.selectedProvider)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            } else {
+                MainTabView()
+                    .transition(.opacity)
+            }
+            #else
             MainTabView()
                 // Not focusable nor usable under the splash (Apple TV's focus would move behind it), and not
-                // seen either: the tab bar and the provider button stayed visible around it. The Mac only hides
-                // its window toolbar (tabs, provider button), as during playback (`MainTabView`): disabling or
-                // fading the tab view as well lost the toolbar for good after a provider switch.
-                .disabled(Self.hidesUnderSplash && store.isPreparing)
-                .opacity(Self.hidesUnderSplash && store.isPreparing ? 0 : 1)
+                // seen either: the tab bar and the provider button stayed visible around it.
+                .disabled(store.isPreparing)
+                .opacity(store.isPreparing ? 0 : 1)
                 // Covers the whole screen (and takes its touches) until the provider's lists are on screen.
                 .overlay {
                     if store.isPreparing {
@@ -62,6 +66,7 @@ struct RootView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.3), value: store.isPreparing)
+            #endif
         }
     }
 }
@@ -183,8 +188,7 @@ struct MainTabView: View {
             }
         }
         // The title bar and tabs stay hidden for the whole playback: only the player's own controls show.
-        // Hidden under the splash too: its tabs and the provider button showed above it.
-        .toolbar(windowPlayback != nil || store.isPreparing ? .hidden : .automatic, for: .windowToolbar)
+        .toolbar(windowPlayback != nil ? .hidden : .automatic, for: .windowToolbar)
         #endif
         #if os(iOS)
         // Screenshot mode: `-demoScreen player` shows the player's fold layout over the tabs.
