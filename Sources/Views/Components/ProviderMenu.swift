@@ -59,17 +59,15 @@ private struct TVTopButtons: View {
     @State private var height: CGFloat = 0
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 24) {
             TVSearchButton()
             ProviderMenu()
                 .menuStyle(.button)
         }
-        // Styled like the tab bar: its buttons' height, a white capsule under the focus, on the bar's material.
+        // Styled like the tab bar, each on its own: its buttons' height, a white capsule under the focus.
         .buttonStyle(TabBarLikeButtonStyle(height: buttonHeight))
-        // One focus section: right from search reaches the switcher (the focus engine didn't link them).
+        // One focus section (not drawn): right from search reaches the switcher.
         .focusSection()
-        .padding(6)
-        .background(.regularMaterial, in: Capsule())
         .disabled(!isEnabled)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .padding(.top, max(0, barCentre - height / 2))
@@ -89,7 +87,7 @@ private struct TVTopButtons: View {
     }
 }
 
-/// The tab bar's buttons: text on the bar, a white capsule with dark text under the focus.
+/// Like the tab bar: a translucent capsule, white with dark text under the focus.
 private struct TabBarLikeButtonStyle: ButtonStyle {
     let height: CGFloat
 
@@ -108,7 +106,13 @@ private struct TabBarLikeButtonStyle: ButtonStyle {
                 .foregroundStyle(isFocused ? Color.black : Color.white.opacity(0.85))
                 .padding(.horizontal, 28)
                 .frame(height: height)
-                .background(Capsule().fill(isFocused ? Color.white : .clear))
+                .background {
+                    if isFocused {
+                        Capsule().fill(Color.white)
+                    } else {
+                        Capsule().fill(.regularMaterial)
+                    }
+                }
                 .scaleEffect(isFocused ? 1.05 : configuration.isPressed ? 0.97 : 1)
                 .animation(.easeOut(duration: 0.15), value: isFocused)
         }
