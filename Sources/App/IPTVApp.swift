@@ -52,6 +52,9 @@ struct RootView: View {
 
 enum MainTab: Hashable {
     case home, live, movies, series, settings
+    #if os(tvOS)
+    case search
+    #endif
 }
 
 struct MainTabView: View {
@@ -116,7 +119,13 @@ struct MainTabView: View {
                 .id(resets[.live, default: 0])
                 .tabItem { Label("Live TV", systemImage: "tv") }
                 .tag(MainTab.live)
-            #if !os(tvOS)
+            #if os(tvOS)
+            // Last, a magnifying glass alone: the only place to search on Apple TV.
+            SearchView()
+                .id(resets[.search, default: 0])
+                .tabItem { Image(systemName: "magnifyingglass") }
+                .tag(MainTab.search)
+            #else
             // Apple TV opens Settings from the provider menu: the tab bar keeps to content.
             SettingsView()
                 .id(resets[.settings, default: 0])
@@ -180,8 +189,12 @@ extension Demo.Screen {
         case .movies: return .movies
         case .series, .detail: return .series
         case .settings: return .settings
-        // Apple TV opens the search over Home (see `TVSearchButton`).
-        case .search: return .home
+        case .search:
+            #if os(tvOS)
+            return .search
+            #else
+            return .home
+            #endif
         }
     }
 }

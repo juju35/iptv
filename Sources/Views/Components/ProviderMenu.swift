@@ -34,10 +34,9 @@ extension View {
 
 #if os(tvOS)
 extension View {
-    /// Apple TV: search (a magnifying glass) and the switcher level with the tab bar at the top right, set on
-    /// the tab view itself so they don't move while a tab's content lays out (on each screen they briefly
-    /// showed lower). Shown on every tab.
-    /// `isEnabled` false at launch: the focus goes to the Home tab rather than to these buttons.
+    /// Apple TV: the switcher level with the tab bar at the top right, set on the tab view itself so it doesn't
+    /// move while a tab's content lays out (on each screen it briefly showed lower). Shown on every tab.
+    /// `isEnabled` false at launch: the focus goes to the Home tab rather than to the switcher.
     func tvProviderSwitcher(isEnabled: Bool = true) -> some View {
         overlay {
             TVTopButtons(isEnabled: isEnabled)
