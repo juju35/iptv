@@ -2888,28 +2888,6 @@
         }
       }
     },
-    "Recently Watched" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zuletzt gesehen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vistos recientemente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vues récemment"
-          }
-        }
-      }
-    },
     "Recently Watched Channels" : {
       "extractionState" : "stale",
       "localizations" : {

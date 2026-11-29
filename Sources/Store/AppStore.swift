@@ -82,9 +82,6 @@ final class AppStore: ObservableObject {
     @Published private(set) var favoriteIDs: [String] = []
     private let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)
 
-    /// Live channels played lately (`MediaItem.id`s), most recent first; synced through iCloud.
-    @Published private(set) var recentChannelIDs: [String] = []
-    private let recentChannelsSync = CloudStringListStore(key: CloudStringListStore.recentChannelsKey)
 
     /// Subscription details by provider, refreshed when Settings opens and kept between launches.
     @Published var accountInfo: [Provider.ID: AccountInfo] =
@@ -108,6 +105,8 @@ final class AppStore: ObservableObject {
     let syncStore = ProviderSyncStore()
 
     private static let selectedKey = "iptv.selectedProvider"
+    /// Where the recently watched live channels were kept before they were removed.
+    private static let legacyRecentChannelsKey = "iptv.recentChannels"
     private let filterSync = FilterSyncStore()
 
     var selectedProvider: Provider? {
@@ -132,13 +131,9 @@ final class AppStore: ObservableObject {
                     self.favoriteIDs = remote
                 }
             }
-            recentChannelIDs = recentChannelsSync.load()
-            recentChannelsSync.onExternalChange = { [weak self] remote in
-                Task { @MainActor in
-                    guard let self, self.recentChannelIDs != remote else { return }
-                    self.recentChannelIDs = remote
-                }
-            }
+            // The recently watched channels are gone: free their room in iCloud.
+            NSUbiquitousKeyValueStore.default.removeObject(forKey: Self.legacyRecentChannelsKey)
+            UserDefaults.standard.removeObject(forKey: Self.legacyRecentChannelsKey)
             listNameRemovalsSync.onExternalChange = { [weak self] remote in
                 Task { @MainActor in
                     guard let self, self.listNameRemovals != remote else { return }
@@ -470,7 +465,6 @@ extension AppStore {
         if item.kind != .live { request.summary = item.plot }
         if item.kind == .live {
             request.channel = item
-            recordRecentChannel(item)
             #if os(iOS)
             // Live channels play in VLC on iPhone and iPad, like movies and series often do: same controls
             // for everything (channel bar, tap to show), whatever the stream's format.
@@ -499,18 +493,6 @@ extension AppStore {
             favoriteIDs.insert(item.id, at: 0)
         }
         if !Demo.isOn { favoritesSync.save(favoriteIDs) }
-    }
-
-    /// Recently watched live channels that are still visible, most recent first.
-    func recentChannels() -> [MediaItem] {
-        recentChannelIDs.compactMap { visibleItemsById[$0] }
-    }
-
-    /// Puts `channel` first in the recently watched channels (20 kept).
-    func recordRecentChannel(_ channel: MediaItem) {
-        guard !Demo.isOn else { return }
-        recentChannelIDs = Array(([channel.id] + recentChannelIDs.filter { $0 != channel.id }).prefix(20))
-        recentChannelsSync.save(recentChannelIDs)
     }
 
     /// Visible favorites, most recently added first (`kind` nil for all kinds).

@@ -11,7 +11,7 @@ struct LiveTVView: View {
 
     /// Sidebar / chip selection.
     enum ChannelGroup: Hashable {
-        case all, favorites, recent
+        case all, favorites
         case category(String)
     }
 
@@ -46,21 +46,18 @@ struct LiveTVView: View {
         let lastID: String?
         let categoryCount: Int
         let favoriteIDs: [String]
-        let recentIDs: [String]
     }
 
     private var listInputs: ListInputs {
         ListInputs(group: group, liveCount: store.liveItems.count,
                    firstID: store.liveItems.first?.id, lastID: store.liveItems.last?.id,
-                   categoryCount: store.liveCategories.count, favoriteIDs: store.favoriteIDs,
-                   recentIDs: store.recentChannelIDs)
+                   categoryCount: store.liveCategories.count, favoriteIDs: store.favoriteIDs)
     }
 
     private func groupChannels() -> [MediaItem] {
         switch group {
         case .all: store.liveItems
         case .favorites: store.favorites(.live)
-        case .recent: store.recentChannels()
         case .category(let id): store.liveItems.filter { $0.belongs(to: id) }
         }
     }
@@ -73,11 +70,6 @@ struct LiveTVView: View {
         let favorites = store.favorites(.live).count
         if favorites > 0 {
             options.append(ChipOption(id: .favorites, title: String(localized: "Favorites"), systemImage: "heart.fill", count: favorites))
-        }
-        let recent = store.recentChannels().count
-        if recent > 0 {
-            options.append(ChipOption(id: .recent, title: String(localized: "Recently Watched"), systemImage: "clock.arrow.circlepath",
-                                      count: recent))
         }
         options += store.liveCategories.compactMap { category in
             guard let count = counts[category.id] else { return nil }

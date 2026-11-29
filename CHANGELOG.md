@@ -57,6 +57,7 @@
   au lieu d'une copie figée qui ignorait le guide court quand le guide complet n'avait pas le programme en cours
 
 ### Changed
+- Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
 - Réglage DNS : texte orienté confidentialité / fiabilité, signale que les noms du réseau local ne sont plus
   trouvés ; l'adresse personnalisée s'applique une fois saisie, plus à chaque frappe
 - Les journaux du lecteur VLC n'affichent plus l'URL du flux (identifiants Xtream), seulement le serveur
