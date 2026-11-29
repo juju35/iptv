@@ -4,16 +4,32 @@ import SwiftUI
 struct TMDBSection: View {
     @AppStorage(TMDB.key) private var apiKey = ""
     @State private var status: Bool?
+    @State private var revealed = false
 
     var body: some View {
         Section {
-            TextField("TMDB API key", text: $apiKey)
+            HStack {
+                Group {
+                    if revealed {
+                        TextField("TMDB API key", text: $apiKey)
+                    } else {
+                        SecureField("TMDB API key", text: $apiKey)
+                    }
+                }
                 .autocorrectionDisabled()
                 #if !os(macOS)
                 .textInputAutocapitalization(.never)
                 #endif
                 .font(.body.monospaced())
                 .onSubmit { Task { await check() } }
+                Button {
+                    revealed.toggle()
+                } label: {
+                    Image(systemName: revealed ? "eye.slash" : "eye")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(revealed ? Text("Hide key") : Text("Show key"))
+            }
         } header: {
             Text("Episode details")
         } footer: {
