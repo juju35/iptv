@@ -327,6 +327,8 @@ private final class PosterCell: UICollectionViewCell {
 
     private static func seeAllImage(size: CGSize) -> UIImage {
         UIGraphicsImageRenderer(size: size).image { context in
+            // Rounded like the posters, whichever way the lockup draws its corners.
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: Theme.cardCornerRadius).addClip()
             let colors = [UIColor(Theme.accent).withAlphaComponent(0.85).cgColor, UIColor(Theme.surface).cgColor]
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
                                          locations: [0, 1]) {

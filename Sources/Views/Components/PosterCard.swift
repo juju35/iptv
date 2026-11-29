@@ -208,6 +208,8 @@ private struct SeeAllTile: View {
             }
             .frame(width: width, height: width / Theme.posterAspect)
             .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            // The focus highlight takes the tile's rounded shape, not a square around it.
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
             .lockupArtwork()
         }
         .lockupButtonStyle()
