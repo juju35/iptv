@@ -120,20 +120,21 @@ struct HomeView: View {
             ErrorBanner(message: error) { Task { await store.reload(force: true) } }
         }
 
+        // Continue Watching, then each kind's Top 10 and its lists (movies, then series), then My List.
         ContinueWatchingRow(entries: store.continueWatching(nil), posterWidth: rowPosterWidth) {
             selection = DetailSelection(item: $0)
-        }
-
-        let favorites = store.favorites(nil).filter { $0.kind != .live }
-        if !favorites.isEmpty {
-            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth) {
-                selection = DetailSelection(item: $0)
-            }
         }
 
         ForEach(rows) { row in
             MediaRow(title: row.title, items: row.items, posterWidth: rowPosterWidth, isRanked: row.isRanked,
                      onSeeAll: row.isRanked ? nil : { seeAll = row }) {
+                selection = DetailSelection(item: $0)
+            }
+        }
+
+        let favorites = store.favorites(nil).filter { $0.kind != .live }
+        if !favorites.isEmpty {
+            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth) {
                 selection = DetailSelection(item: $0)
             }
         }
@@ -155,8 +156,8 @@ struct HomeView: View {
         #endif
     }
 
-    /// The lists chosen in Settings › Home lists, else the first six movie lists and all the series; each kind's
-    /// Top 10 (by the provider's rating) after its first row.
+    /// For movies then series: the Top 10, then the lists chosen in Settings › Home lists (else the first six movie
+    /// lists, or all the series).
     private static func buildRows(store: AppStore, layout: HomeLayoutStore) -> [HomeRow] {
         var rows: [HomeRow] = []
         for kind in [MediaKind.movie, .series] {
@@ -192,20 +193,22 @@ struct HomeView: View {
                 }
             }
             if let top = topTen(items, kind: kind) {
-                kindRows.insert(top, at: min(1, kindRows.count))
+                kindRows.insert(top, at: 0)
             }
             rows += kindRows
         }
         return rows
     }
 
-    /// The ten best-rated titles with artwork, if the provider rates enough of them.
+    /// The ten best-rated titles with artwork; the provider's first ten (its newest, usually) when it rates too few.
     private static func topTen(_ items: [MediaItem], kind: MediaKind) -> HomeRow? {
-        let rated = items.filter { ($0.rating ?? 0) > 0 && $0.posterURL != nil }
-        guard rated.count >= 10 else { return nil }
-        let top = rated.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }.prefix(10)
+        let withArtwork = items.filter { $0.posterURL != nil }
+        let rated = withArtwork.filter { ($0.rating ?? 0) > 0 }
+        let top = rated.count >= 10 ? Array(rated.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }.prefix(10))
+            : Array(withArtwork.prefix(10))
+        guard top.count >= 5 else { return nil }
         let title = kind == .movie ? String(localized: "Top 10 Movies") : String(localized: "Top 10 Series")
-        return HomeRow(id: "top10|\(kind.rawValue)", title: title, kind: kind, categoryId: nil, items: Array(top),
+        return HomeRow(id: "top10|\(kind.rawValue)", title: title, kind: kind, categoryId: nil, items: top,
                        isRanked: true)
     }
 }
