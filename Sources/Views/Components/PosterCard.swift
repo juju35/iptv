@@ -197,7 +197,7 @@ func shown<Element>(_ elements: [Element], seeAll: (() -> Void)?) -> [Element] {
 
 #if os(tvOS)
 /// "See All" at the end of a row on Apple TV, where the row's title can't take the focus.
-private struct SeeAllTile: View {
+struct SeeAllTile: View {
     let width: CGFloat
     let action: () -> Void
 

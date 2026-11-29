@@ -1,12 +1,12 @@
 #if os(tvOS)
 import SwiftUI
-import TVUIKit
 import UIKit
 
-/// Apple TV poster grid backed by a `UICollectionView`: cell reuse, prefetching and the system's
-/// lockup focus (`TVPosterView`) keep scrolling smooth through catalogues of thousands of titles,
-/// where SwiftUI grids crawled. Continue Watching and Favorites are horizontal sections of the same
-/// collection view (a hosted SwiftUI header couldn't size itself); only the chips are SwiftUI.
+/// Apple TV poster grid backed by a `UICollectionView`: cell reuse and prefetching keep scrolling smooth
+/// through catalogues of thousands of titles, where SwiftUI grids crawled. Each cell hosts Home's own
+/// `PosterCard` (same size, look and focus as Home's rows; the system's `TVPosterView` drew them larger).
+/// Continue Watching and Favorites are horizontal sections of the same collection view (a hosted SwiftUI
+/// header couldn't size itself).
 struct TVPosterGrid<Chips: View>: UIViewControllerRepresentable {
     @EnvironmentObject private var store: AppStore
     let items: [MediaItem]
@@ -24,8 +24,7 @@ struct TVPosterGrid<Chips: View>: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: TVPosterGridController, context: Context) {
         controller.onSelect = onSelect
         controller.onSeeAll = onSeeAll
-        controller.onToggleFavorite = { [store] in store.toggleFavorite($0) }
-        controller.onRemoveFromContinueWatching = { [store] in store.removeFromContinueWatching($0) }
+        controller.store = store
         // A hosting configuration doesn't inherit the environment: hand the store over.
         controller.update(.init(items: items, continueWatching: continueWatching, favorites: favorites,
                                 favoriteIDs: Set(store.favoriteIDs)),
@@ -50,8 +49,8 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
 
     var onSelect: (MediaItem) -> Void = { _ in }
     var onSeeAll: (Section) -> Void = { _ in }
-    var onToggleFavorite: (MediaItem) -> Void = { _ in }
-    var onRemoveFromContinueWatching: (MediaItem) -> Void = { _ in }
+    /// Handed to the hosted posters: a hosting configuration doesn't inherit the environment.
+    var store: AppStore?
 
     private var content = Content()
     private var itemsByID: [String: MediaItem] = [:]
@@ -82,14 +81,10 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
             guard let self else { return }
             cell.contentConfiguration = UIHostingConfiguration { self.chips }.margins(.all, 0)
         }
-        let seeAllRegistration = UICollectionView.CellRegistration<PosterCell, Row> { cell, _, _ in
-            cell.configureSeeAll(size: Self.posterSize)
-        }
-        let posterRegistration = UICollectionView.CellRegistration<PosterCell, Row> { [weak self] cell, _, row in
-            guard let self, let item = itemsByID[row.id] else { return }
-            let progress = row.section == .continueWatching ? progressByID[row.id] : nil
-            cell.configure(item, size: Self.posterSize, isFavorite: content.favoriteIDs.contains(row.id),
-                           progress: progress?.fraction, subtitle: progress?.episodeLabel)
+        let posterRegistration = UICollectionView.CellRegistration<UICollectionViewCell, Row> { [weak self] cell, _, row in
+            guard let self, let store else { return }
+            cell.contentConfiguration = UIHostingConfiguration { self.poster(for: row).environmentObject(store) }
+                .margins(.all, 0)
         }
         let titleRegistration = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
             elementKind: Self.titleKind
@@ -105,9 +100,6 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { view, indexPath, row in
             if row.section == .chips {
                 return view.dequeueConfiguredReusableCell(using: chipsRegistration, for: indexPath, item: row)
-            }
-            if row.id == Self.seeAllID {
-                return view.dequeueConfiguredReusableCell(using: seeAllRegistration, for: indexPath, item: row)
             }
             return view.dequeueConfiguredReusableCell(using: posterRegistration, for: indexPath, item: row)
         }
@@ -147,6 +139,22 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
             snapshot.reconfigureItems([Self.chipsRow])
         }
         dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    /// Home's poster (or "See All" tile) for a row, as a SwiftUI button that takes the focus itself.
+    @ViewBuilder
+    private func poster(for row: Row) -> some View {
+        if row.id == Self.seeAllID {
+            SeeAllTile(width: Self.posterSize.width) { [weak self] in self?.onSeeAll(row.section) }
+        } else if let item = itemsByID[row.id] {
+            let progress = row.section == .continueWatching ? progressByID[row.id] : nil
+            Button { [weak self] in self?.onSelect(item) } label: {
+                PosterCard(item: item, progress: progress?.fraction, subtitle: progress?.episodeLabel,
+                           width: Self.posterSize.width)
+            }
+            .lockupButtonStyle()
+            .favoriteContextMenu(item, inContinueWatching: row.section == .continueWatching)
+        }
     }
 
     private func append(_ ids: [String], to section: Section, seeAll: Bool = false,
@@ -215,155 +223,24 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
         return section
     }
 
-    private func item(at indexPath: IndexPath) -> (item: MediaItem, section: Section)? {
+    private func item(at indexPath: IndexPath) -> MediaItem? {
         guard let row = dataSource.itemIdentifier(for: indexPath), row.section != .chips,
               let item = itemsByID[row.id] else { return nil }
-        return (item, row.section)
+        return item
     }
 
     // MARK: UICollectionViewDelegate
 
     func collectionView(_ collectionView: UICollectionView, canFocusItemAt indexPath: IndexPath) -> Bool {
-        // The chips' own SwiftUI buttons take the focus, not their cell.
-        dataSource.itemIdentifier(for: indexPath)?.section != .chips
-    }
-
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        if let row = dataSource.itemIdentifier(for: indexPath), row.id == Self.seeAllID {
-            onSeeAll(row.section)
-        } else if let found = item(at: indexPath) {
-            onSelect(found.item)
-        }
-    }
-
-    func collectionView(_ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
-                        point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let indexPath = indexPaths.first, let found = item(at: indexPath) else { return nil }
-        let item = found.item
-        let isFavorite = content.favoriteIDs.contains(item.id)
-        let favoriteTitle = isFavorite ? String(localized: "Remove from My List") : String(localized: "Add to My List")
-        let inContinueWatching = found.section == .continueWatching
-        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
-            var actions = [
-                UIAction(title: favoriteTitle, image: UIImage(systemName: isFavorite ? "checkmark" : "plus")) { _ in
-                    self?.onToggleFavorite(item)
-                },
-            ]
-            if inContinueWatching {
-                actions.append(UIAction(title: String(localized: "Remove from Continue Watching"),
-                                        image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { _ in
-                    self?.onRemoveFromContinueWatching(item)
-                })
-            }
-            return UIMenu(children: actions)
-        })
+        // The hosted SwiftUI buttons (chips, posters) take the focus, not their cells.
+        false
     }
 
     // MARK: Prefetching
 
     func collectionView(_ collectionView: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
-        ImageLoader.shared.prefetch(indexPaths.compactMap { item(at: $0)?.item.posterURL })
+        ImageLoader.shared.prefetch(indexPaths.compactMap { item(at: $0)?.posterURL })
     }
 }
 
-/// A poster lockup: the system's focus lift, tilt and title motion.
-private final class PosterCell: UICollectionViewCell {
-    private let poster = TVPosterView()
-    private let heart = UIImageView(image: UIImage(systemName: "heart.fill"))
-    private let progressView = UIProgressView(progressViewStyle: .default)
-    private var loading: Task<Void, Never>?
-    private var url: URL?
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        poster.translatesAutoresizingMaskIntoConstraints = false
-        poster.imageView.contentMode = .scaleAspectFill
-        poster.imageView.backgroundColor = UIColor(white: 0.16, alpha: 1)
-        contentView.addSubview(poster)
-        NSLayoutConstraint.activate([
-            poster.topAnchor.constraint(equalTo: contentView.topAnchor),
-            poster.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            poster.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-        ])
-        heart.tintColor = UIColor(Theme.accent)
-        heart.translatesAutoresizingMaskIntoConstraints = false
-        poster.imageView.overlayContentView.addSubview(heart)
-        NSLayoutConstraint.activate([
-            heart.topAnchor.constraint(equalTo: poster.imageView.overlayContentView.topAnchor, constant: 10),
-            heart.trailingAnchor.constraint(equalTo: poster.imageView.overlayContentView.trailingAnchor, constant: -10),
-        ])
-        progressView.progressTintColor = UIColor(Theme.accent)
-        progressView.trackTintColor = UIColor(white: 1, alpha: 0.25)
-        progressView.translatesAutoresizingMaskIntoConstraints = false
-        let overlay = poster.imageView.overlayContentView
-        overlay.addSubview(progressView)
-        NSLayoutConstraint.activate([
-            progressView.leadingAnchor.constraint(equalTo: overlay.leadingAnchor),
-            progressView.trailingAnchor.constraint(equalTo: overlay.trailingAnchor),
-            progressView.bottomAnchor.constraint(equalTo: overlay.bottomAnchor),
-            progressView.heightAnchor.constraint(equalToConstant: 6),
-        ])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        loading?.cancel()
-        poster.image = nil
-    }
-
-    /// The "See All" tile: a poster-shaped violet gradient with a grid symbol, focused like the posters.
-    func configureSeeAll(size: CGSize) {
-        loading?.cancel()
-        url = nil
-        poster.contentSize = size
-        poster.title = String(localized: "See All")
-        poster.subtitle = nil
-        heart.isHidden = true
-        progressView.isHidden = true
-        poster.image = Self.seeAllImage(size: size)
-    }
-
-    private static func seeAllImage(size: CGSize) -> UIImage {
-        UIGraphicsImageRenderer(size: size).image { context in
-            // Rounded like the posters, whichever way the lockup draws its corners.
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: Theme.cardCornerRadius).addClip()
-            let colors = [UIColor(Theme.accent).withAlphaComponent(0.85).cgColor, UIColor(Theme.surface).cgColor]
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
-                                         locations: [0, 1]) {
-                context.cgContext.drawLinearGradient(gradient, start: .zero,
-                                                     end: CGPoint(x: size.width, y: size.height), options: [])
-            }
-            let symbol = UIImage(systemName: "square.grid.2x2.fill",
-                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: size.width * 0.22))?
-                .withTintColor(.white, renderingMode: .alwaysOriginal)
-            if let symbol {
-                symbol.draw(at: CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2))
-            }
-        }
-    }
-
-    func configure(_ item: MediaItem, size: CGSize, isFavorite: Bool, progress: Double?, subtitle: String?) {
-        poster.contentSize = size
-        poster.title = item.name
-        poster.subtitle = subtitle
-        heart.isHidden = !isFavorite
-        progressView.isHidden = progress == nil
-        progressView.progress = Float(progress ?? 0)
-        url = item.posterURL
-        guard let url = item.posterURL else { return }
-        if let cached = ImageLoader.shared.cached(url, maxPixelSize: 600) {
-            poster.image = UIImage(cgImage: cached)
-            return
-        }
-        loading?.cancel()
-        loading = Task { [weak self] in
-            let image = await ImageLoader.shared.image(for: url, maxPixelSize: 600)
-            guard let self, !Task.isCancelled, self.url == url, let image else { return }
-            self.poster.image = UIImage(cgImage: image)
-        }
-    }
-}
 #endif
