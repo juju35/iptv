@@ -194,15 +194,21 @@ private struct SeeAllTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 14) {
-                Image(systemName: "square.grid.2x2.fill")
-                    .font(.system(size: width * 0.2))
-                Text("See All")
-                    .font(.callout.weight(.semibold))
+            // A poster-shaped tile, lifted and lit by the focus like the posters beside it.
+            ZStack {
+                LinearGradient(colors: [Theme.accent.opacity(0.55), Theme.surface],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                VStack(spacing: 14) {
+                    Image(systemName: "square.grid.2x2.fill")
+                        .font(.system(size: width * 0.2))
+                    Text("See All")
+                        .font(.callout.weight(.semibold))
+                }
+                .foregroundStyle(.white)
             }
-            .foregroundStyle(.white)
             .frame(width: width, height: width / Theme.posterAspect)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            .lockupArtwork()
         }
         .lockupButtonStyle()
     }
