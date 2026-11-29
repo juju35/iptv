@@ -62,6 +62,24 @@ enum TMDB {
         return (exact ?? results.first)?["id"] as? Int
     }
 
+    /// A programme on a live channel: the movie or series of exactly that title (a guide's title matched loosely
+    /// would show another programme's cast).
+    static func programmeMatch(title: String, key apiKey: String) async -> (id: Int, series: Bool)? {
+        guard let url = endpoint("search/multi", key: apiKey, query: [URLQueryItem(name: "query", value: title)]),
+              let results = await EpisodeMetadata.json(url, bearer: bearer(apiKey))?["results"] as? [[String: Any]]
+        else { return nil }
+        let wanted = EpisodeMetadata.key(title)
+        for result in results {
+            let type = result["media_type"] as? String
+            guard type == "movie" || type == "tv", let id = result["id"] as? Int else { continue }
+            let names = [result["name"], result["original_name"], result["title"], result["original_title"]]
+            if names.contains(where: { ($0 as? String).map(EpisodeMetadata.key) == wanted }) {
+                return (id, type == "tv")
+            }
+        }
+        return nil
+    }
+
     /// A v4 token is a JWT ("eyJ…"); a v3 key goes in the query.
     static func bearer(_ apiKey: String) -> String? {
         apiKey.hasPrefix("eyJ") ? apiKey : nil

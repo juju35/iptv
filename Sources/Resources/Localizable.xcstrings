@@ -4541,6 +4541,28 @@
           }
         }
       }
+    },
+    "About This Programme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über die Sendung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre el programa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du programme"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

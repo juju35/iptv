@@ -1,14 +1,18 @@
 import Foundation
 
-/// A movie's or series' videos (trailers, teasers, clips…) and cast, for its detail screen: from TMDB with the key
-/// given in Settings; without one, a series' cast from TVmaze (no key, no videos). Kept in memory for the session.
+/// A movie's or series' videos (trailers, teasers, clips…) and cast, for its detail screen, and the same for what a
+/// live channel shows now: from TMDB with the key given in Settings; without one, a series' cast from TVmaze (no
+/// key, no videos). Kept in memory for the session, and their answers on the device (`MetadataCache`).
 struct TitleExtras: Equatable {
     var videos: [TitleVideo] = []
     var cast: [CastMember] = []
     /// "Directed by …" / "Created by …", then the music.
     var credits: String?
+    /// TMDB's summary and poster: shown for a live programme, whose guide often has neither.
+    var overview: String?
+    var posterURL: URL?
 
-    var isEmpty: Bool { videos.isEmpty && cast.isEmpty && credits == nil }
+    var isEmpty: Bool { videos.isEmpty && cast.isEmpty && credits == nil && overview == nil }
 }
 
 struct TitleVideo: Identifiable, Equatable {
@@ -73,10 +77,40 @@ enum TitleExtrasLoader {
         return extras
     }
 
+    /// What a live channel shows now, by the guide's title: only a movie or series of exactly that title.
+    static func load(programme title: String) async -> TitleExtras? {
+        let name = programmeName(title)
+        guard !name.isEmpty else { return nil }
+        let cacheKey = "programme|\(EpisodeMetadata.key(name))"
+        if let cached = await cache.get(cacheKey) { return cached }
+        var extras = TitleExtras()
+        if let key = TMDB.apiKey, let match = await TMDB.programmeMatch(title: name, key: key) {
+            extras = await fromTMDB(series: match.series, id: match.id, key: key) ?? TitleExtras()
+        } else if TMDB.apiKey == nil {
+            extras.cast = await castFromTVmaze(name: name, year: nil, exactly: true)
+        }
+        await cache.set(cacheKey, extras)
+        return extras
+    }
+
+    /// The guide's title without what isn't the programme's ("Film : Titre", "Titre (S2, ép. 3)", "Titre - Épisode 3").
+    private static func programmeName(_ title: String) -> String {
+        var name = title.replacingOccurrences(of: #"^(?i)(film|série|serie|téléfilm|telefilm|documentaire)\s*:\s*"#,
+                                              with: "", options: .regularExpression)
+        name = name.replacingOccurrences(of: #"\s*\([^)]*\)\s*$"#, with: "", options: .regularExpression)
+        name = name.replacingOccurrences(of: #"(?i)\s+[-–:]\s+(saison|season|épisode|episode|ép\.?|s\d).*$"#,
+                                         with: "", options: .regularExpression)
+        return name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // MARK: - TMDB
 
     private static func fromTMDB(series: Bool, name: String, year: String?, key: String) async -> TitleExtras? {
         guard let id = await TMDB.titleID(series: series, name: name, year: year, key: key) else { return nil }
+        return await fromTMDB(series: series, id: id, key: key)
+    }
+
+    private static func fromTMDB(series: Bool, id: Int, key: String) async -> TitleExtras? {
         let language = TMDB.language
         let query = [URLQueryItem(name: "append_to_response", value: series ? "videos,aggregate_credits" : "videos,credits"),
                      URLQueryItem(name: "include_video_language", value: "\(language),en,null")]
@@ -84,9 +118,12 @@ enum TitleExtrasLoader {
               let json = await EpisodeMetadata.json(url, bearer: TMDB.bearer(key)) else { return nil }
         let videos = ((json["videos"] as? [String: Any])?["results"] as? [[String: Any]]) ?? []
         let credits = (json[series ? "aggregate_credits" : "credits"] as? [String: Any]) ?? [:]
+        let overview = (json["overview"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let poster = (json["poster_path"] as? String).flatMap { URL(string: "https://image.tmdb.org/t/p/w342\($0)") }
         return TitleExtras(videos: Self.videos(videos, language: language),
                            cast: Self.cast((credits["cast"] as? [[String: Any]]) ?? []),
-                           credits: Self.creditsLine(json, crew: (credits["crew"] as? [[String: Any]]) ?? [], series: series))
+                           credits: Self.creditsLine(json, crew: (credits["crew"] as? [[String: Any]]) ?? [], series: series),
+                           overview: overview, posterURL: poster)
     }
 
     /// YouTube and Vimeo videos: trailers first, in the app's language first, the official ones first.
@@ -149,12 +186,16 @@ enum TitleExtrasLoader {
 
     // MARK: - TVmaze (series, no key)
 
-    private static func castFromTVmaze(name: String, year: String?) async -> [CastMember] {
+    /// `exactly`: only a show of exactly that name (a live programme), not the search's best guess.
+    private static func castFromTVmaze(name: String, year: String?, exactly: Bool = false) async -> [CastMember] {
         var search = URLComponents(string: "https://api.tvmaze.com/search/shows")!
         search.queryItems = [URLQueryItem(name: "q", value: name)]
         guard let url = search.url, let data = await EpisodeMetadata.fetch(url),
               let results = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-        let shows = results.compactMap { $0["show"] as? [String: Any] }
+        var shows = results.compactMap { $0["show"] as? [String: Any] }
+        if exactly {
+            shows = shows.filter { ($0["name"] as? String).map(EpisodeMetadata.key) == EpisodeMetadata.key(name) }
+        }
         let show = shows.first { ($0["premiered"] as? String)?.hasPrefix(year ?? "-") == true } ?? shows.first
         guard let id = show?["id"] as? Int, let castURL = URL(string: "https://api.tvmaze.com/shows/\(id)/cast"),
               let castData = await EpisodeMetadata.fetch(castURL),

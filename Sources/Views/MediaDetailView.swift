@@ -17,6 +17,8 @@ struct MediaDetailView: View {
     @State private var selectedSeason: Int?
     /// What's on the channel and next, from the shared guide.
     private var epg: [EPGEntry] { item.kind == .live ? guide.schedule(for: item) : [] }
+    /// A live channel: the title of what it shows now, for its programme's details.
+    private var programmeOnNow: String? { epg.last { $0.start <= Date() && $0.end > Date() }?.title }
     @State private var playback: PlaybackRequest?
     @State private var loadError: String?
     @State private var isResolving = false
@@ -62,7 +64,7 @@ struct MediaDetailView: View {
                             seasonEpisodes
                                 .padding(.top, 8)
                         }
-                        if item.kind != .live { DetailExtras(item: item).padding(.top, 8) }
+                        DetailExtras(item: item, programme: programmeOnNow).padding(.top, 8)
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 30)
@@ -433,7 +435,7 @@ extension MediaDetailView {
                 if item.kind == .series {
                     seasonEpisodes
                 }
-                if item.kind != .live { DetailExtras(item: item) }
+                DetailExtras(item: item, programme: programmeOnNow)
             }
             .padding(.horizontal, 80)
             .padding(.vertical, 60)

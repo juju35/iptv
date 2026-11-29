@@ -7,6 +7,9 @@
   langue de l'app d'abord ; YouTube ou Vimeo, l'app YouTube sur Apple TV) et rangée « Casting » (photos, rôles),
   avec la réalisation ou la création et la musique. Clé TMDB nécessaire ; sans clé, le casting des séries vient
   de TVmaze.
+- Direct : sur la fiche d'une chaîne et dans le panneau de l'écran Direct, le programme en cours avec son
+  résumé, son affiche, ses bandes-annonces et son casting (film ou série de ce titre exact sur TMDB ; casting
+  TVmaze sans clé).
 - Cache local des réponses TMDB, TVmaze et iTunes (une semaine) : taille maximale réglable, taille utilisée et
   bouton pour le vider dans Réglages › Cache des métadonnées.
 

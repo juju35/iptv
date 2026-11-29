@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// The detail screen's videos (trailers first) and cast, under the summary and the episodes; nothing until they
-/// come, and nothing at all for a title TMDB (or TVmaze) doesn't know.
+/// The detail screen's videos (trailers first) and cast, under the summary and the episodes; for a live channel,
+/// those of the programme on now, with its summary and poster. Nothing until they come, and nothing at all for a
+/// title TMDB (or TVmaze) doesn't know.
 struct DetailExtras: View {
     let item: MediaItem
+    /// A live channel: the guide's title of what it shows now.
+    var programme: String?
 
     @Environment(\.openURL) private var openURL
     @State private var extras: TitleExtras?
@@ -12,6 +15,9 @@ struct DetailExtras: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.sectionSpacing) {
+            if item.kind == .live, let extras, extras.overview != nil {
+                about(extras)
+            }
             if let extras, !extras.videos.isEmpty {
                 section("Trailers & Videos") {
                     ForEach(extras.videos) { video in
@@ -36,8 +42,38 @@ struct DetailExtras: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .task(id: item.id) {
-            extras = await TitleExtrasLoader.load(for: item)
+        .task(id: "\(item.id)|\(programme ?? "")") {
+            extras = nil
+            if item.kind != .live {
+                extras = await TitleExtrasLoader.load(for: item)
+            } else if let programme {
+                extras = await TitleExtrasLoader.load(programme: programme)
+            }
+        }
+    }
+
+    /// The programme on now, as TMDB knows it: poster and summary.
+    private func about(_ extras: TitleExtras) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("About This Programme").font(Self.titleFont)
+            HStack(alignment: .top, spacing: 16) {
+                if let poster = extras.posterURL {
+                    RemoteImage(url: poster, maxPixelSize: 400) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Theme.surface
+                    }
+                    .frame(width: Self.posterWidth, height: Self.posterWidth / Theme.posterAspect)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+                }
+                if let overview = extras.overview {
+                    Text(overview)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(8)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 
@@ -71,11 +107,13 @@ struct DetailExtras: View {
     private static let itemSpacing: CGFloat = 40
     private static let focusRoom: CGFloat = 24
     private static let titleFont = Font.title3.weight(.bold)
+    private static let posterWidth: CGFloat = 180
     #else
     private static let sectionSpacing: CGFloat = 24
     private static let itemSpacing: CGFloat = 14
     private static let focusRoom: CGFloat = 0
     private static let titleFont = Font.title3.weight(.bold)
+    private static let posterWidth: CGFloat = 96
     #endif
 }
 
