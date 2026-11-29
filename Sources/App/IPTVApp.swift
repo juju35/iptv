@@ -91,8 +91,8 @@ struct MainTabView: View {
                 .id(resets[.home, default: 0])
                 #if os(tvOS)
                 // At launch (and after a provider switch) the focus goes to the Home tab in the tab bar, not to
-                // the hero's Play button: the content can't take it until the tab bar has, once the splash is gone
-                // (under it the whole tab view is disabled, so the bar can't take it either).
+                // the hero's Play button nor the provider switcher: they can't take it until the tab bar has, once
+                // the splash is gone (under it the whole tab view is disabled, so the bar can't take it either).
                 .disabled(!launchFocusPlaced)
                 .task(id: store.isPreparing) {
                     launchFocusPlaced = false
@@ -139,7 +139,7 @@ struct MainTabView: View {
             }
         }
         #if os(tvOS)
-        .tvProviderSwitcher()
+        .tvProviderSwitcher(isEnabled: launchFocusPlaced)
         #endif
         .background(Theme.background)
         #if os(tvOS)
