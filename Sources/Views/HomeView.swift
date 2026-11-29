@@ -17,6 +17,13 @@ struct HomeRow: Identifiable, Hashable {
     let items: [MediaItem]
     var isRanked = false
 
+    /// My List: the favorite movies and series, all of them in "See All".
+    static func myList(_ items: [MediaItem]) -> HomeRow {
+        HomeRow(id: myListID, title: String(localized: "My List"), kind: .movie, categoryId: nil, items: items)
+    }
+
+    static let myListID = "my-list"
+
     static func == (lhs: HomeRow, rhs: HomeRow) -> Bool { lhs.id == rhs.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
@@ -121,7 +128,8 @@ struct HomeView: View {
 
         let favorites = store.favorites(nil).filter { $0.kind != .live }
         if !favorites.isEmpty {
-            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth) {
+            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth,
+                     onSeeAll: { seeAll = HomeRow.myList(favorites) }) {
                 selection = DetailSelection(item: $0)
             }
         }
@@ -227,9 +235,14 @@ private struct HomeListGrid: View {
         }
         .background(AppBackdrop())
         .navigationTitle(row.title)
-        .task(id: row.id) {
-            let all = store.items(for: row.kind)
-            items = row.categoryId.map { id in all.filter { $0.belongs(to: id) } } ?? all
+        // My List follows the favorites as they change (removed from here, added from a detail).
+        .onChange(of: store.favoriteIDs, initial: true) {
+            if row.id == HomeRow.myListID {
+                items = store.favorites(nil).filter { $0.kind != .live }
+            } else if items.isEmpty {
+                let all = store.items(for: row.kind)
+                items = row.categoryId.map { id in all.filter { $0.belongs(to: id) } } ?? all
+            }
         }
     }
 }

@@ -74,7 +74,7 @@
 - Fond des écrans aux couleurs de l'icône : indigo très sombre avec deux lueurs violettes discrètes, pour que les
   textes restent lisibles.
 - Accueil : Reprendre d'abord, puis Ma liste, le Top 10 des films et les listes de films choisies dans les
-  réglages, puis le Top 10 des séries et leurs listes. Le Top 10 prend les dix premiers titres du
+  réglages, puis le Top 10 des séries et leurs listes. « Tout voir » sur Ma liste ouvre tous ses éléments. Le Top 10 prend les dix premiers titres du
   fournisseur quand il ne note pas assez de titres. Plus de titre mis en avant au-dessus (bandeau, ou fond qui
   suivait le focus sur Apple TV).
 - Apple TV : l'onglet Recherche passe en dernier et n'affiche plus qu'une loupe ; le bouton des fournisseurs
