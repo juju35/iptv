@@ -18,9 +18,7 @@ struct SplashView: View {
                     .frame(width: side, height: side)
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 status
-                    .padding(Self.spacing / 2)
-                    // Readable over the icon's lower edge.
-                    .background(.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .shadow(color: .black.opacity(0.4), radius: 6)
                     .padding(.bottom, Self.bottomInset)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     // Close to the bottom edge, under the TV's stand.
