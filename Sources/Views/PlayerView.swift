@@ -367,9 +367,6 @@ struct StandardPlayerView: View {
     /// What plays, shown with the controls on macOS (iOS and tvOS have their own transport info).
     var request: PlaybackRequest? // swiftlint:disable:this unused_declaration
     let onClose: () -> Void
-    #if os(tvOS)
-    @Environment(\.upNext) private var upNext
-    #endif
 
     #if !os(tvOS)
     @State private var controlsVisible = true
@@ -378,7 +375,7 @@ struct StandardPlayerView: View {
 
     var body: some View {
         #if os(tvOS)
-        TVSystemPlayer(player: player, upNext: upNext)
+        VideoPlayer(player: player)
             .ignoresSafeArea()
         #else
         ZStack(alignment: .topLeading) {

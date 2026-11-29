@@ -11,7 +11,7 @@
   quand on arrête de bouger.
 - Séries : bouton discret « Épisode suivant » en bas à droite 30 s avant la fin, et passage automatique à
   l'épisode suivant à la fin (premier épisode de la saison suivante après le dernier d'une saison) ; les 30
-  dernières secondes comptent comme vu. Sur Apple TV : bouton du lecteur système, ou flèche bas avec VLC.
+  dernières secondes comptent comme vu. Sur Apple TV : flèche bas avec VLC ; avec le lecteur système, l'annonce seule et l'enchaînement à la fin.
 - Lecteur : le résumé du film ou de l'épisode s'affiche avec les commandes ; sur iPhone Duo plié, le panneau
   montre la jaquette, le programme en cours (direct), l'épisode ou le résumé comme les autres lecteurs.
 - Séries : titres et résumés d'épisodes manquants complétés depuis TMDB (clé facultative dans Réglages › Détails

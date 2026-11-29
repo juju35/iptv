@@ -1,5 +1,4 @@
 import SwiftUI
-import AVKit
 import os
 
 /// TEMPORARY diagnostics: why the next episode prompt doesn't show (macOS).
@@ -53,15 +52,15 @@ extension AppStore {
 }
 
 /// "Next episode", discreet at the bottom right for the last 30 seconds of an episode; the next one starts by
-/// itself when the episode ends. On Apple TV the remote's focus stays on the player: the prompt says to press
-/// down (`TVTransportOverlay`), and the system player shows its own button instead (`TVSystemPlayer`).
+/// itself when the episode ends. On Apple TV the remote's focus stays on the player: with VLC the prompt says to
+/// press down (`TVTransportOverlay`); the system player keeps the remote, so there it only announces the next one.
 struct UpNextButton: View {
     @Environment(\.upNext) private var upNext
     /// Position and duration of what plays, in seconds.
     let sample: () -> (position: Double, duration: Double)?
     /// The episode played to its end.
     let ended: Bool
-    /// The system player: on Apple TV it shows its own button.
+    /// The system player: on Apple TV the remote can't reach the prompt, which only announces the next episode.
     var inSystemPlayer = false
 
     @State private var remaining: Double?
@@ -71,9 +70,9 @@ struct UpNextButton: View {
         // task that watches the time would never run.
         ZStack(alignment: .bottomTrailing) {
             Color.clear.allowsHitTesting(false)
-            if showsPrompt, let upNext, let remaining, remaining <= 30 {
+            if let upNext, let remaining, remaining <= 30 {
                 #if os(tvOS)
-                label(upNext.episode, icon: "chevron.down.circle.fill")
+                label(upNext.episode, icon: inSystemPlayer ? "forward.end.fill" : "chevron.down.circle.fill")
                     .transition(.move(edge: .trailing).combined(with: .opacity))
                 #else
                 Button(action: upNext.play) {
@@ -112,14 +111,6 @@ struct UpNextButton: View {
         }
     }
 
-    private var showsPrompt: Bool {
-        #if os(tvOS)
-        !inSystemPlayer
-        #else
-        true
-        #endif
-    }
-
     private func label(_ episode: Episode, icon: String) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .trailing, spacing: 2) {
@@ -151,64 +142,3 @@ func isNearEnd(_ sample: (position: Double, duration: Double)?) -> Bool {
     guard let sample, sample.duration.isFinite, sample.duration > 60 else { return false }
     return sample.duration - sample.position <= 30
 }
-
-#if os(tvOS)
-/// Apple TV's system player, with its own "Next episode" button (a contextual action, reached with the remote)
-/// for the last 30 seconds of an episode.
-struct TVSystemPlayer: UIViewControllerRepresentable {
-    let player: AVPlayer
-    let upNext: UpNextAction?
-
-    func makeUIViewController(context: Context) -> AVPlayerViewController {
-        let controller = AVPlayerViewController()
-        controller.player = player
-        context.coordinator.observe(player, in: controller)
-        return controller
-    }
-
-    func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
-        context.coordinator.upNext = upNext
-    }
-
-    static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: Coordinator) {
-        coordinator.stop()
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(upNext: upNext) }
-
-    @MainActor
-    final class Coordinator {
-        var upNext: UpNextAction?
-        private weak var player: AVPlayer?
-        private var token: Any?
-
-        init(upNext: UpNextAction?) { self.upNext = upNext }
-
-        func observe(_ player: AVPlayer, in controller: AVPlayerViewController) {
-            self.player = player
-            token = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1),
-                                                   queue: .main) { [weak self, weak controller, weak player] time in
-                MainActor.assumeIsolated {
-                    guard let self, let controller, let player else { return }
-                    let duration = player.currentItem?.duration.seconds ?? .nan
-                    let offered = self.upNext != nil && isNearEnd((time.seconds, duration))
-                    guard offered == controller.contextualActions.isEmpty else { return }
-                    controller.contextualActions = offered ? [self.action] : []
-                }
-            }
-        }
-
-        func stop() {
-            if let token { player?.removeTimeObserver(token) }
-            token = nil
-        }
-
-        private var action: UIAction {
-            let title = String(localized: "Next episode")
-            return UIAction(title: title, image: UIImage(systemName: "forward.end.fill")) { [weak self] _ in
-                self?.upNext?.play()
-            }
-        }
-    }
-}
-#endif
