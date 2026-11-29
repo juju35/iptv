@@ -197,7 +197,11 @@ final class XtreamClient: IPTVClient {
         let seriesQuery = [URLQueryItem(name: "series_id", value: item.playbackRef)]
         // TEMPORARY diagnostics (episode titles and summaries): the request, credentials included.
         if let url = try? apiURL(action: "get_series_info", extra: seriesQuery) {
-            Self.diagnostics.notice("get_series_info \(item.name, privacy: .public): \(url.absoluteString, privacy: .public)")
+            // Ready to paste in a terminal: the series' info and its first two episodes.
+            let filter = #"{info: .info | {name, plot}, episodes: ((.episodes | if type == "object" then [.[]] "#
+                + #"else . end)[0][0:2] | map({title, episode_num, info}))}"#
+            let curl = "curl -s -A 'IPTV/1.0' '\(url.absoluteString)' | jq '\(filter)'"
+            Self.diagnostics.notice("get_series_info \(item.name, privacy: .public):\n\(curl, privacy: .public)")
         }
         let json = try await fetchJSON(action: "get_series_info", extra: seriesQuery)
         guard let dict = json as? [String: Any] else {
