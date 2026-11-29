@@ -126,6 +126,24 @@ struct Episode: Identifiable, Hashable {
     /// Playback reference (Xtream episode id + extension, Stalker cmd).
     let playbackRef: String
     let containerExtension: String?
+    /// The panel gave no title: `title` is "Episode N", to be replaced by `EpisodeMetadata` when it can.
+    var titleIsGeneric = false
+}
+
+extension Episode {
+    /// The same episode without a summary (one that was the series', not its own).
+    var withoutPlot: Episode {
+        Episode(id: id, title: title, season: season, episode: episode, plot: nil, posterURL: posterURL,
+                playbackRef: playbackRef, containerExtension: containerExtension, titleIsGeneric: titleIsGeneric)
+    }
+
+    /// The episode with what `EpisodeMetadata` found: only what the panel left out.
+    func completed(title newTitle: String?, plot newPlot: String?) -> Episode {
+        let usesNewTitle = titleIsGeneric && !(newTitle ?? "").isEmpty
+        return Episode(id: id, title: usesNewTitle ? newTitle ?? title : title, season: season, episode: episode,
+                       plot: plot ?? newPlot, posterURL: posterURL, playbackRef: playbackRef,
+                       containerExtension: containerExtension, titleIsGeneric: titleIsGeneric && !usesNewTitle)
+    }
 }
 
 struct SeriesDetail {
@@ -174,6 +192,13 @@ struct PlaybackRequest: Identifiable {
     var artworkURL: URL?
     /// Second line with the controls: the episode ("S1 E3 · Title"). Live channels show their programme.
     var subtitle: String?
+    /// The movie's or episode's summary, shown with the controls.
+    var summary: String?
+    /// Shown when `artworkURL` doesn't load: the series' poster behind an episode still, which panels often
+    /// point at images that no longer exist.
+    var fallbackArtworkURL: URL?
+    /// The series' episodes in viewing order, to go on to the next one (see `UpNextButton`).
+    var episodes: [Episode] = []
     /// The live channel playing, and the list it was started from, for zapping.
     var channel: MediaItem?
     var channelList: [MediaItem] = []

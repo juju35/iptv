@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// How far a movie or an episode was watched; synced across devices through iCloud.
 struct PlaybackProgress: Codable, Hashable {
@@ -57,6 +58,14 @@ extension PlaybackProgress {
         return Dictionary(kept.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Without what iCloud doesn't need to list it under Continue Watching: the summary is loaded with the details.
+    var compacted: PlaybackProgress {
+        var copy = self
+        copy.item?.plot = nil
+        copy.item?.otherCategoryIds = nil
+        return copy
+    }
+
     /// The provider the entry belongs to: item ids start with their provider's id (a UUID).
     var providerKey: String { String(itemId.prefix(36)) }
 }
@@ -93,6 +102,7 @@ final class PlaybackProgressSyncStore {
     /// Before progress was kept per provider: read once, then split.
     static let legacyKey = "iptv.playbackProgress"
     private static let prefix = "iptv.playbackProgress."
+    private static let log = Logger(subsystem: "me.jstephan.iptv", category: "Progress")
 
     private let kvs = NSUbiquitousKeyValueStore.default
     private let defaults = UserDefaults.standard
@@ -109,6 +119,10 @@ final class PlaybackProgressSyncStore {
             queue: .main
         ) { [weak self] notification in
             guard let self else { return }
+            let reason = notification.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
+            if reason == NSUbiquitousKeyValueStoreQuotaViolationChange {
+                Self.log.error("iCloud key-value quota exceeded: progress is no longer synced")
+            }
             let changedKeys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String]
             guard changedKeys?.contains(where: { $0.hasPrefix(Self.legacyKey) }) ?? true else { return }
             self.onExternalChange?(self.load())
@@ -128,10 +142,21 @@ final class PlaybackProgressSyncStore {
         return keys.flatMap { decode(kvs.data(forKey: $0) ?? defaults.data(forKey: $0)) }
     }
 
-    /// Writes each provider's entries under its own key.
+    /// iCloud keeps 1 MB for the whole app (providers, filters, favorites…): each provider's progress stays
+    /// well under it, or iCloud stops taking any of it.
+    private static let budget = 200 * 1024
+
+    /// Writes each provider's entries under its own key: without the items' summaries (episodes repeat their
+    /// series' one), the oldest dropped past the budget.
     func save(_ entries: [PlaybackProgress]) {
         for (provider, group) in Dictionary(grouping: entries, by: \.providerKey) {
-            guard let data = try? JSONEncoder().encode(group) else { continue }
+            var kept = group.map(\.compacted).sorted { $0.updatedAt > $1.updatedAt }
+            var data = try? JSONEncoder().encode(kept)
+            while let size = data?.count, size > Self.budget, kept.count > 1 {
+                kept.removeLast(max(1, kept.count / 10))
+                data = try? JSONEncoder().encode(kept)
+            }
+            guard let data else { continue }
             kvs.set(data, forKey: Self.prefix + provider)
             defaults.set(data, forKey: Self.prefix + provider)
         }

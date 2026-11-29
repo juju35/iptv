@@ -34,17 +34,12 @@ extension View {
 
 #if os(tvOS)
 extension View {
-    /// Apple TV: the switcher level with the tab bar at the top right, set on the tab view itself so it
-    /// doesn't move while a tab's content lays out (on each screen it briefly showed lower).
-    /// Shown on every tab, Search included.
-    func tvProviderSwitcher() -> some View {
+    /// Apple TV: the switcher level with the tab bar at the top right, set on the tab view itself so it doesn't
+    /// move while a tab's content lays out (on each screen it briefly showed lower). Shown on every tab.
+    /// `isEnabled` false at launch: the focus goes to the Home tab rather than to the switcher.
+    func tvProviderSwitcher(isEnabled: Bool = true) -> some View {
         overlay {
-            // Same inset from the top and the right edge as the tab bar from the top.
-            ProviderMenu()
-                .padding(.top, 53)
-                .padding(.trailing, 53)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .ignoresSafeArea()
+            TVTopButtons(isEnabled: isEnabled)
         }
     }
 }

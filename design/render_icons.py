@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the app icon for iOS, macOS and tvOS from one SVG design.
+"""Renders the app icon for iOS (light, dark and tinted), macOS and tvOS from one SVG design.
 
     python3 design/render_icons.py [--preview out.png]
 
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import random
 from pathlib import Path
 
 from PIL import Image
@@ -34,46 +35,87 @@ DEFS = f"""
     <stop offset="0.55" stop-color="{BG_MID}"/>
     <stop offset="1" stop-color="{BG_END}"/>
   </linearGradient>
-  <radialGradient id="sheen" cx="0.25" cy="0.05" r="0.9">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.16"/>
+  <radialGradient id="sheen" cx="0.2" cy="0.05" r="0.9">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.2"/>
     <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.18"/>
+  <radialGradient id="night" cx="0.5" cy="0.35" r="0.85">
+    <stop offset="0" stop-color="#2a1570"/>
+    <stop offset="1" stop-color="#0a0520"/>
+  </radialGradient>
+  <radialGradient id="moon" cx="0.35" cy="0.35" r="0.7">
+    <stop offset="0" stop-color="#fff6ff"/>
+    <stop offset="1" stop-color="#d9c8ff"/>
+  </radialGradient>
+  <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff8fe0"/>
+    <stop offset="0.5" stop-color="#a77bff"/>
+    <stop offset="1" stop-color="#7fdcff"/>
   </linearGradient>
-  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
-  </linearGradient>
+  <clipPath id="window"><rect x="226" y="312" width="572" height="400" rx="96"/></clipPath>
+  <filter id="star" x="-100%" y="-100%" width="300%" height="300%">
+    <feGaussianBlur stdDeviation="6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
   <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
-    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#14063d" flood-opacity="0.35"/>
+    <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#12053d" flood-opacity="0.5"/>
   </filter>
 </defs>
 """
 
-# Glyph in a 1024 x 1024 space: frosted glass screens stacked like channels, a play triangle on the front one.
-PANES = (
-    '<rect x="314" y="200" width="520" height="360" rx="80" fill="#fff" opacity="0.16"/>'
-    '<rect x="264" y="280" width="560" height="390" rx="88" fill="#fff" opacity="0.22" filter="url(#lift)"/>'
-)
-SCREEN = '<rect x="210" y="370" width="600" height="420" rx="96"/>'
-PLAY = '<path d="M466 516 L466 644 L578 580 Z" stroke-linejoin="round" stroke-width="40"/>'
+# Glyph in a 1024 x 1024 space: a TV with its antennas, a window on a starry violet night (crescent moon, hills),
+# the play glyph traced by a constellation.
+FRAME_LIGHT = "#f4eeff"
+
+
+def _stars() -> list[tuple[int, int, int, float]]:
+    rng = random.Random(7)  # Fixed: the same sky at every render.
+    return [(rng.randint(240, 780), rng.randint(330, 700), rng.choice([2, 2, 3, 4]), rng.choice([0.5, 0.7, 0.9]))
+            for _ in range(40)]
+
+
+def _constellation(mark: str) -> str:
+    corners = [(450, 440), (450, 600), (590, 520)]
+    points = []
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        points += [(ax + (bx - ax) * t, ay + (by - ay) * t) for t in (0, 0.25, 0.5, 0.75)]
+    dots = "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{11 if n % 4 == 0 else 7}" fill="{mark}" filter="url(#star)"/>'
+                   for n, (x, y) in enumerate(points))
+    return f'<path d="M450 440 L450 600 L590 520 Z" fill="none" stroke="{mark}" stroke-opacity="0.5" stroke-width="4"/>{dots}'
+
+
+def tv(screen: bool = True, play: bool = True, *, frame: str = FRAME_LIGHT, sky: str = "url(#night)",
+       hills: str = "#3a1fa8", mark: str = "#fff", moon: str = "url(#moon)", moon_shadow: str = "#1d0e52") -> str:
+    parts = []
+    if screen:
+        stars = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{mark}" opacity="{o}"/>' for x, y, r, o in _stars())
+        parts.append(f"""
+  <g stroke="{frame}" stroke-width="14" stroke-linecap="round"><path d="M480 270 L398 158"/><path d="M544 270 L640 165"/></g>
+  <circle cx="398" cy="158" r="19" fill="{frame}"/><circle cx="640" cy="165" r="19" fill="{frame}"/>
+  <g filter="url(#lift)"><rect x="176" y="262" width="672" height="500" rx="132" fill="{frame}"/></g>
+  <g clip-path="url(#window)">
+    <rect x="226" y="312" width="572" height="400" fill="{sky}"/>{stars}
+    <circle cx="700" cy="390" r="46" fill="{moon}"/><circle cx="722" cy="374" r="42" fill="{moon_shadow}"/>
+    <path d="M226 650 Q380 600 520 640 T798 620 L798 712 L226 712 Z" fill="{hills}" opacity="0.8"/>
+  </g>
+  <rect x="446" y="796" width="132" height="16" rx="8" fill="{frame}"/>""")
+    if play:
+        parts.append(f'<g clip-path="url(#window)">{_constellation(mark)}</g>')
+    return "".join(parts)
 
 
 def glyph(screen: bool = True, play: bool = True) -> str:
-    parts = []
-    if screen:
-        parts.append(f"""
-  {PANES}
-  <g filter="url(#lift)">
-    <g fill="url(#glass)">{SCREEN}</g>
-    <g fill="none" stroke="url(#rim)" stroke-width="6">{SCREEN}</g>
-  </g>""")
-    if play:
-        parts.append(f"""
-  <g fill="#fff" stroke="#fff">{PLAY}</g>""")
-    return "".join(parts)
+    return tv(screen, play)
+
+
+def dark_glyph() -> str:
+    """Dark mode: the frame in the pink-violet-cyan gradient on the system's dark background."""
+    return tv(frame="url(#ribbon)")
+
+
+def tinted_glyph() -> str:
+    """Tinted mode: greys on black, which the system recolours with the user's tint."""
+    return tv(frame="#fff", sky="#1a1a1a", hills="#3a3a3a", mark="#fff", moon="#fff", moon_shadow="#1a1a1a")
 
 
 def background(width: int, height: int) -> str:
@@ -99,6 +141,15 @@ def placed(content: str, width: int, height: int, glyph_height: float) -> str:
 
 def ios() -> str:
     return svg(1024, 1024, background(1024, 1024) + glyph())
+
+
+def ios_dark() -> str:
+    # Transparent: the system draws its dark background behind (iOS 18+ dark icons).
+    return svg(1024, 1024, dark_glyph())
+
+
+def ios_tinted() -> str:
+    return svg(1024, 1024, '<rect width="1024" height="1024" fill="#000"/>' + tinted_glyph())
 
 
 def macos() -> str:
@@ -152,17 +203,25 @@ def main() -> None:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         ios_icon = render(page, ios(), 1024, 1024, transparent=False)
+        ios_dark_icon = render(page, ios_dark(), 1024, 1024, transparent=True)
+        ios_tinted_icon = render(page, ios_tinted(), 1024, 1024, transparent=False).convert("L")
         mac_icon = render(page, macos(), 1024, 1024, transparent=True)
 
         if args.preview:
-            sheet = Image.new("RGB", (2088, 1064), "#f2f2f7")
+            sheet = Image.new("RGB", (4152, 1064), "#f2f2f7")
             sheet.paste(ios_icon, (20, 20))
-            sheet.paste(mac_icon, (1044, 20), mac_icon)
+            dark = Image.new("RGB", (1024, 1024), "#1c1c1e")
+            dark.paste(ios_dark_icon, (0, 0), ios_dark_icon)
+            sheet.paste(dark, (1064, 20))
+            sheet.paste(ios_tinted_icon.convert("RGB"), (2108, 20))
+            sheet.paste(mac_icon, (3128, 20), mac_icon)
             save(sheet, args.preview)
             browser.close()
             return
 
         save(ios_icon, APPICON / "AppIcon-iOS.png")
+        save(ios_dark_icon, APPICON / "AppIcon-iOS-Dark.png")
+        save(ios_tinted_icon, APPICON / "AppIcon-iOS-Tinted.png")
         # README logo: the macOS squircle, which already has its rounded corners.
         save(mac_icon, README_ICON, (256, 256))
         for points in (16, 32, 128, 256, 512):

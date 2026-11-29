@@ -64,7 +64,8 @@ extension AppStore {
             position: position,
             duration: duration,
             updatedAt: Date(),
-            isFinished: position / duration >= 0.95,
+            // The end credits count as watched (the next episode is offered then).
+            isFinished: position / duration >= 0.95 || duration - position <= 30,
             item: context.item ?? existing?.item
         )
         playbackProgress = PlaybackProgress.pruned(playbackProgress)

@@ -1,5 +1,98 @@
 # Changelog
 
+## 1.6.2
+
+### Added
+- Apple TV, direct : balayer vers le haut ou le bas ouvre la liste des chaînes, où l'on se déplace en
+  balayant ; un clic haut ou bas change de chaîne.
+- Direct (iPad, Mac, Apple TV, iPhone Duo) : la chaîne sélectionnée joue en aperçu muet à la place de son logo
+  dans le panneau de droite ; il s'arrête pendant la lecture en plein écran (une seule connexion), un toucher
+  ouvre le lecteur.
+- Lecteur VLC : glisser la tête de lecture (barre sur iPhone et iPad, iPhone Duo compris ; balayage de la
+  télécommande sur Apple TV quand la lecture est en pause) ne déplace que l'indicateur, la lecture s'y place
+  quand on arrête de bouger.
+- Séries : bouton discret « Épisode suivant » en bas à droite 30 s avant la fin, et passage automatique à
+  l'épisode suivant à la fin (premier épisode de la saison suivante après le dernier d'une saison) ; les 30
+  dernières secondes comptent comme vu. Sur Apple TV : flèche bas avec VLC ; avec le lecteur système, l'annonce seule et l'enchaînement à la fin.
+- Lecteur : le résumé du film ou de l'épisode s'affiche avec les commandes ; sur iPhone Duo plié, le panneau
+  montre la jaquette, le programme en cours (direct), l'épisode ou le résumé comme les autres lecteurs.
+- Séries : titres et résumés d'épisodes manquants complétés depuis TMDB (clé facultative dans Réglages › Détails
+  des épisodes, dans la langue de l'app), puis l'iTunes Store (FR) et TVmaze, sans clé ; gardés une semaine.
+- Réglages synchronisés via iCloud : clé TMDB, DNS chiffré et guide de secours (le décalage audio reste propre à
+  chaque appareil).
+- Stalker : mêmes titres et résumés d'épisodes que Xtream (descriptions de la série ou de la saison recopiées
+  dans les épisodes retirées, titres complétés).
+- Guide de secours : un guide XMLTV public (xmltvfr.fr, « Complet » par défaut, ou France, TNT, une adresse
+  personnalisée, ou désactivé dans Réglages › Guide de secours) comble ce que les guides du fournisseur omettent,
+  dont le programme en cours qu'il ne liste plus. Téléchargé compressé une fois par 12 h, lu en flux, chaînes
+  associées par identifiant de guide ou par nom (par nom seulement pour les chaînes francophones ou sans préfixe
+  de pays) ; il ne remplace jamais les programmes du fournisseur, et un programme qui déborde sur le suivant du
+  fournisseur est coupé à son début au lieu d'être écarté (il s'affiche alors aussi dans le lecteur)
+- Écran de chargement (logo, fournisseur, progression) au lancement et au changement de fournisseur, tant que
+  ses listes ne sont pas affichées : l'app ne semble plus bloquée pendant ce temps. Avec des listes en cache,
+  il disparaît dès qu'elles s'affichent, la mise à jour continuant en arrière-plan. Au bout de 6 s, il propose de
+  passer à un autre fournisseur ou de continuer sans attendre
+
+### Fixed
+- Apple TV : toutes les chaînes en direct passent par VLC, comme sur iPhone et iPad ; le lecteur système en
+  jouait certaines (dont les 4K) sans l'image.
+- Films, séries et recherche : « Tout » n'affiche plus ce que contiennent les listes masquées par leur langue
+  (« EN | Films » avec l'anglais masqué), même quand le titre porte une autre étiquette (« MULTi »).
+- Reprise des séries via iCloud : la progression n'emporte plus le résumé de la série dans chaque épisode et
+  reste sous un plafond de taille, pour ne plus dépasser le quota iCloud (au-delà, plus rien n'était synchronisé).
+- Séries (Xtream) : les épisodes n'affichent plus un résumé recopié par le panel (celui de la série, celui de la
+  saison, ou un même texte partagé par plusieurs épisodes) ; le vrai résumé est cherché dans `plot`, `overview`
+  ou `description`
+- Séries (Xtream) : le titre de l'épisode est pris dans `info.name` / `info.title`, sinon après son numéro dans
+  `title` (« Lost in Space S03E01 (MULTi) - Three Little Birds » → « Three Little Birds », sans les étiquettes
+  MULTi, VOSTFR, 1080p…) ; « Épisode 3 » quand le panel n'en donne pas
+- Xtream : les valeurs bouche-trou des panels ne s'affichent plus (résumé « n/A », « - »…, image
+  `not-found.jpg`) : ni comme résumé ni comme visuel des films, séries et épisodes
+- DNS chiffré avec VLC : les flux ne sont lus par adresse IP que si le DNS du réseau ne trouve pas le serveur ou
+  répond d'autres adresses ; les panels derrière un CDN ou un reverse proxy (qui ont besoin du nom) restent lisibles
+- Synchro audio : la session audio est prête avant que VLC ouvre sa sortie, pour que la latence Bluetooth / AirPlay
+  soit bien compensée dès le départ
+- Liste des chaînes : une ligne sortie puis revenue pendant qu'elle attendait son tour redemande bien son guide
+- Programmes en double ou mal placés (TF1…) quand le guide mêle des sources aux horaires décalés : deux
+  programmes qui se chevauchent sur plus de la moitié du plus court ne font qu'un (le plus long est gardé), et
+  « Ensuite » ne liste que ce qui commence après la fin du programme en cours
+- Programme en cours absent quand le fournisseur ne le liste plus (constaté : son guide court et son XMLTV ne
+  donnent que les programmes commencés depuis moins d'une demi-heure, TF1, M6, ARTE…) :
+  - un programme déjà connu et toujours en cours est gardé quand le guide est redemandé
+  - sinon la ligne de la chaîne affiche le suivant (« Ensuite 00:35 · … ») au lieu de la catégorie
+  - le guide court du fournisseur l'emporte sur l'XMLTV quand ils se contredisent (M6, TMC)
+  - Xtream : le guide du jour n'est plus redemandé quand le panel ne le sert pas
+- Fiche de la chaîne (Live TV, détail) : elle lit le guide partagé et demande le guide court comme les lignes,
+  au lieu d'une copie figée qui ignorait le guide court quand le guide complet n'avait pas le programme en cours
+
+### Changed
+- Versions minimales : iOS / iPadOS 18, tvOS 18, macOS 15 (au lieu de 17 / 17 / 14).
+- Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
+- Onglets : Direct passe après Films et Séries.
+- Apple TV : les affiches de Films et Séries sont celles de l'Accueil (même taille, même focus), et partout la
+  même taille (Tout afficher, recherche).
+- Apple TV : l'onglet sélectionné s'affiche en violet quand le focus est ailleurs (Direct), au lieu du blanc.
+- Nouvelle icône : une télé à antennes dont l'écran est une fenêtre sur une nuit étoilée (croissant de lune,
+  collines), la lecture tracée par une constellation ; cadre blanc en clair, dégradé rose → cyan en sombre. Sur
+  toutes les plateformes, l'écran de chargement et l'image Top Shelf.
+- Icône iOS / iPadOS en mode sombre (écrans violets sur le fond sombre du système) et teinté, en plus du mode
+  clair.
+- Fond des écrans aux couleurs de l'icône : indigo très sombre avec deux lueurs violettes discrètes, pour que les
+  textes restent lisibles.
+- Accueil : Reprendre d'abord, puis Ma liste, le Top 10 des films et les listes de films choisies dans les
+  réglages, puis le Top 10 des séries et leurs listes. « Tout voir » sur Reprendre et sur Ma liste
+  ouvre tous leurs éléments (avec la progression pour Reprendre) ; sur Apple TV, une vignette « Tout afficher »
+  en fin de rangée (les 6 premiers, puis la vignette). Pareil pour Reprendre et Ma liste dans Films et Séries. Le Top 10 prend les dix premiers titres du
+  fournisseur quand il ne note pas assez de titres. Plus de titre mis en avant au-dessus (bandeau, ou fond qui
+  suivait le focus sur Apple TV).
+- Apple TV : l'onglet Recherche passe en dernier et n'affiche plus qu'une loupe ; le bouton des fournisseurs
+  est aligné sur la barre d'onglets, avec son style (Liquid Glass sur tvOS 26).
+- Direct : la première liste du fournisseur est sélectionnée en arrivant sur l'onglet (au lieu de « Toutes
+  les chaînes »).
+- Réglage DNS : texte orienté confidentialité / fiabilité, signale que les noms du réseau local ne sont plus
+  trouvés ; l'adresse personnalisée s'applique une fois saisie, plus à chaque frappe
+- Les journaux du lecteur VLC n'affichent plus l'URL du flux (identifiants Xtream), seulement le serveur
+
 ## 1.6.1
 
 ### Fixed

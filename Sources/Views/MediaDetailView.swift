@@ -15,7 +15,8 @@ struct MediaDetailView: View {
     /// Fetched when the list didn't carry it (Xtream movies, some series).
     @State private var loadedPlot: String?
     @State private var selectedSeason: Int?
-    @State private var epg: [EPGEntry] = []
+    /// What's on the channel and next, from the shared guide.
+    private var epg: [EPGEntry] { item.kind == .live ? guide.schedule(for: item) : [] }
     @State private var playback: PlaybackRequest?
     @State private var loadError: String?
     @State private var isResolving = false
@@ -69,7 +70,7 @@ struct MediaDetailView: View {
                     .padding(.bottom, -Self.titleOverlap)
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             #if os(iOS)
             .ignoresSafeArea(edges: .top)
             .toolbarBackground(.hidden, for: .navigationBar)
@@ -289,15 +290,25 @@ extension MediaDetailView {
     private func loadDetails() async {
         guard let provider = store.selectedProvider else { return }
         let client = store.client(for: provider)
-        if item.kind == .series {
-            detail = try? await client.seriesDetail(for: item)
+        if item.kind == .series, let loaded = try? await client.seriesDetail(for: item) {
+            // Titles and summaries the panel left out, from TMDB / public catalogues. The episodes wait for them
+            // so their titles don't change under the user's eyes, unless that takes long: then the panel's come
+            // first and the found ones replace them.
+            let completion = Task { await EpisodeMetadata.complete(loaded) }
+            let fallback = Task {
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled, detail == nil { detail = loaded }
+            }
+            let completed = await completion.value
+            fallback.cancel()
+            guard !Task.isCancelled else { return }
+            detail = completed
         }
         if item.kind == .movie, item.plot?.isEmpty ?? true {
             loadedPlot = try? await client.plot(for: item)
         }
         if item.kind == .live {
-            let cached = guide.entries(for: item).filter { $0.end > Date() }
-            epg = cached.isEmpty ? ((try? await client.shortEPG(forChannelRef: item.playbackRef)) ?? []) : cached
+            await guide.loadShortIfNeeded(for: item)
         }
     }
 
@@ -335,11 +346,12 @@ extension MediaDetailView {
         let context = PlaybackProgressContext.episode(episode, of: item)
         play(ref: episode.playbackRef, ext: episode.containerExtension, progress: context,
              from: store.progress(for: context.key)?.position ?? 0, artwork: episode.posterURL,
-             subtitle: String(localized: "S\(episode.season) E\(episode.episode) · \(episode.title)"))
+             subtitle: episode.playerLabel,
+             summary: episode.plot)
     }
 
     private func play(ref: String, ext: String?, progress: PlaybackProgressContext? = nil, from start: Double = 0,
-                      artwork: URL? = nil, subtitle: String? = nil) {
+                      artwork: URL? = nil, subtitle: String? = nil, summary: String? = nil) {
         guard !isResolving else { return }
         isResolving = true
         loadError = nil
@@ -349,8 +361,16 @@ extension MediaDetailView {
             do {
                 var request = try await store.playbackRequest(for: item, ref: ref, containerExtension: ext,
                                                               progress: progress, from: start)
-                if let artwork { request.artworkURL = artwork }
+                if let artwork, artwork != request.artworkURL {
+                    request.fallbackArtworkURL = request.artworkURL
+                    request.artworkURL = artwork
+                }
                 request.subtitle = subtitle
+                if let detail, progress?.episodeId != nil {
+                    request.episodes = detail.seasons.keys.sorted().flatMap { detail.seasons[$0] ?? [] }
+                }
+                // The episode's own summary, else the movie's or series' one.
+                if let summary { request.summary = summary } else if let plot = displayedPlot { request.summary = plot }
                 if item.kind == .live {
                     // Zap through the channel's list.
                     request.channelList = store.liveItems.filter { channel in
@@ -368,20 +388,6 @@ extension MediaDetailView {
                 loadError = error.localizedDescription
             }
         }
-    }
-}
-
-extension View {
-    @ViewBuilder
-    func fullScreenCoverCompat<Item: Identifiable, Content: View>(
-        item: Binding<Item?>,
-        @ViewBuilder content: @escaping (Item) -> Content
-    ) -> some View {
-        #if os(macOS)
-        self.sheet(item: item, content: content)
-        #else
-        self.fullScreenCover(item: item, content: content)
-        #endif
     }
 }
 

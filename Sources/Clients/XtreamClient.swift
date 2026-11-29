@@ -1,8 +1,15 @@
 import Foundation
+import os
 
 /// Xtream Codes client (player_api.php).
 final class XtreamClient: IPTVClient {
     let provider: Provider
+    private static let diagnostics = Logger(subsystem: "me.jstephan.iptv", category: "Series")
+
+    /// Set once `get_simple_data_table` answers nothing: not asked again for this client. Locked: channels
+    /// ask their guides at the same time.
+    private let dayTableState = OSAllocatedUnfairLock(initialState: false)
+    private var dayTableUnavailable: Bool { dayTableState.withLock { $0 } }
 
     init(provider: Provider) {
         self.provider = provider
@@ -101,7 +108,7 @@ final class XtreamClient: IPTVClient {
             guard let rawId = Self.string(dict[idKey]),
                   let name = dict["name"] as? String else { return nil }
             let posterKey = kind == .series ? "cover" : "stream_icon"
-            let poster = (dict[posterKey] as? String).flatMap(URL.init(string:))
+            let poster = Self.imageURL(dict[posterKey])
             // Recent panels list every category in `category_ids` and may leave `category_id` empty.
             let categoryIds = ((dict["category_ids"] as? [Any]) ?? []).compactMap(Self.string)
             let categoryId = Self.string(dict["category_id"]) ?? categoryIds.first
@@ -114,7 +121,7 @@ final class XtreamClient: IPTVClient {
                 playbackRef: rawId,
                 containerExtension: dict["container_extension"] as? String,
                 rating: Self.double(dict["rating"] ?? dict["rating_5based"]),
-                plot: dict["plot"] as? String,
+                plot: Self.meaningful(dict["plot"]),
                 year: Self.string(dict["year"] ?? dict["releaseDate"]),
                 otherCategoryIds: categoryIds.filter { $0 != categoryId }.nilIfEmpty,
                 epgChannelId: (dict["epg_channel_id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -133,19 +140,72 @@ final class XtreamClient: IPTVClient {
     }
 
     private static func summary(in info: [String: Any]?) -> String? {
-        let text = (info?["plot"] as? String) ?? (info?["description"] as? String)
-        return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        meaningful(info?["plot"]) ?? meaningful(info?["description"])
+    }
+
+    /// The episode's own title: `info.name` / `info.title` when the panel has it, else what follows the
+    /// episode number in `title` ("Lost in Space S03E01 (MULTi) - Three Little Birds" → "Three Little Birds"):
+    /// what comes before it is the series' name, in whatever language. Nil when there's none.
+    private static func episodeTitle(info: [String: Any]?, episode: [String: Any], series: String) -> String? {
+        let seriesKey = EpisodeText.normalized(series)
+        let named = [info?["name"], info?["title"]].compactMap { $0 as? String }.map(EpisodeText.withoutTags)
+        if let title = named.first(where: { !$0.isEmpty && EpisodeText.normalized($0) != seriesKey }) { return title }
+        if let raw = episode["title"] as? String, let title = EpisodeText.titleAfterNumber(raw),
+           EpisodeText.normalized(title) != seriesKey {
+            return title
+        }
+        return nil
+    }
+
+    /// The episode's own summary (`plot`, `overview` or `description`), unless it is the series' one.
+    private static func episodeSummary(in info: [String: Any]?, episode: [String: Any],
+                                       excluding seriesSummaries: Set<String>) -> String? {
+        let candidates = [info?["plot"], info?["overview"], info?["description"], episode["plot"]]
+        return candidates.compactMap(meaningful)
+            .first { !seriesSummaries.contains(EpisodeText.normalized($0)) }
+    }
+
+    /// The text, unless empty or one of the placeholders panels fill missing fields with ("n/A", "-"…).
+    static func meaningful(_ value: Any?) -> String? {
+        guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+        else { return nil }
+        let placeholders: Set<String> = ["n/a", "na", "n.a.", "none", "null", "nil", "-", "--", "0", "?",
+                                         "no plot", "no description", "not available", "aucun", "aucune"]
+        return placeholders.contains(text.lowercased()) ? nil : text
+    }
+
+    /// The artwork address, unless missing or a panel's "no image" placeholder (`…/not-found.jpg`).
+    static func imageURL(_ value: Any?) -> URL? {
+        guard let text = meaningful(value), let url = URL(string: text), url.host != nil else { return nil }
+        let file = url.lastPathComponent.lowercased()
+        let placeholders = ["not-found", "notfound", "no-image", "no_image", "noimage", "nopic", "no-poster",
+                            "noposter", "default", "placeholder"]
+        return placeholders.contains { file.hasPrefix($0) } ? nil : url
     }
 
     func seriesDetail(for item: MediaItem) async throws -> SeriesDetail {
-        let json = try await fetchJSON(action: "get_series_info",
-                                       extra: [URLQueryItem(name: "series_id", value: item.playbackRef)])
+        let seriesQuery = [URLQueryItem(name: "series_id", value: item.playbackRef)]
+        // TEMPORARY diagnostics (episode titles and summaries): the request, credentials included.
+        if let url = try? apiURL(action: "get_series_info", extra: seriesQuery) {
+            // Ready to paste in a terminal: the series' info and its first two episodes.
+            let filter = #"{info: .info | {name, plot}, episodes: ((.episodes | if type == "object" then [.[]] "#
+                + #"else . end)[0][0:2] | map({title, episode_num, info}))}"#
+            let curl = "curl -s -A 'IPTV/1.0' '\(url.absoluteString)' | jq '\(filter)'"
+            Self.diagnostics.notice("get_series_info \(item.name, privacy: .public):\n\(curl, privacy: .public)")
+        }
+        let json = try await fetchJSON(action: "get_series_info", extra: seriesQuery)
         guard let dict = json as? [String: Any] else {
             return SeriesDetail(item: item, seasons: [:])
         }
         // The series' own summary, when its list entry had none.
         var item = item
-        if item.plot?.isEmpty ?? true { item.plot = Self.summary(in: dict["info"] as? [String: Any]) }
+        let seriesPlot = Self.summary(in: dict["info"] as? [String: Any])
+        if item.plot?.isEmpty ?? true { item.plot = seriesPlot }
+        // Many panels copy the series' summary into every episode: that's not the episode's.
+        // Panels also copy a season's overview into its episodes.
+        let seasonOverviews = (dict["seasons"] as? [[String: Any]] ?? []).compactMap { $0["overview"] as? String }
+        let seriesSummaries = Set(([seriesPlot, item.plot].compactMap { $0 } + seasonOverviews)
+            .map(EpisodeText.normalized).filter { !$0.isEmpty })
         // Panels send `episodes` either as {"1": [...], "2": [...]} or as an array of season arrays.
         let groups: [(key: Int?, list: [[String: Any]])]
         if let byKey = dict["episodes"] as? [String: [[String: Any]]] {
@@ -164,15 +224,17 @@ final class XtreamClient: IPTVClient {
                 // The episode's own `season` field is more reliable than the grouping key.
                 let season = Self.int(ep["season"]) ?? group.key ?? 1
                 let number = Self.int(ep["episode_num"]).flatMap { $0 > 0 ? $0 : nil } ?? index + 1
+                let ownTitle = Self.episodeTitle(info: info, episode: ep, series: item.name)
                 let episode = Episode(
                     id: id,
-                    title: ep["title"] as? String ?? "Episode \(number)",
+                    title: ownTitle ?? String(localized: "Episode \(number)"),
                     season: season,
                     episode: number,
-                    plot: info?["plot"] as? String,
-                    posterURL: (info?["movie_image"] as? String).flatMap(URL.init(string:)),
+                    plot: Self.episodeSummary(in: info, episode: ep, excluding: seriesSummaries),
+                    posterURL: Self.imageURL(info?["movie_image"]),
                     playbackRef: id,
-                    containerExtension: ep["container_extension"] as? String
+                    containerExtension: ep["container_extension"] as? String,
+                    titleIsGeneric: ownTitle == nil
                 )
                 seasons[season, default: []].append(episode)
             }
@@ -180,6 +242,8 @@ final class XtreamClient: IPTVClient {
         for key in seasons.keys {
             seasons[key]?.sort { $0.episode < $1.episode }
         }
+        // A summary several episodes share is the series' or a season's, not theirs.
+        seasons = EpisodeText.removingSharedPlots(seasons, others: [])
         return SeriesDetail(item: item, seasons: seasons)
     }
 
@@ -207,8 +271,10 @@ final class XtreamClient: IPTVClient {
         let upcoming = try await listings(action: "get_short_epg",
                                           extra: [channel, URLQueryItem(name: "limit", value: "10")])
         let now = Date()
-        // No short guide: the provider has none for this channel, no need for the (big) day table.
-        guard !upcoming.isEmpty, !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
+        // No short guide: the provider has none for this channel, no need for the (big) day table; nor
+        // when this panel's table came back empty before (some panels don't serve it).
+        guard !upcoming.isEmpty, !dayTableUnavailable,
+              !upcoming.contains(where: { $0.start <= now && now < $0.end }) else {
             return upcoming
         }
         // Many panels' short guide starts after the programme on now: the day's table has it.
@@ -216,6 +282,7 @@ final class XtreamClient: IPTVClient {
         // A cancelled table request is not "no table": don't hand back an incomplete guide as an answer.
         try Task.checkCancellation()
         let window = now.addingTimeInterval(-6 * 3600)...now.addingTimeInterval(24 * 3600)
+        if table.isEmpty { dayTableState.withLock { $0 = true } }
         let day = table.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
         return day.isEmpty ? upcoming : day
     }

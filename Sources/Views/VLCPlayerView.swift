@@ -1,166 +1,8 @@
 import SwiftUI
-import AVFoundation
 // VLCKitSPM only re-exports MobileVLCKit / TVVLCKit / VLCKit (@_exported), which the analyzer
 // reads as an unused import; it is the module the package exposes, so keep it.
 // swiftlint:disable:next unused_import
 import VLCKitSPM
-
-/// Drives a `VLCMediaPlayer` and exposes its state to SwiftUI.
-@MainActor
-@Observable
-final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
-    let player = VLCMediaPlayer()
-    #if !os(macOS)
-    /// The one view VLC renders into for the whole playback. On iOS VLC can't switch to another view
-    /// mid-stream (the picture vanishes, the sound goes on), so layout changes (iPhone Duo folding,
-    /// moving to the other screen) move this view into the new surface instead.
-    let videoView: UIView = {
-        let view = UIView()
-        view.backgroundColor = .black
-        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        // Touches go to the SwiftUI controls above, not to VLC's views.
-        view.isUserInteractionEnabled = false
-        return view
-    }()
-    #endif
-
-    private(set) var isPlaying = false
-    private(set) var isBuffering = true
-    private(set) var isSeekable = false
-    private(set) var errorMessage: String?
-    /// 0…1 progress; only meaningful when `isSeekable`.
-    var position: Float = 0
-    private(set) var elapsedText = "--:--"
-    private(set) var remainingText = "--:--"
-    /// The user's audio offset (Settings, or the player's menu), applied once the stream plays.
-    var audioDelay = AudioDelay.milliseconds {
-        didSet {
-            AudioDelay.milliseconds = audioDelay
-            applyAudioDelay()
-        }
-    }
-    private var delayApplied = false
-
-    override init() {
-        super.init()
-        player.delegate = self
-        #if !os(macOS)
-        player.drawable = videoView
-        #endif
-    }
-
-    func start(_ request: PlaybackRequest) {
-        #if !os(macOS)
-        // A movie-playback session makes VLC's audio output read the route's latency (AirPods, Bluetooth
-        // speakers, AirPlay) and play the sound that much earlier, so it stays on the picture.
-        Task.detached(priority: .userInitiated) {
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-            try? AVAudioSession.sharedInstance().setActive(true)
-        }
-        #endif
-        startTask?.cancel()
-        startTask = Task {
-            let url = await EncryptedDNS.playableByVLC(request.url)
-            guard !Task.isCancelled else { return }
-            play(url, request: request)
-        }
-    }
-
-    @ObservationIgnored private var startTask: Task<Void, Never>?
-
-    private func play(_ url: URL, request: PlaybackRequest) {
-        let media = VLCMedia(url: url)
-        // A bigger buffer rides out the hiccups of IPTV servers instead of freezing on them.
-        media.addOption(":network-caching=3000")
-        media.addOption(":live-caching=3000")
-        media.addOption(":http-reconnect")
-        if let userAgent = request.headers["User-Agent"] {
-            media.addOption(":http-user-agent=\(userAgent)")
-        }
-        if request.startPosition > 0 {
-            media.addOption(":start-time=\(Int(request.startPosition))")
-        }
-        player.media = media
-        delayApplied = false
-        print("[VLC] playing \(url.absoluteString)")
-        player.play()
-    }
-
-    func stop() {
-        startTask?.cancel()
-        player.stop()
-        player.drawable = nil
-    }
-
-    /// Current position and duration in seconds, for saving watch progress.
-    var progressSample: (position: Double, duration: Double)? {
-        guard player.isSeekable, let length = player.media?.length else { return nil }
-        return (Double(player.time.intValue) / 1000, Double(length.intValue) / 1000)
-    }
-
-    func togglePlayPause() {
-        if player.isPlaying { player.pause() } else { player.play() }
-    }
-
-    func seek(to fraction: Float) {
-        guard player.isSeekable else { return }
-        player.position = fraction
-    }
-
-    func jump(seconds: Int32) {
-        guard player.isSeekable else { return }
-        if seconds >= 0 { player.jumpForward(seconds) } else { player.jumpBackward(-seconds) }
-    }
-
-    // MARK: - VLCMediaPlayerDelegate (VLCKit posts these on the main thread)
-
-    nonisolated func mediaPlayerStateChanged(_ aNotification: Notification) {
-        MainActor.assumeIsolated { syncState() }
-    }
-
-    nonisolated func mediaPlayerTimeChanged(_ aNotification: Notification) {
-        MainActor.assumeIsolated { syncTime() }
-    }
-
-    /// VLC takes the offset per stream, in microseconds, and only once the stream has started.
-    private func applyAudioDelay() {
-        guard player.isPlaying else { return }
-        player.currentAudioPlaybackDelay = audioDelay * 1000
-        delayApplied = true
-    }
-
-    private func syncState() {
-        if !delayApplied { applyAudioDelay() }
-        let state = player.state
-        isPlaying = player.isPlaying
-        isSeekable = player.isSeekable
-        switch state {
-        case .opening, .buffering:
-            isBuffering = true
-        case .playing, .paused, .esAdded:
-            isBuffering = false
-        case .error:
-            isBuffering = false
-            errorMessage = String(localized: "VLC could not open this stream.")
-        case .ended, .stopped:
-            isBuffering = false
-        @unknown default:
-            break
-        }
-    }
-
-    private func syncTime() {
-        isBuffering = false
-        if player.isSeekable {
-            position = player.position
-            elapsedText = player.time.stringValue
-            remainingText = player.remainingTime?.stringValue ?? "--:--"
-        } else {
-            elapsedText = String(localized: "LIVE")
-            remainingText = ""
-        }
-    }
-}
 
 // MARK: - Video surface
 
@@ -177,7 +19,7 @@ private final class VLCDrawableView: NSView {
     }
 }
 
-private struct VLCVideoSurface: NSViewRepresentable {
+struct VLCVideoSurface: NSViewRepresentable {
     let controller: VLCPlayerController
 
     func makeNSView(context: Context) -> NSView {
@@ -192,7 +34,7 @@ private struct VLCVideoSurface: NSViewRepresentable {
 }
 #else
 /// Hosts the controller's persistent `videoView`; the newest surface takes it.
-private struct VLCVideoSurface: UIViewRepresentable {
+struct VLCVideoSurface: UIViewRepresentable {
     let controller: VLCPlayerController
 
     func makeUIView(context: Context) -> UIView {
@@ -233,6 +75,8 @@ struct VLCPlayerView: View {
     var body: some View {
         ZStack {
             playerLayout
+
+            UpNextButton(sample: { controller.progressSample }, ended: controller.didEnd)
 
             if let message = controller.errorMessage {
                 errorOverlay(message)
@@ -284,14 +128,16 @@ struct VLCPlayerView: View {
                 FoldControlsPanel(
                     title: request.title,
                     artworkURL: request.artworkURL,
+                    request: request,
                     isPlaying: controller.isPlaying,
                     isSeekable: controller.isSeekable,
                     position: Binding(
-                        get: { Double(controller.position) },
-                        set: { controller.seek(to: Float($0)) }
+                        get: { Double(controller.displayedPosition) },
+                        set: { controller.scrub(to: Float($0)) }
                     ),
-                    elapsed: controller.elapsedText,
+                    elapsed: controller.scrubTimeText ?? controller.elapsedText,
                     remaining: controller.remainingText,
+                    onScrubbingChanged: { editing in if !editing { controller.commitScrub() } },
                     onPlayPause: { controller.togglePlayPause() },
                     onSkip: { controller.jump(seconds: Int32($0)) },
                     onClose: { dismiss() }
@@ -311,6 +157,19 @@ struct VLCPlayerView: View {
     private var flatPlayer: some View {
         ZStack {
             VLCVideoSurface(controller: controller)
+                #if !os(tvOS)
+                // On the video itself, always laid out at its full size and only faded in and out: it
+                // never resizes as the status bar and the controls come and go.
+                .overlay {
+                    LinearGradient(stops: [.init(color: .clear, location: 0.35),
+                                           .init(color: .black.opacity(0.65), location: 0.6),
+                                           .init(color: .black.opacity(0.85), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .opacity(controlsVisible && controller.errorMessage == nil ? 1 : 0)
+                        .animation(.easeInOut(duration: 0.25), value: controlsVisible)
+                        .allowsHitTesting(false)
+                }
+                #endif
                 .ignoresSafeArea()
 
             #if !os(tvOS)
@@ -387,7 +246,7 @@ struct VLCPlayerView: View {
 
                 HStack {
                     if controller.isSeekable {
-                        Text(controller.elapsedText).font(.caption.monospacedDigit())
+                        Text(controller.scrubTimeText ?? controller.elapsedText).font(.caption.monospacedDigit())
                     } else {
                         Label("LIVE", systemImage: "circle.fill")
                             .font(.caption.weight(.bold))
@@ -395,12 +254,16 @@ struct VLCPlayerView: View {
                     }
                     #if !os(tvOS)
                     if controller.isSeekable {
+                        // Dragging moves the playhead; the stream follows once the finger rests or lifts.
                         Slider(
                             value: Binding(
-                                get: { controller.position },
-                                set: { controller.seek(to: $0) }
+                                get: { controller.displayedPosition },
+                                set: { controller.scrub(to: $0) }
                             ),
-                            in: 0...1
+                            in: 0...1,
+                            onEditingChanged: { editing in
+                                if editing { hideControlsTask?.cancel() } else { controller.commitScrub() }
+                            }
                         )
                         .tint(Theme.accent)
                     } else {
@@ -413,9 +276,6 @@ struct VLCPlayerView: View {
                 }
             }
             .padding()
-            .background(
-                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-            )
         }
         .foregroundStyle(.white)
         .transition(.opacity)

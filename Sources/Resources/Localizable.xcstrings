@@ -739,6 +739,28 @@
         }
       }
     },
+    "Continue without waiting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Warten fortfahren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar sin esperar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer sans attendre"
+          }
+        }
+      }
+    },
     "Copies the name into the text field" : {
       "localizations" : {
         "de" : {
@@ -779,6 +801,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personnalisé (DNS sur HTTPS)"
+          }
+        }
+      }
+    },
+    "Custom XMLTV address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene XMLTV-Adresse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección XMLTV personalizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse XMLTV personnalisée"
           }
         }
       }
@@ -962,6 +1006,28 @@
         }
       }
     },
+    "Fallback guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersatz-Programmführer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guía de respaldo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide de secours"
+          }
+        }
+      }
+    },
     "Favorites" : {
       "localizations" : {
         "de" : {
@@ -980,6 +1046,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Favoris"
+          }
+        }
+      }
+    },
+    "Fills in what the provider's guides leave out, such as the programme on now once the provider stops listing it. Guide by xmltvfr.fr (XML-TV-Fr), updated daily; %lld channels matched by name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergänzt, was in den Programmführern des Anbieters fehlt, etwa die laufende Sendung, wenn der Anbieter sie nicht mehr aufführt. Programmführer von xmltvfr.fr (XML-TV-Fr), täglich aktualisiert; %lld Sender über den Namen zugeordnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa lo que falta en las guías del proveedor, como el programa en emisión cuando el proveedor deja de listarlo. Guía de xmltvfr.fr (XML-TV-Fr), actualizada a diario; %lld canales asociados por nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complète ce que les guides du fournisseur omettent, comme le programme en cours quand le fournisseur ne le liste plus. Guide de xmltvfr.fr (XML-TV-Fr), mis à jour chaque jour ; %lld chaînes associées par leur nom."
           }
         }
       }
@@ -1208,6 +1296,9 @@
       }
     },
     "https://dns.example.com/dns-query" : {
+      "shouldTranslate" : false
+    },
+    "https://example.com/guide.xml.gz" : {
       "shouldTranslate" : false
     },
     "If the sound is ahead of the picture, play it later; if it lags behind, play it earlier." : {
@@ -2068,6 +2159,28 @@
         }
       }
     },
+    "Off: channels only show what the provider's guides list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Sender zeigen nur, was die Programmführer des Anbieters enthalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada: los canales solo muestran lo que indican las guías del proveedor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : les chaînes n’affichent que ce que listent les guides du fournisseur."
+          }
+        }
+      }
+    },
     "Playback" : {
       "localizations" : {
         "de" : {
@@ -2092,6 +2205,28 @@
     },
     "Quad9 (9.9.9.9)" : {
       "shouldTranslate" : false
+    },
+    "Refresh the fallback guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersatz-Programmführer aktualisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar la guía de respaldo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiser le guide de secours"
+          }
+        }
+      }
     },
     "Reload from iCloud" : {
       "localizations" : {
@@ -2137,24 +2272,24 @@
         }
       }
     },
-    "Resolves the providers' addresses through an encrypted resolver, when the network's DNS blocks them. With VLC, only HTTP streams use it." : {
+    "Resolves names through an encrypted resolver, for privacy or when the network's DNS is unreliable. Names only known to your local network are no longer found." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Löst die Adressen der Anbieter über einen verschlüsselten Resolver auf, wenn das DNS des Netzwerks sie sperrt. Mit VLC nutzen ihn nur HTTP-Streams."
+            "value" : "Löst Namen über einen verschlüsselten Resolver auf, für mehr Privatsphäre oder wenn das DNS des Netzwerks unzuverlässig ist. Namen, die nur dein lokales Netzwerk kennt, werden nicht mehr gefunden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resuelve las direcciones de los proveedores con un resolvedor cifrado cuando el DNS de la red las bloquea. Con VLC, solo lo usan las emisiones HTTP."
+            "value" : "Resuelve los nombres con un resolvedor cifrado, por privacidad o cuando el DNS de la red no es fiable. Los nombres que solo conoce tu red local dejan de encontrarse."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résout les adresses des fournisseurs avec un résolveur chiffré quand le DNS du réseau les bloque. Avec VLC, seuls les flux HTTP l’utilisent."
+            "value" : "Résout les noms avec un résolveur chiffré, pour la confidentialité ou quand le DNS du réseau est peu fiable. Les noms connus seulement de votre réseau local ne sont plus trouvés."
           }
         }
       }
@@ -2221,6 +2356,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son plus tard (+50 ms)"
+          }
+        }
+      }
+    },
+    "Switch to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu %@ wechseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer à %@"
           }
         }
       }
@@ -2727,28 +2884,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Violet"
-          }
-        }
-      }
-    },
-    "Recently Watched" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zuletzt gesehen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vistos recientemente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vues récemment"
           }
         }
       }
@@ -3744,6 +3879,53 @@
         }
       }
     },
+    "xmltvfr.fr · Complete (about 780 channels)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Vollständig (etwa 780 Sender)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Completa (unos 780 canales)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Complet (environ 780 chaînes)"
+          }
+        }
+      }
+    },
+    "xmltvfr.fr · France (about 400 channels)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Frankreich (etwa 400 Sender)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · Francia (unos 400 canales)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xmltvfr.fr · France (environ 400 chaînes)"
+          }
+        }
+      }
+    },
+    "xmltvfr.fr · TNT" : {
+      "shouldTranslate" : false
+    },
     "Xtream credentials" : {
       "localizations" : {
         "de" : {
@@ -3784,6 +3966,204 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Jaune"
+          }
+        }
+      }
+    },
+    "Episode details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodendetails"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles de episodios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails des épisodes"
+          }
+        }
+      }
+    },
+    "Key accepted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel akzeptiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave aceptada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé acceptée."
+          }
+        }
+      }
+    },
+    "Optional. With a TMDB key (API key or read access token), missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) kommen fehlende Episodentitel und -beschreibungen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
+          }
+        }
+      }
+    },
+    "TMDB API key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB-API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de TMDB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d'API TMDB"
+          }
+        }
+      }
+    },
+    "TMDB refused this key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB hat diesen Schlüssel abgelehnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB ha rechazado esta clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB a refusé cette clé."
+          }
+        }
+      }
+    },
+    "Hide key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la clé"
+          }
+        }
+      }
+    },
+    "Show key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la clé"
+          }
+        }
+      }
+    },
+    "Next episode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Folge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente episodio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épisode suivant"
+          }
+        }
+      }
+    },
+    "S%lld E%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld F%lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T%lld E%lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%lld É%lld"
           }
         }
       }

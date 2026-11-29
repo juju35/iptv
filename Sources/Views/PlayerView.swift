@@ -9,6 +9,8 @@ final class PlayerController {
     private(set) var player: AVPlayer?
     private(set) var errorMessage: String?
     private(set) var isReady = false
+    /// Played to the end (the next episode then starts).
+    private(set) var didEnd = false
 
     /// Current position and duration in seconds, for saving watch progress.
     var progressSample: (position: Double, duration: Double)? {
@@ -20,6 +22,7 @@ final class PlayerController {
     private var statusObservation: NSKeyValueObservation?
     private var playerStatusObservation: NSKeyValueObservation?
     private var failureObserver: (any NSObjectProtocol)?
+    private var endObserver: (any NSObjectProtocol)?
 
     /// `subtitle`: the episode, or the programme on now for a live channel (AVKit's second title line).
     func start(_ request: PlaybackRequest, subtitle: String? = nil) {
@@ -39,7 +42,8 @@ final class PlayerController {
         let asset = AVURLAsset(url: request.url, options: options)
         let item = AVPlayerItem(asset: asset)
         #if !os(macOS)
-        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle, artworkURL: request.artworkURL)
+        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle,
+                                   artworkURLs: [request.artworkURL, request.fallbackArtworkURL].compactMap { $0 })
         #endif
 
         // Observe before attaching to the player: attaching is what starts loading.
@@ -57,6 +61,11 @@ final class PlayerController {
                     break
                 }
             }
+        }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.didEnd = true }
         }
         failureObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.failedToPlayToEndTimeNotification,
@@ -99,6 +108,8 @@ final class PlayerController {
             NotificationCenter.default.removeObserver(failureObserver)
         }
         failureObserver = nil
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
         player = nil
     }
 
@@ -140,8 +151,13 @@ struct PlayerView: View {
     @State private var request: PlaybackRequest
     @State private var engine: PlaybackEngine
     @State private var showsChannelList = false
+    @State private var isAdvancing = false
 
     init(request: PlaybackRequest) {
+        upNextLog.notice("""
+            player: \(request.episodes.count) episodes, playing \(request.progress?.episodeId ?? "-", privacy: .public), \
+            next \(request.nextEpisode?.id ?? "none", privacy: .public), engine \(String(describing: request.engine), privacy: .public)
+            """)
         _request = State(initialValue: request)
         _engine = State(initialValue: request.engine)
     }
@@ -162,6 +178,7 @@ struct PlayerView: View {
         // A new request (zapping) restarts the player from scratch.
         .id(request.id)
         .environment(\.channelSwitcher, channelSwitcher)
+        .environment(\.upNext, request.nextEpisode.map { UpNextAction(episode: $0) { playNext() } })
         .overlay(alignment: .trailing) {
             if showsChannelList {
                 ChannelListPanel(channels: request.channelList, current: request.channel,
@@ -170,6 +187,8 @@ struct PlayerView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: showsChannelList)
+        .onAppear { store.playersShown += 1 }
+        .onDisappear { store.playersShown -= 1 }
         .task {
             // Reports in to the portal while playing (Stalker), whichever engine plays.
             while !Task.isCancelled {
@@ -191,7 +210,8 @@ struct PlayerView: View {
             channelName: channel.name,
             previous: { zap(by: -1) },
             next: { zap(by: 1) },
-            toggleList: { showsChannelList.toggle() }
+            toggleList: { showsChannelList.toggle() },
+            isListShown: showsChannelList
         )
     }
 
@@ -199,6 +219,17 @@ struct PlayerView: View {
         let list = request.channelList
         guard let index = list.firstIndex(where: { $0.id == request.channel?.id }) else { return }
         zap(to: list[(index + offset + list.count) % list.count])
+    }
+
+    private func playNext() {
+        guard !isAdvancing else { return }
+        isAdvancing = true
+        Task { @MainActor in
+            defer { isAdvancing = false }
+            guard let next = await store.nextEpisodeRequest(after: request) else { return }
+            engine = next.engine
+            request = next
+        }
     }
 
     private func zap(to channel: MediaItem) {
@@ -212,33 +243,6 @@ struct PlayerView: View {
             request = next
         }
     }
-}
-
-extension EnvironmentValues {
-    /// Opens the player over the whole window (macOS); nil where players are presented modally.
-    @Entry var presentPlayer: PresentPlayerAction?
-    /// Closes the window-overlay player; nil when the player is a sheet or full-screen cover.
-    @Entry var closePlayer: ClosePlayerAction?
-}
-
-/// Equatable wrapper so re-setting the environment value doesn't invalidate readers on every update.
-/// All instances compare equal: `MainTabView` always installs the same behavior (show the overlay player).
-struct PresentPlayerAction: Equatable {
-    let action: (PlaybackRequest) -> Void
-
-    func callAsFunction(_ request: PlaybackRequest) { action(request) }
-
-    static func == (lhs: Self, rhs: Self) -> Bool { true }
-}
-
-/// Equatable wrapper so re-setting the environment value doesn't invalidate readers on every update.
-/// All instances compare equal: `MainTabView` always installs the same behavior (dismiss the overlay player).
-struct ClosePlayerAction: Equatable {
-    let action: () -> Void
-
-    func callAsFunction() { action() }
-
-    static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
 /// AVFoundation-backed player (HLS, MP4). Reports failures through `onFailure`.
@@ -259,7 +263,7 @@ struct SystemPlayerView: View {
             if let player = controller.player {
                 #if os(iOS)
                 if #available(iOS 27.1, *) {
-                    FoldAwarePlayerView(player: player, title: request.title, artworkURL: request.artworkURL) {
+                    FoldAwarePlayerView(player: player, request: request) {
                         dismiss()
                     }
                 } else {
@@ -279,6 +283,8 @@ struct SystemPlayerView: View {
                 .buttonStyle(.plain)
                 #endif
             }
+
+            UpNextButton(sample: { controller.progressSample }, ended: controller.didEnd, inSystemPlayer: true)
 
             if let message = controller.errorMessage {
                 errorOverlay(message)

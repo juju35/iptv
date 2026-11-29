@@ -1,0 +1,219 @@
+import SwiftUI
+import AVFoundation
+// VLCKitSPM only re-exports MobileVLCKit / TVVLCKit / VLCKit (@_exported), which the analyzer
+// reads as an unused import; it is the module the package exposes, so keep it.
+// swiftlint:disable:next unused_import
+import VLCKitSPM
+
+/// Drives a `VLCMediaPlayer` and exposes its state to SwiftUI.
+@MainActor
+@Observable
+final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
+    let player = VLCMediaPlayer()
+    #if !os(macOS)
+    /// The one view VLC renders into for the whole playback. On iOS VLC can't switch to another view
+    /// mid-stream (the picture vanishes, the sound goes on), so layout changes (iPhone Duo folding,
+    /// moving to the other screen) move this view into the new surface instead.
+    let videoView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .black
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Touches go to the SwiftUI controls above, not to VLC's views.
+        view.isUserInteractionEnabled = false
+        return view
+    }()
+    #endif
+
+    private(set) var isPlaying = false
+    private(set) var isBuffering = true
+    private(set) var isSeekable = false
+    private(set) var errorMessage: String?
+    /// The stream has a picture (radios don't): Live TV's preview keeps the logo until then.
+    private(set) var hasVideo = false
+    /// Played to the end (the next episode then starts), not stopped by closing the player.
+    private(set) var didEnd = false
+    @ObservationIgnored private var isStopping = false
+    @ObservationIgnored private var wasSeekable = false
+    /// 0…1 progress; only meaningful when `isSeekable`.
+    var position: Float = 0
+    /// Where the user is dragging the playhead (0…1): applied once they stop moving (see `scrub(to:)`).
+    private(set) var scrubPosition: Float?
+    @ObservationIgnored private var scrubCommit: Task<Void, Never>?
+    private(set) var elapsedText = "--:--"
+    private(set) var remainingText = "--:--"
+    /// The user's audio offset (Settings, or the player's menu), applied once the stream plays.
+    var audioDelay = AudioDelay.milliseconds {
+        didSet {
+            AudioDelay.milliseconds = audioDelay
+            applyAudioDelay()
+        }
+    }
+    @ObservationIgnored private var delayApplied = false
+
+    override init() {
+        super.init()
+        player.delegate = self
+        #if !os(macOS)
+        player.drawable = videoView
+        #endif
+    }
+
+    /// `muted`: a silent preview (Live TV's channel panel), which leaves the audio session alone.
+    func start(_ request: PlaybackRequest, muted: Bool = false) {
+        startTask?.cancel()
+        startTask = Task {
+            #if !os(macOS)
+            if !muted {
+                // A movie-playback session makes VLC's audio output read the route's latency (AirPods,
+                // Bluetooth speakers, AirPlay) and play the sound that much earlier, so it stays on the
+                // picture: set before VLC opens its output. Off the main thread (flagged as a hang risk).
+                await Task.detached(priority: .userInitiated) {
+                    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                }.value
+            }
+            #endif
+            let url = await EncryptedDNS.playableByVLC(request.url)
+            guard !Task.isCancelled else { return }
+            play(url, request: request, muted: muted)
+        }
+    }
+
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    private func play(_ url: URL, request: PlaybackRequest, muted: Bool) {
+        let media = VLCMedia(url: url)
+        if muted { media.addOption(":no-audio") }
+        // A bigger buffer rides out the hiccups of IPTV servers instead of freezing on them.
+        media.addOption(":network-caching=3000")
+        media.addOption(":live-caching=3000")
+        media.addOption(":http-reconnect")
+        if let userAgent = request.headers["User-Agent"] {
+            media.addOption(":http-user-agent=\(userAgent)")
+        }
+        if request.startPosition > 0 {
+            media.addOption(":start-time=\(Int(request.startPosition))")
+        }
+        player.media = media
+        delayApplied = false
+        // The host only: Xtream stream URLs carry the account's username and password.
+        print("[VLC] playing a stream from \(url.host ?? "?")")
+        player.play()
+    }
+
+    func stop() {
+        isStopping = true
+        startTask?.cancel()
+        player.stop()
+        player.drawable = nil
+    }
+
+    /// Current position and duration in seconds, for saving watch progress.
+    var progressSample: (position: Double, duration: Double)? {
+        guard player.isSeekable, let length = player.media?.length else { return nil }
+        return (Double(player.time.intValue) / 1000, Double(length.intValue) / 1000)
+    }
+
+    func togglePlayPause() {
+        if player.isPlaying { player.pause() } else { player.play() }
+    }
+
+    func seek(to fraction: Float) {
+        guard player.isSeekable else { return }
+        player.position = fraction
+    }
+
+    /// The playhead shown: where the user drags it, else where playback is.
+    var displayedPosition: Float { scrubPosition ?? position }
+
+    /// The time the user drags to ("12:34"), nil when not dragging.
+    var scrubTimeText: String? {
+        guard let scrubPosition, let length = player.media?.length.intValue, length > 0 else { return nil }
+        return VLCTime(int: Int32(Float(length) * scrubPosition)).stringValue
+    }
+
+    /// Moves the playhead without seeking; the stream follows once it rests for a moment (or `commitScrub()`).
+    func scrub(to fraction: Float) {
+        guard player.isSeekable else { return }
+        scrubPosition = min(max(fraction, 0), 1)
+        scrubCommit?.cancel()
+        scrubCommit = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.7))
+            guard !Task.isCancelled else { return }
+            self?.commitScrub()
+        }
+    }
+
+    /// Moves the playhead by `seconds` from where it is shown.
+    func scrub(bySeconds seconds: Double) {
+        guard let length = player.media?.length.intValue, length > 0 else { return }
+        scrub(to: displayedPosition + Float(seconds * 1000 / Double(length)))
+    }
+
+    /// Seeks to where the playhead was dragged.
+    func commitScrub() {
+        scrubCommit?.cancel()
+        guard let target = scrubPosition else { return }
+        seek(to: target)
+        position = target
+        scrubPosition = nil
+    }
+
+    func jump(seconds: Int32) {
+        guard player.isSeekable else { return }
+        if seconds >= 0 { player.jumpForward(seconds) } else { player.jumpBackward(-seconds) }
+    }
+
+    // MARK: - VLCMediaPlayerDelegate (VLCKit posts these on the main thread)
+
+    nonisolated func mediaPlayerStateChanged(_ aNotification: Notification) {
+        MainActor.assumeIsolated { syncState() }
+    }
+
+    nonisolated func mediaPlayerTimeChanged(_ aNotification: Notification) {
+        MainActor.assumeIsolated { syncTime() }
+    }
+
+    /// VLC takes the offset per stream, in microseconds, and only once the stream has started.
+    private func applyAudioDelay() {
+        guard player.isPlaying else { return }
+        player.currentAudioPlaybackDelay = audioDelay * 1000
+        delayApplied = true
+    }
+
+    private func syncState() {
+        if !delayApplied { applyAudioDelay() }
+        let state = player.state
+        isPlaying = player.isPlaying
+        isSeekable = player.isSeekable
+        switch state {
+        case .opening, .buffering:
+            isBuffering = true
+        case .playing, .paused, .esAdded:
+            isBuffering = false
+        case .error:
+            isBuffering = false
+            errorMessage = String(localized: "VLC could not open this stream.")
+        case .ended, .stopped:
+            isBuffering = false
+            // Only a movie or episode that played (live streams have no end to go on from).
+            if !isStopping, wasSeekable { didEnd = true }
+        @unknown default:
+            break
+        }
+    }
+
+    private func syncTime() {
+        isBuffering = false
+        if !hasVideo, player.hasVideoOut { hasVideo = true }
+        if player.isSeekable {
+            wasSeekable = true
+            position = player.position
+            elapsedText = player.time.stringValue
+            remainingText = player.remainingTime?.stringValue ?? "--:--"
+        } else {
+            elapsedText = String(localized: "LIVE")
+            remainingText = ""
+        }
+    }
+}

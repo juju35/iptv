@@ -103,10 +103,11 @@ struct MediaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            let onSeeAll = seeAll(self.onSeeAll, count: items.count)
             RowHeader(title: title, onSeeAll: onSeeAll)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: isRanked ? LockupMetrics.rowSpacing * 0.6 : LockupMetrics.rowSpacing) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(shown(items, seeAll: onSeeAll).enumerated()), id: \.element.id) { index, item in
                         Button { onSelect(item) } label: {
                             if isRanked {
                                 RankedPosterCard(rank: index + 1, item: item, width: posterWidth)
@@ -120,6 +121,9 @@ struct MediaRow: View {
                         .focused($focusedID, equals: item.id)
                         #endif
                     }
+                    #if os(tvOS)
+                    if let onSeeAll { SeeAllTile(width: posterWidth, action: onSeeAll) }
+                    #endif
                 }
                 .padding(.horizontal)
                 #if os(tvOS)
@@ -174,10 +178,59 @@ struct RowHeader: View {
     }
 }
 
+/// Titles a row shows before its "See All" tile on Apple TV.
+let rowPreviewCount = 6
+
+/// "See All" only for a row longer than what it shows: nothing more to see otherwise.
+func seeAll(_ action: (() -> Void)?, count: Int) -> (() -> Void)? {
+    count > rowPreviewCount ? action : nil
+}
+
+/// The row's first six, then the "See All" tile, on Apple TV; the whole row elsewhere (and without "See All").
+func shown<Element>(_ elements: [Element], seeAll: (() -> Void)?) -> [Element] {
+    #if os(tvOS)
+    seeAll == nil ? elements : Array(elements.prefix(rowPreviewCount))
+    #else
+    elements
+    #endif
+}
+
+#if os(tvOS)
+/// "See All" at the end of a row on Apple TV, where the row's title can't take the focus.
+struct SeeAllTile: View {
+    let width: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            // A poster-shaped tile, lifted and lit by the focus like the posters beside it.
+            ZStack {
+                LinearGradient(colors: [Theme.accent.opacity(0.55), Theme.surface],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                VStack(spacing: 14) {
+                    Image(systemName: "square.grid.2x2.fill")
+                        .font(.system(size: width * 0.2))
+                    Text("See All")
+                        .font(.callout.weight(.semibold))
+                }
+                .foregroundStyle(.white)
+            }
+            .frame(width: width, height: width / Theme.posterAspect)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            // The focus highlight takes the tile's rounded shape, not a square around it.
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            .lockupArtwork()
+        }
+        .lockupButtonStyle()
+    }
+}
+#endif
+
 /// Movies and series being watched, with their progress; hidden when empty.
 struct ContinueWatchingRow: View {
     let entries: [ContinueWatchingEntry]
     var posterWidth: CGFloat = Theme.posterWidth
+    var onSeeAll: (() -> Void)?
     let onSelect: (MediaItem) -> Void
 
     #if os(tvOS)
@@ -188,10 +241,11 @@ struct ContinueWatchingRow: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                RowHeader(title: String(localized: "Continue Watching"))
+                let onSeeAll = seeAll(self.onSeeAll, count: entries.count)
+                RowHeader(title: String(localized: "Continue Watching"), onSeeAll: onSeeAll)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: LockupMetrics.rowSpacing) {
-                        ForEach(entries) { entry in
+                        ForEach(shown(entries, seeAll: onSeeAll)) { entry in
                             Button { onSelect(entry.item) } label: {
                                 PosterCard(item: entry.item, progress: entry.progress.fraction,
                                            subtitle: entry.progress.episodeLabel, width: posterWidth, showsTitle: false)
@@ -202,6 +256,9 @@ struct ContinueWatchingRow: View {
                             .focused($focusedID, equals: entry.item.id)
                             #endif
                         }
+                        #if os(tvOS)
+                        if let onSeeAll { SeeAllTile(width: posterWidth, action: onSeeAll) }
+                        #endif
                     }
                     .padding(.horizontal)
                     #if os(tvOS)

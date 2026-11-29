@@ -6,6 +6,8 @@ struct ChannelSwitcher {
     let previous: () -> Void
     let next: () -> Void
     let toggleList: () -> Void
+    /// The channel list is open (Apple TV: the remote's swipes then move in it, not in the player).
+    var isListShown = false
 }
 
 extension EnvironmentValues {
@@ -59,6 +61,11 @@ struct ChannelListPanel: View {
     let onSelect: (MediaItem) -> Void
     let onClose: () -> Void
 
+    #if os(tvOS)
+    /// Apple TV: the playing channel takes the focus when the list opens; swipes then move through the list.
+    @FocusState private var focused: String?
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -70,7 +77,9 @@ struct ChannelListPanel: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close channel list")
             }
-            .padding()
+            .padding(.horizontal, Self.inset)
+            .padding(.top, Self.topInset)
+            .padding(.bottom, 12)
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -79,23 +88,54 @@ struct ChannelListPanel: View {
                             Button { onSelect(channel) } label: {
                                 ChannelRow(channel: channel, isHighlighted: channel.id == current?.id)
                             }
+                            #if os(tvOS)
+                            // The sidebar's rows: white under the focus, nothing behind the others (the card
+                            // style stacked a platter behind each one and spilled past the panel).
+                            .buttonStyle(SidebarRowStyle(isSelected: false))
+                            .focused($focused, equals: channel.id)
+                            #else
                             .buttonStyle(.plain)
+                            #endif
                             .id(channel.id)
                         }
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, Self.inset)
+                    .padding(.bottom, Self.topInset)
                 }
+                #if os(tvOS)
+                // The focused row grows a little: room for it.
+                .scrollClipDisabled()
+                #endif
                 .onAppear {
                     if let current { proxy.scrollTo(current.id, anchor: .center) }
+                    #if os(tvOS)
+                    focused = current?.id ?? channels.first?.id
+                    #endif
                 }
             }
         }
-        .frame(width: Theme.channelListMinWidth + 40)
+        // Apple TV: the player ignores the screen's safe area, so the panel keeps clear of the edge itself.
+        .padding(.trailing, Self.edgeInset)
+        .frame(width: Theme.channelListMinWidth + Self.inset * 2 + Self.edgeInset)
         .frame(maxHeight: .infinity)
-        .background(.ultraThinMaterial)
+        // The screens' background, in the icon's colours, rather than a grey material over the picture.
+        .background(AppBackdrop())
         .foregroundStyle(.white)
+        #if os(tvOS)
+        // Menu closes the list, back to the player.
+        .onExitCommand(perform: onClose)
+        #endif
     }
+
+    #if os(tvOS)
+    private static let inset: CGFloat = 36
+    private static let topInset: CGFloat = 60
+    private static let edgeInset: CGFloat = 60
+    #else
+    private static let inset: CGFloat = 12
+    private static let topInset: CGFloat = 16
+    private static let edgeInset: CGFloat = 0
+    #endif
 }
 
 private extension View {

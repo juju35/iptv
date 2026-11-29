@@ -104,6 +104,10 @@ struct SettingsView: View {
 
                 ProgrammeGuideSection()
 
+                FallbackGuideSection()
+
+                TMDBSection()
+
                 AudioSyncSection()
 
                 DNSSection()
@@ -358,7 +362,7 @@ struct OnboardingView: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background.ignoresSafeArea())
+        .background(AppBackdrop())
         .sheet(isPresented: $showingAdd) {
             ProviderFormView(provider: nil)
         }

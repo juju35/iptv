@@ -40,6 +40,14 @@ final class EPGStore: ObservableObject {
     /// Per-channel short guides, for channels the whole guide doesn't cover (no `xmltv.php`, unmatched
     /// guide ids, guide turned off): fetched as rows and the player show them.
     @Published private(set) var shortGuide: [String: [EPGEntry]] = [:]
+    /// The public fallback guide's programmes (`FallbackGuide`), by `MediaItem.id`: fills only what the
+    /// provider's guides leave out.
+    @Published private(set) var fallback: [String: [EPGEntry]] = [:] {
+        didSet { merged.removeAll() }
+    }
+    @Published private(set) var isLoadingFallback = false
+    /// The provider and source being loaded: a second request for them waits for that one.
+    private var fallbackInFlight: String?
     /// When each channel's short guide may be asked again.
     private var shortRetryAt: [String: Date] = [:]
     /// `entries(for:)` by channel: rows ask for it at every redraw.
@@ -59,24 +67,67 @@ final class EPGStore: ObservableObject {
     /// programme on now missing, only tonight's later ones), which the short guide fills.
     func entries(for channel: MediaItem) -> [EPGEntry] {
         if let cached = merged[channel.id] { return cached }
-        let entries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
+        let entries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [],
+                                 fallback: fallback[channel.id] ?? [])
         merged[channel.id] = entries
         return entries
     }
 
-    /// Guides list a channel several times, from sources a few minutes apart, sometimes with programmes
-    /// that end as they start: programmes without a duration are dropped, and of overlapping ones that
-    /// start within 10 minutes of each other the longest is kept.
-    static func merge(_ full: [EPGEntry], _ short: [EPGEntry]) -> [EPGEntry] {
+    /// The provider's own short guide wins: the whole guide (XMLTV) often lists a channel several times
+    /// from sources whose times differ. Its programmes fill the hours the short guide doesn't cover, and
+    /// within each source two programmes overlapping for more than half of the shorter one are the same
+    /// programme, of which the longest is kept. Programmes without a duration are dropped.
+    static func merge(_ full: [EPGEntry], _ short: [EPGEntry], fallback: [EPGEntry] = []) -> [EPGEntry] {
+        let fromShort = collapse(short)
+        let fromFull = collapse(full).filter { entry in !fromShort.contains { isSameProgramme($0, entry) } }
+        let provider = collapse(fromShort + fromFull)
+        // The fallback guide only fills hours the provider's guides leave empty. Its times rarely match
+        // theirs to the minute: a programme running into the provider's next one is cut where that one
+        // starts (the programme on now that the provider no longer lists, 21:05–00:40 before its 00:35).
+        let fills = collapse(fallback).compactMap { entry -> EPGEntry? in
+            let overlapping = provider.filter { $0.start < entry.end && entry.start < $0.end }
+            guard let first = overlapping.min(by: { $0.start < $1.start }) else { return entry }
+            guard entry.start < first.start, first.start.timeIntervalSince(entry.start) >= 300 else { return nil }
+            return EPGEntry(id: entry.id, title: entry.title, start: entry.start, end: first.start,
+                            description: entry.description)
+        }
+        return (provider + fills).sorted { $0.start < $1.start }
+    }
+
+    private static func collapse(_ entries: [EPGEntry]) -> [EPGEntry] {
         var kept: [EPGEntry] = []
-        for entry in (full + short).filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
-            if let last = kept.last, entry.start < last.end, entry.start.timeIntervalSince(last.start) <= 600 {
-                if entry.end > last.end { kept[kept.count - 1] = entry }
+        for entry in entries.filter({ $0.end > $0.start }).sorted(by: { $0.start < $1.start }) {
+            if let last = kept.last, isSameProgramme(last, entry) {
+                if entry.end.timeIntervalSince(entry.start) > last.end.timeIntervalSince(last.start) {
+                    kept[kept.count - 1] = entry
+                }
             } else {
                 kept.append(entry)
             }
         }
         return kept
+    }
+
+    /// `fetched` plus the programmes of `old` still on now that it no longer lists (providers drop a
+    /// programme from their guide some time after it starts).
+    private static func keepingRunning(_ old: [String: [EPGEntry]], in fetched: [String: [EPGEntry]])
+        -> [String: [EPGEntry]] {
+        let now = Date()
+        var guide = fetched
+        for (channel, entries) in old {
+            let running = entries.filter { entry in
+                entry.start <= now && now < entry.end
+                    && !(fetched[channel] ?? []).contains { isSameProgramme($0, entry) }
+            }
+            if !running.isEmpty { guide[channel] = (running + (fetched[channel] ?? [])).sorted { $0.start < $1.start } }
+        }
+        return guide
+    }
+
+    private static func isSameProgramme(_ lhs: EPGEntry, _ rhs: EPGEntry) -> Bool {
+        let overlap = min(lhs.end, rhs.end).timeIntervalSince(max(lhs.start, rhs.start))
+        let shorter = min(lhs.end.timeIntervalSince(lhs.start), rhs.end.timeIntervalSince(rhs.start))
+        return overlap > shorter / 2
     }
 
     /// What `channel` is showing right now.
@@ -86,7 +137,16 @@ final class EPGStore: ObservableObject {
 
     /// What `channel` shows after the current programme.
     func next(for channel: MediaItem, at date: Date = Date()) -> EPGEntry? {
-        entries(for: channel).first { $0.start >= date }
+        schedule(for: channel, at: date).first { $0.start >= date }
+    }
+
+    /// The programme on now, then those starting once it ends: a programme still listed as starting
+    /// during the current one (a source whose times are off) is not shown as coming next.
+    func schedule(for channel: MediaItem, at date: Date = Date()) -> [EPGEntry] {
+        let entries = entries(for: channel)
+        let current = entries.first { $0.start <= date && date < $0.end }
+        let after = current?.end ?? date
+        return (current.map { [$0] } ?? []) + entries.filter { $0.start >= after }
     }
 
     private static let refreshInterval: TimeInterval = 600
@@ -96,14 +156,19 @@ final class EPGStore: ObservableObject {
     /// is asked again at most every 10 minutes, sooner once its last known programme has ended, a
     /// minute later after a failure.
     func loadShortIfNeeded(for channel: MediaItem) async {
-        guard channel.kind == .live, let client = shortClient, current(for: channel) == nil,
+        // On the provider's guides only: the fallback guide never stands in for the provider's short guide.
+        let providerEntries = Self.merge(guide[channel.id] ?? [], shortGuide[channel.id] ?? [])
+        let asked = Date()
+        guard channel.kind == .live, let client = shortClient,
+              !providerEntries.contains(where: { $0.start <= asked && asked < $0.end }),
               !shortInFlight.contains(channel.id) else { return }
         if let retry = shortRetryAt[channel.id], Date() < retry { return }
         shortInFlight.insert(channel.id)
         defer { shortInFlight.remove(channel.id) }
-        await shortSlots.acquire()
+        // Cancelled while waiting (the row scrolled away): gives up its turn and its in-flight mark, so the
+        // row asks again as soon as it's back.
+        guard await shortSlots.acquire() else { return }
         defer { shortSlots.release() }
-        guard !Task.isCancelled else { return }
         let generation = shortGeneration
         let entries: [EPGEntry]
         do {
@@ -118,7 +183,12 @@ final class EPGStore: ObservableObject {
         }
         guard generation == shortGeneration else { return }
         let now = Date()
-        let kept = entries.filter { $0.end > now }.sorted { $0.start < $1.start }
+        // Providers stop listing a programme some time after it starts: one learnt earlier and still on
+        // stays, unless the new answer has a programme at that time.
+        let running = (shortGuide[channel.id] ?? []).filter { old in
+            old.start <= now && now < old.end && !entries.contains { Self.isSameProgramme($0, old) }
+        }
+        let kept = (entries.filter { $0.end > now } + running).sorted { $0.start < $1.start }
         // Again in 10 minutes, or once the last known programme ends if that's sooner (never under a minute).
         let refresh = min(now.addingTimeInterval(Self.refreshInterval), kept.last?.end ?? .distantFuture)
         shortRetryAt[channel.id] = max(refresh, now.addingTimeInterval(Self.retryAfterFailure))
@@ -128,9 +198,46 @@ final class EPGStore: ObservableObject {
         }
     }
 
+    /// Loads the fallback guide for the provider's channels in the background (cached for 12 hours); called
+    /// with the provider's guide and when the fallback source changes.
+    func refreshFallback(using store: AppStore, force: Bool = false) {
+        guard let provider = store.selectedProvider, FallbackGuideSource.current != .off, !Demo.isOn else {
+            fallback = [:]
+            fallbackProviderID = nil
+            return
+        }
+        let channels = store.liveItems
+        guard !channels.isEmpty else { return }
+        // The download and the parse can't be stopped midway: never two at once for the same guide.
+        let request = "\(provider.id)-\(FallbackGuideSource.current.rawValue)"
+        guard fallbackInFlight != request else { return }
+        if fallbackProviderID != provider.id {
+            fallback = [:]
+            fallbackProviderID = provider.id
+        }
+        fallbackInFlight = request
+        isLoadingFallback = true
+        Task {
+            defer {
+                if fallbackInFlight == request {
+                    fallbackInFlight = nil
+                    isLoadingFallback = false
+                }
+            }
+            let loaded = await FallbackGuide.load(for: channels, providerID: provider.id, force: force)
+            // A failure keeps what was shown; another provider's answer is dropped.
+            guard let loaded, store.selectedProvider?.id == provider.id,
+                  "\(provider.id)-\(FallbackGuideSource.current.rawValue)" == request else { return }
+            fallback = loaded
+        }
+    }
+
+    private var fallbackProviderID: Provider.ID?
+
     /// Loads the selected provider's guide: from the cache while it's fresh, otherwise from the
     /// provider (a stale cache is shown meanwhile). `force` always downloads it.
     func refresh(using store: AppStore, force: Bool = false) async {
+        refreshFallback(using: store, force: force)
         if store.selectedProvider?.id != providerID || shortClient == nil {
             shortGuide = [:]
             shortRetryAt = [:]
@@ -163,7 +270,7 @@ final class EPGStore: ObservableObject {
             guard providerID == provider.id else { return }
             // An empty answer most likely means the provider has no full guide: keep what is shown.
             if !fetched.isEmpty || guide.isEmpty {
-                guide = fetched
+                guide = Self.keepingRunning(guide, in: fetched)
                 updatedAt = Date()
                 if !fetched.isEmpty { Cache.save(fetched, providerID: provider.id) }
             }
@@ -212,23 +319,33 @@ final class EPGStore: ObservableObject {
     }
 }
 
-/// At most `limit` tasks past `acquire()` at once; the others wait their turn, in order.
+/// At most `limit` tasks past `acquire()` at once; the others wait their turn, in order. A task
+/// cancelled while waiting leaves the line.
 @MainActor
 final class AsyncLimiter {
     private let limit: Int
     private var running = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var waiting: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
 
     init(limit: Int) {
         self.limit = limit
     }
 
-    func acquire() async {
+    /// True once the task holds a slot (to `release()`), false when it was cancelled before.
+    func acquire() async -> Bool {
+        guard !Task.isCancelled else { return false }
         if running < limit {
             running += 1
-            return
+            return true
         }
-        await withCheckedContinuation { waiting.append($0) }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                waiting.append((id, continuation))
+            }
+        } onCancel: {
+            Task { @MainActor in self.leave(id) }
+        }
     }
 
     /// Hands the slot to the next waiting task, else frees it.
@@ -236,7 +353,12 @@ final class AsyncLimiter {
         if waiting.isEmpty {
             running -= 1
         } else {
-            waiting.removeFirst().resume()
+            waiting.removeFirst().continuation.resume(returning: true)
         }
+    }
+
+    private func leave(_ id: UUID) {
+        guard let index = waiting.firstIndex(where: { $0.id == id }) else { return }
+        waiting.remove(at: index).continuation.resume(returning: false)
     }
 }

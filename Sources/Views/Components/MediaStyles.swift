@@ -128,7 +128,7 @@ private struct Shimmer: ViewModifier {
     }
 }
 
-/// Home before its lists arrive: the shape of the page (banner, rows of posters), shimmering.
+/// Home before its lists arrive: the shape of the page (rows of posters), shimmering.
 struct HomeSkeleton: View {
     let posterWidth: CGFloat
 
@@ -136,9 +136,6 @@ struct HomeSkeleton: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            #if !os(tvOS)
-            Rectangle().fill(block).frame(height: Theme.heroHeight * 0.8)
-            #endif
             ForEach(0..<3, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 12) {
                     RoundedRectangle(cornerRadius: 4).fill(block)

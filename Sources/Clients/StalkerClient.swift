@@ -200,7 +200,10 @@ final class StalkerClient: IPTVClient {
             seasons[season] = await episodes(of: entry, seasonId: seasonId, season: season, series: item)
                 .sorted { $0.episode < $1.episode }
         }
-        return SeriesDetail(item: item, seasons: seasons.filter { !$0.value.isEmpty })
+        // Portals copy the series' or the season's description into its episodes: that's not theirs.
+        let others = [item.plot] + seasonEntries.map { $0["description"] as? String }
+        let cleaned = EpisodeText.removingSharedPlots(seasons.filter { !$0.value.isEmpty }, others: others)
+        return SeriesDetail(item: item, seasons: cleaned)
     }
 
     /// Episodes of a season: either listed inline (`series: [1, 2, …]`, played through the season's cmd)
@@ -211,9 +214,10 @@ final class StalkerClient: IPTVClient {
         let inline = ((seasonEntry["series"] as? [Any]) ?? []).compactMap { Int("\($0)") }
         if !inline.isEmpty, let cmd = seasonEntry["cmd"] as? String, !cmd.isEmpty {
             return inline.map { number in
-                Episode(id: "\(seasonId)-\(number)", title: String(localized: "Episode \(number)"), season: season, episode: number,
-                        plot: seasonEntry["description"] as? String, posterURL: poster,
-                        playbackRef: "\(cmd)|episode=\(number)", containerExtension: nil)
+                // Only the numbers: titles and summaries are looked up by `EpisodeMetadata`.
+                Episode(id: "\(seasonId)-\(number)", title: String(localized: "Episode \(number)"), season: season,
+                        episode: number, plot: nil, posterURL: poster,
+                        playbackRef: "\(cmd)|episode=\(number)", containerExtension: nil, titleIsGeneric: true)
             }
         }
 
@@ -224,15 +228,17 @@ final class StalkerClient: IPTVClient {
             let name = entry["name"] as? String
             let number = (entry["series_number"]).flatMap { Int("\($0)") }
                 ?? name.flatMap(Self.episodeNumber(inName:)) ?? index + 1
+            let ownTitle = EpisodeText.title(fromName: name, series: EpisodeMetadata.searchName(item.name, year: nil).0)
             return Episode(
                 id: id,
-                title: name ?? "Episode \(number)",
+                title: ownTitle ?? String(localized: "Episode \(number)"),
                 season: season,
                 episode: number,
-                plot: entry["description"] as? String,
+                plot: XtreamClient.meaningful(entry["description"]),
                 posterURL: (entry["screenshot_uri"] as? String).flatMap { self.absoluteURL($0) } ?? poster,
                 playbackRef: cmd,
-                containerExtension: nil
+                containerExtension: nil,
+                titleIsGeneric: ownTitle == nil
             )
         }
     }
@@ -258,39 +264,6 @@ final class StalkerClient: IPTVClient {
             page += 1
         }
         return entries
-    }
-
-    /// The portal's own id of an item (`MediaItem.id` is `<provider>-<kind>-<id>`).
-    private static func rawId(of item: MediaItem) -> String {
-        let prefix = "\(item.kind.rawValue)-"
-        guard let range = item.id.range(of: prefix, options: .backwards) else { return item.playbackRef }
-        return String(item.id[range.upperBound...])
-    }
-
-    /// Portals send booleans as true, 1 or "1".
-    private static func flag(_ value: Any?) -> Bool {
-        guard let value else { return false }
-        return (value as? Bool) ?? ["1", "true"].contains("\(value)".lowercased())
-    }
-
-    /// Season number from `season_number`, the name ("Season 2", "Saison 2", "S02") or the `<series>:<season>` id.
-    private static func seasonNumber(of entry: [String: Any], id: String) -> Int? {
-        if let value = entry["season_number"], let number = Int("\(value)") { return number }
-        if let name = entry["name"] as? String, let number = seasonNumber(inName: name) { return number }
-        return id.split(separator: ":").last.flatMap { Int($0) }
-    }
-
-    /// Number following an episode keyword ("Episode 3", "Épisode 03", "S01E03", "E03").
-    private static func episodeNumber(inName name: String) -> Int? {
-        let pattern = /(?i)(?:épisode|episode|\bs\d{1,3}\s*e|\be)\s*0*(\d{1,4})(?!\d)/
-        return name.firstMatch(of: pattern).flatMap { Int($0.1) }
-    }
-
-    /// Number following a season keyword ("Season 2", "Saison 02", "S2"), else a name that is only a number.
-    private static func seasonNumber(inName name: String) -> Int? {
-        let pattern = /(?i)(?:season|saison|staffel|temporada|stagione|\bs)\s*0*(\d{1,3})(?!\d)/
-        if let match = name.firstMatch(of: pattern) { return Int(match.1) }
-        return Int(name.trimmingCharacters(in: .whitespaces))
     }
 
     func streamURL(kind: MediaKind, playbackRef: String, containerExtension: String?) async throws -> URL {
@@ -458,5 +431,42 @@ extension StalkerClient {
             }
         }
         return AccountInfo()
+    }
+}
+
+// MARK: - Portal values
+
+extension StalkerClient {
+    /// The portal's own id of an item (`MediaItem.id` is `<provider>-<kind>-<id>`).
+    private static func rawId(of item: MediaItem) -> String {
+        let prefix = "\(item.kind.rawValue)-"
+        guard let range = item.id.range(of: prefix, options: .backwards) else { return item.playbackRef }
+        return String(item.id[range.upperBound...])
+    }
+
+    /// Portals send booleans as true, 1 or "1".
+    private static func flag(_ value: Any?) -> Bool {
+        guard let value else { return false }
+        return (value as? Bool) ?? ["1", "true"].contains("\(value)".lowercased())
+    }
+
+    /// Season number from `season_number`, the name ("Season 2", "Saison 2", "S02") or the `<series>:<season>` id.
+    private static func seasonNumber(of entry: [String: Any], id: String) -> Int? {
+        if let value = entry["season_number"], let number = Int("\(value)") { return number }
+        if let name = entry["name"] as? String, let number = seasonNumber(inName: name) { return number }
+        return id.split(separator: ":").last.flatMap { Int($0) }
+    }
+
+    /// Number following an episode keyword ("Episode 3", "Épisode 03", "S01E03", "E03").
+    private static func episodeNumber(inName name: String) -> Int? {
+        let pattern = /(?i)(?:épisode|episode|\bs\d{1,3}\s*e|\be)\s*0*(\d{1,4})(?!\d)/
+        return name.firstMatch(of: pattern).flatMap { Int($0.1) }
+    }
+
+    /// Number following a season keyword ("Season 2", "Saison 02", "S2"), else a name that is only a number.
+    private static func seasonNumber(inName name: String) -> Int? {
+        let pattern = /(?i)(?:season|saison|staffel|temporada|stagione|\bs)\s*0*(\d{1,3})(?!\d)/
+        if let match = name.firstMatch(of: pattern) { return Int(match.1) }
+        return Int(name.trimmingCharacters(in: .whitespaces))
     }
 }

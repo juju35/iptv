@@ -6,9 +6,11 @@ import SwiftUI
 struct NowPlayingInfo: View {
     @EnvironmentObject private var guide: EPGStore
     let request: PlaybackRequest
+    /// Height of the poster or still; the iPhone Duo panel has room for a larger one.
+    var posterHeight = Self.defaultPosterHeight
 
     var body: some View {
-        HStack(alignment: .center, spacing: Self.artworkSpacing) {
+        HStack(alignment: .top, spacing: Self.artworkSpacing) {
             artwork
             details
         }
@@ -22,14 +24,20 @@ struct NowPlayingInfo: View {
         if let channel = request.channel {
             ChannelLogo(channel: channel)
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
-        } else if let url = request.artworkURL {
+        } else if let url = request.artworkURL ?? request.fallbackArtworkURL {
             RemoteImage(url: url, maxPixelSize: 400) { image in
                 image.resizable().scaledToFit()
             } placeholder: {
-                GeneratedArtwork(title: request.title, kind: .movie)
-                    .aspectRatio(Theme.posterAspect, contentMode: .fit)
+                // Episode still missing: the series' poster, else the generated artwork.
+                RemoteImage(url: url == request.fallbackArtworkURL ? nil : request.fallbackArtworkURL,
+                            maxPixelSize: 400) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    GeneratedArtwork(title: request.title, kind: .movie)
+                        .aspectRatio(Theme.posterAspect, contentMode: .fit)
+                }
             }
-            .frame(maxWidth: Self.posterHeight * 16 / 9, maxHeight: Self.posterHeight)
+            .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .fixedSize(horizontal: true, vertical: false)
         }
@@ -49,11 +57,20 @@ struct NowPlayingInfo: View {
                     if let next = guide.next(for: channel, at: now?.end ?? context.date) {
                         upcoming(next)
                     }
-                } else if let subtitle = request.subtitle {
-                    Text(subtitle)
-                        .font(Self.detailFont)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
+                } else {
+                    if let subtitle = request.subtitle {
+                        Text(subtitle)
+                            .font(Self.detailFont)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                    }
+                    if let summary = request.summary, !summary.isEmpty {
+                        Text(summary)
+                            .font(Self.detailFont)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .lineLimit(Self.summaryLines)
+                            .frame(maxWidth: Self.descriptionWidth, alignment: .leading)
+                    }
                 }
             }
             // Fetches the channel's short guide when the whole one has nothing on now, again once a
@@ -91,8 +108,9 @@ struct NowPlayingInfo: View {
             if let description = entry.description, !description.isEmpty {
                 Text(description)
                     .font(Self.detailFont)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(2)
+                    .frame(maxWidth: Self.descriptionWidth, alignment: .leading)
             }
         }
     }
@@ -119,8 +137,10 @@ struct NowPlayingInfo: View {
     private static let badgeFont = Font.caption.weight(.heavy)
     private static let progressWidth: CGFloat = 360
     private static let logoSize = CGSize(width: 180, height: 108)
-    private static let posterHeight: CGFloat = 180
+    static let defaultPosterHeight: CGFloat = 180
     private static let artworkSpacing: CGFloat = 28
+    private static let descriptionWidth: CGFloat = 900
+    private static let summaryLines = 2
     #else
     private static let titleFont = Font.headline
     private static let programmeFont = Font.subheadline.weight(.semibold)
@@ -129,7 +149,9 @@ struct NowPlayingInfo: View {
     private static let badgeFont = Font.caption2.weight(.heavy)
     private static let progressWidth: CGFloat = 220
     private static let logoSize = CGSize(width: 96, height: 58)
-    private static let posterHeight: CGFloat = 96
+    static let defaultPosterHeight: CGFloat = 96
     private static let artworkSpacing: CGFloat = 14
+    private static let descriptionWidth: CGFloat = 520
+    private static let summaryLines = 3
     #endif
 }

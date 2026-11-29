@@ -17,52 +17,103 @@ struct CategorySidebar<ID: Hashable>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
+            LazyVStack(alignment: .leading, spacing: Self.rowSpacing) {
                 ForEach(options) { option in
-                    Button {
-                        selection = option.id
-                    } label: {
-                        HStack(spacing: 10) {
-                            if let systemImage = option.systemImage {
-                                Image(systemName: systemImage).frame(width: Self.iconWidth)
-                            }
-                            Text(option.title).lineLimit(1)
-                            Spacer(minLength: 4)
-                            if let count = option.count {
-                                Text("\(count)")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                        }
-                        .font(Self.rowFont.weight(option.id == selection ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(option.id == selection ? Self.selectionFill : .clear)
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .rowButtonStyle()
+                    row(option)
                 }
             }
-            .padding(8)
+            .padding(Self.padding)
         }
+        #if os(tvOS)
+        // The focused row grows a little: room for it.
+        .scrollClipDisabled()
+        #else
         .background(Theme.surface.opacity(0.35))
+        #endif
     }
 
-    // Apple TV: focus already highlights the row, the selection is a quiet fill.
+    @ViewBuilder
+    private func row(_ option: ChipOption<ID>) -> some View {
+        let isSelected = option.id == selection
+        let button = Button {
+            selection = option.id
+        } label: {
+            HStack(spacing: 10) {
+                if let systemImage = option.systemImage {
+                    Image(systemName: systemImage).frame(width: Self.iconWidth)
+                }
+                Text(option.title).lineLimit(1)
+                Spacer(minLength: 4)
+                if let count = option.count {
+                    Text("\(count)")
+                        .font(Self.countFont)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .font(Self.rowFont.weight(isSelected ? .semibold : .regular))
+            .padding(.horizontal, Self.rowInset.width)
+            .padding(.vertical, Self.rowInset.height)
+            #if !os(tvOS)
+            .background(RoundedRectangle(cornerRadius: 8).fill(isSelected ? Self.selectionFill : .clear))
+            #endif
+            .contentShape(Rectangle())
+        }
+        #if os(tvOS)
+        button.buttonStyle(SidebarRowStyle(isSelected: isSelected))
+        #else
+        button.buttonStyle(.plain)
+        #endif
+    }
+
     // (Computed: generic types can't have static stored properties.)
     #if os(tvOS)
     private static var iconWidth: CGFloat { 40 }
     private static var rowFont: Font { .callout }
-    private static var selectionFill: Color { .white.opacity(0.14) }
+    private static var countFont: Font { .caption.monospacedDigit() }
+    private static var rowSpacing: CGFloat { 6 }
+    private static var padding: CGFloat { 24 }
+    private static var rowInset: CGSize { CGSize(width: 22, height: 14) }
     #else
+    private static var countFont: Font { .caption.monospacedDigit() }
+    private static var rowSpacing: CGFloat { 2 }
+    private static var padding: CGFloat { 8 }
+    private static var rowInset: CGSize { CGSize(width: 12, height: 8) }
     private static var iconWidth: CGFloat { 18 }
     private static var rowFont: Font { .subheadline }
     private static var selectionFill: Color { Theme.accent.opacity(0.9) }
     #endif
 }
+
+#if os(tvOS)
+/// Apple TV list row: the icon's violet under the focus, a quiet fill for the selected one, nothing behind the
+/// others (the card style stacked a platter behind every row). White text throughout: rows whose own texts are
+/// white (channel rows) stayed unreadable on a white focus.
+struct SidebarRowStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Row(configuration: configuration, isSelected: isSelected)
+    }
+
+    private struct Row: View {
+        @Environment(\.isFocused) private var isFocused
+        let configuration: ButtonStyleConfiguration
+        let isSelected: Bool
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(Color.white.opacity(isFocused || isSelected ? 1 : 0.75))
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(isFocused ? Theme.accent : Color.white.opacity(isSelected ? 0.14 : 0))
+                )
+                .scaleEffect(isFocused ? 1.04 : configuration.isPressed ? 0.98 : 1)
+                .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 14, y: 8)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+}
+#endif
 
 /// Horizontal, scrolling category chips.
 struct CategoryChips<ID: Hashable>: View {

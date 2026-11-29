@@ -1,8 +1,8 @@
 #if os(tvOS)
 import SwiftUI
 
-/// Apple TV's Search tab: the system search screen (keyboard and dictation on top), results below as
-/// shelves of channels, movies and series. The other tabs don't search on Apple TV.
+/// Apple TV's Search tab (a magnifying glass, last): the system search screen (keyboard and dictation on top),
+/// results below as shelves of channels, movies and series. The other tabs don't search on Apple TV.
 struct SearchView: View {
     @EnvironmentObject private var store: AppStore
     @State private var query = Demo.isOn && Demo.screen == .search ? "the" : ""
@@ -53,7 +53,7 @@ struct SearchView: View {
                     }
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             .searchable(text: $query, prompt: "Channels, movies and series")
             .task(id: inputs) { await updateResults() }
             .task(id: inputs.counts) {

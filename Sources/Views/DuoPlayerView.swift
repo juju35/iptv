@@ -78,6 +78,8 @@ struct FoldControlsPanel: View {
     let title: String
     /// Small artwork of what plays, under the title.
     var artworkURL: URL?
+    /// What plays: with it, the artwork, title and programme, episode or summary as on the other players.
+    var request: PlaybackRequest?
     let isPlaying: Bool
     let isSeekable: Bool
     /// Playback progress, 0…1; only used when `isSeekable`.
@@ -91,21 +93,13 @@ struct FoldControlsPanel: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(title)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Spacer()
-                    Button(action: onClose) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
+            if let request {
+                HStack(alignment: .top) {
+                    NowPlayingInfo(request: request, posterHeight: 170)
+                    closeButton
                 }
-                if let artworkURL {
-                    thumbnail(artworkURL)
-                }
+            } else {
+                header
             }
 
             Spacer(minLength: 0)
@@ -145,14 +139,39 @@ struct FoldControlsPanel: View {
         .foregroundStyle(.white)
     }
 
+    /// Without a request (screenshots): the title, then the artwork.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                closeButton
+            }
+            if let artworkURL {
+                thumbnail(artworkURL)
+            }
+        }
+    }
+
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.white.opacity(0.8))
+        }
+    }
+
     /// Poster, still or logo, letterboxed in a small rounded tile.
     private func thumbnail(_ url: URL) -> some View {
-        AsyncImage(url: url) { phase in
-            if case .success(let image) = phase {
-                image.resizable().scaledToFit()
-            } else {
-                Color.white.opacity(0.06)
-            }
+        // The app's loader (cached, same requests as the rest of the app) rather than AsyncImage, which some
+        // panels' artwork servers refuse; the generated artwork stands in until it arrives, or if it doesn't.
+        RemoteImage(url: url, maxPixelSize: 400) { image in
+            image.resizable().scaledToFit()
+        } placeholder: {
+            GeneratedArtwork(title: title, kind: .movie)
+                .aspectRatio(Theme.posterAspect, contentMode: .fit)
         }
         .frame(maxWidth: 350, maxHeight: 180, alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -175,15 +194,14 @@ struct FoldControlsPanel: View {
 @available(iOS 27.1, *)
 struct FoldAwarePlayerView: View {
     let player: AVPlayer
-    let title: String
-    var artworkURL: URL?
+    let request: PlaybackRequest
     let onClose: () -> Void
 
     var body: some View {
         FoldAwarePlayerLayout {
             VideoSurface(player: player)
         } controls: {
-            AVTransportControls(player: player, title: title, artworkURL: artworkURL, onClose: onClose)
+            AVTransportControls(player: player, request: request, onClose: onClose)
         } flat: {
             StandardPlayerView(player: player, onClose: onClose)
         }
@@ -224,8 +242,7 @@ struct VideoSurface: UIViewRepresentable {
 /// Feeds AVPlayer state into `FoldControlsPanel`.
 struct AVTransportControls: View {
     let player: AVPlayer
-    let title: String
-    var artworkURL: URL?
+    let request: PlaybackRequest
     let onClose: () -> Void
 
     @State private var isPlaying = true
@@ -238,8 +255,9 @@ struct AVTransportControls: View {
 
     var body: some View {
         FoldControlsPanel(
-            title: title,
-            artworkURL: artworkURL,
+            title: request.title,
+            artworkURL: request.artworkURL,
+            request: request,
             isPlaying: isPlaying,
             isSeekable: isSeekable,
             position: Binding(

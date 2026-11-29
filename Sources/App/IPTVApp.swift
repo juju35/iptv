@@ -7,7 +7,13 @@ struct IPTVApp: App {
     @StateObject private var homeLayout = HomeLayoutStore()
 
     init() {
+        CloudSettings.shared.start()
         EncryptedDNS.apply()
+        #if os(tvOS)
+        // The selected tab in the icon's violet when the focus is elsewhere (Live TV keeps the bar on screen),
+        // not the system's white; the rest of the app keeps the system's white-on-focus buttons.
+        UITabBar.appearance().tintColor = UIColor(Theme.accent)
+        #endif
     }
 
     var body: some Scene {
@@ -34,7 +40,33 @@ struct RootView: View {
         if store.providers.isEmpty {
             OnboardingView()
         } else {
+            #if os(macOS)
+            // The Mac shows the splash in place of the tab view: its tabs and provider button live in the window's
+            // toolbar, which neither an overlay covers nor came back once hidden (after a provider switch).
+            if store.isPreparing {
+                SplashView(provider: store.selectedProvider)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            } else {
+                MainTabView()
+                    .transition(.opacity)
+            }
+            #else
             MainTabView()
+                // Not focusable nor usable under the splash (Apple TV's focus would move behind it), and not
+                // seen either: the tab bar and the provider button stayed visible around it.
+                .disabled(store.isPreparing)
+                .opacity(store.isPreparing ? 0 : 1)
+                // Covers the whole screen (and takes its touches) until the provider's lists are on screen.
+                .overlay {
+                    if store.isPreparing {
+                        SplashView(provider: store.selectedProvider)
+                            .ignoresSafeArea()
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.3), value: store.isPreparing)
+            #endif
         }
     }
 }
@@ -69,30 +101,27 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            #if os(tvOS)
-            // First, as in Apple's own apps: the only place to search on Apple TV.
-            SearchView()
-                .id(resets[.search, default: 0])
-                .tabItem { Label("Search", systemImage: "magnifyingglass") }
-                .tag(MainTab.search)
-            #endif
             HomeView()
                 .id(resets[.home, default: 0])
                 #if os(tvOS)
-                // At launch the focus goes to the Home tab in the tab bar, not to the hero's Play button:
-                // the content can't take it until the tab bar has.
+                // At launch (and after a provider switch) the focus goes to the Home tab in the tab bar, not to
+                // the hero's Play button nor the provider switcher: they can't take it until the tab bar has, once
+                // the splash is gone (under it the whole tab view is disabled, so the bar can't take it either).
                 .disabled(!launchFocusPlaced)
-                .task {
-                    try? await Task.sleep(for: .milliseconds(600))
+                .task(id: store.isPreparing) {
+                    launchFocusPlaced = false
+                    guard !store.isPreparing else { return }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    guard !Task.isCancelled else { return }
+                    // The focus engine doesn't always pick the tab bar by itself: ask for it.
+                    TabBarFocus.focusSelectedTab()
+                    try? await Task.sleep(for: .milliseconds(400))
+                    guard !Task.isCancelled else { return }
                     launchFocusPlaced = true
                 }
                 #endif
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(MainTab.home)
-            LiveTVView()
-                .id(resets[.live, default: 0])
-                .tabItem { Label("Live TV", systemImage: "tv") }
-                .tag(MainTab.live)
             // No empty tabs: a provider with no movies or no series doesn't get their tab.
             if !store.missingKinds.contains(.movie) {
                 BrowseView(kind: .movie, title: String(localized: "Movies"))
@@ -106,7 +135,18 @@ struct MainTabView: View {
                     .tabItem { Label("Series", systemImage: "play.rectangle.on.rectangle") }
                     .tag(MainTab.series)
             }
-            #if !os(tvOS)
+            // After the on-demand tabs.
+            LiveTVView()
+                .id(resets[.live, default: 0])
+                .tabItem { Label("Live TV", systemImage: "tv") }
+                .tag(MainTab.live)
+            #if os(tvOS)
+            // Last, a magnifying glass alone: the only place to search on Apple TV.
+            SearchView()
+                .id(resets[.search, default: 0])
+                .tabItem { Image(systemName: "magnifyingglass") }
+                .tag(MainTab.search)
+            #else
             // Apple TV opens Settings from the provider menu: the tab bar keeps to content.
             SettingsView()
                 .id(resets[.settings, default: 0])
@@ -124,15 +164,15 @@ struct MainTabView: View {
             }
         }
         #if os(tvOS)
-        .tvProviderSwitcher()
+        .tvProviderSwitcher(isEnabled: launchFocusPlaced)
         #endif
-        .background(Theme.background)
+        .background(AppBackdrop())
         #if os(tvOS)
         .environment(\.showSettings, ShowSettingsAction { showingSettings = true })
         .fullScreenCover(isPresented: $showingSettings) {
             // Opaque: a full-screen cover is transparent on Apple TV and the tab showed through.
             SettingsView()
-                .background(Theme.background.ignoresSafeArea())
+                .background(AppBackdrop())
         }
         #else
         .environment(\.showSettings, ShowSettingsAction { tab = .settings })
@@ -179,3 +219,45 @@ extension Demo.Screen {
         }
     }
 }
+
+#if os(tvOS)
+/// Moves Apple TV's focus to the tab bar, onto its selected tab (Home at launch).
+enum TabBarFocus {
+    @MainActor
+    static func focusSelectedTab() {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first,
+              let tabBar = tabBar(in: window), let focusSystem = UIFocusSystem.focusSystem(for: window) else { return }
+        focusSystem.requestFocusUpdate(to: tabBar)
+        focusSystem.updateFocusIfNeeded()
+    }
+
+    /// Where the tab bar draws its buttons, in window coordinates (the bar's own frame is taller).
+    @MainActor
+    static func buttonsFrame() -> CGRect? {
+        guard let found = windowAndTabBar() else { return nil }
+        let (window, tabBar) = found
+        let frames = buttons(of: tabBar).map { $0.convert($0.bounds, to: window) }
+        guard let first = frames.first else { return tabBar.convert(tabBar.bounds, to: window) }
+        return frames.dropFirst().reduce(first) { $0.union($1) }
+    }
+
+    @MainActor
+    static func windowAndTabBar() -> (UIWindow, UITabBar)? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first, let tabBar = tabBar(in: window)
+        else { return nil }
+        return (window, tabBar)
+    }
+
+    private static func buttons(of tabBar: UITabBar) -> [UIView] {
+        tabBar.subviews.flatMap { [$0] + $0.subviews }
+            .filter { String(describing: type(of: $0)).contains("Button") && $0.bounds.width > 0 }
+    }
+
+    private static func tabBar(in view: UIView) -> UITabBar? {
+        if let tabBar = view as? UITabBar { return tabBar }
+        return view.subviews.lazy.compactMap(tabBar(in:)).first
+    }
+}
+#endif

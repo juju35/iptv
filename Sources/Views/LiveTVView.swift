@@ -11,11 +11,13 @@ struct LiveTVView: View {
 
     /// Sidebar / chip selection.
     enum ChannelGroup: Hashable {
-        case all, favorites, recent
+        case all, favorites
         case category(String)
     }
 
     @State private var group: ChannelGroup = .all
+    /// The provider's first list is selected on entering the tab (it comes back reset each time).
+    @State private var pickedFirstList = false
     @State private var search = ""
     /// Channel shown in the info panel (large screens).
     @State private var highlighted: MediaItem?
@@ -46,21 +48,18 @@ struct LiveTVView: View {
         let lastID: String?
         let categoryCount: Int
         let favoriteIDs: [String]
-        let recentIDs: [String]
     }
 
     private var listInputs: ListInputs {
         ListInputs(group: group, liveCount: store.liveItems.count,
                    firstID: store.liveItems.first?.id, lastID: store.liveItems.last?.id,
-                   categoryCount: store.liveCategories.count, favoriteIDs: store.favoriteIDs,
-                   recentIDs: store.recentChannelIDs)
+                   categoryCount: store.liveCategories.count, favoriteIDs: store.favoriteIDs)
     }
 
     private func groupChannels() -> [MediaItem] {
         switch group {
         case .all: store.liveItems
         case .favorites: store.favorites(.live)
-        case .recent: store.recentChannels()
         case .category(let id): store.liveItems.filter { $0.belongs(to: id) }
         }
     }
@@ -73,11 +72,6 @@ struct LiveTVView: View {
         let favorites = store.favorites(.live).count
         if favorites > 0 {
             options.append(ChipOption(id: .favorites, title: String(localized: "Favorites"), systemImage: "heart.fill", count: favorites))
-        }
-        let recent = store.recentChannels().count
-        if recent > 0 {
-            options.append(ChipOption(id: .recent, title: String(localized: "Recently Watched"), systemImage: "clock.arrow.circlepath",
-                                      count: recent))
         }
         options += store.liveCategories.compactMap { category in
             guard let count = counts[category.id] else { return nil }
@@ -95,7 +89,7 @@ struct LiveTVView: View {
                     compactLayout
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(AppBackdrop())
             .tabScreenTitle("Live TV")
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))
@@ -108,8 +102,15 @@ struct LiveTVView: View {
         }
         // The search isn't an input: the sidebar and the unsearched list don't change while typing.
         .onChange(of: listInputs, initial: true) {
-            if search.isEmpty { channels = groupChannels() }
             groups = computeGroups()
+            if !pickedFirstList, let first = groups.first(where: { if case .category = $0.id { true } else { false } }) {
+                pickedFirstList = true
+                if group == .all {
+                    group = first.id
+                    return
+                }
+            }
+            if search.isEmpty { channels = groupChannels() }
         }
         .onChange(of: search) {
             if search.isEmpty { channels = groupChannels() }
@@ -131,7 +132,10 @@ struct LiveTVView: View {
                 .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
             Divider().overlay(.white.opacity(0.08))
             if let channel = highlighted ?? channels.first {
-                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError) {
+                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
+                                 // From the tap until the player is gone: between the request and the player's
+                                 // appearance, a preview starting again took the decoder (sound, no picture).
+                                 pausesPreview: resolvingID != nil || playback != nil) {
                     watch(channel)
                 }
                 .id(channel.id)
@@ -225,6 +229,10 @@ struct ChannelRow: View {
                     Group {
                         if let now {
                             ProgrammeLine(entry: now, date: context.date)
+                        } else if let next = guide.next(for: channel, at: context.date),
+                                  next.start.timeIntervalSince(context.date) < 6 * 3600 {
+                            // The provider no longer lists what's on: say what comes next and when.
+                            UpcomingLine(entry: next)
                         } else {
                             Text(store.categoryName(channel.categoryId, kind: .live))
                                 .font(.caption)
@@ -290,7 +298,35 @@ struct ProgrammeLine: View {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    // The time slot keeps its width; the bar gives way on narrow rows.
+                    .fixedSize()
             }
+        }
+    }
+}
+
+/// The next programme in a channel row, when the guide doesn't know what's on now: laid out like the
+/// programme on now (title, then the time) but dimmer, with "Next" before its start time.
+struct UpcomingLine: View {
+    let entry: EPGEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("NEXT")
+                    .font(.caption2.weight(.heavy))
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(entry.start, style: .time)
+                    .font(.caption2.monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .foregroundStyle(Theme.textSecondary)
         }
     }
 }
@@ -335,16 +371,16 @@ struct ChannelInfoPanel: View {
     let channel: MediaItem
     let isResolving: Bool
     let error: String?
+    /// A player is on its way or on screen: the preview lets go of the stream.
+    let pausesPreview: Bool
     let onWatch: () -> Void
 
-    @State private var epg: [EPGEntry] = []
     @State private var isLoadingEPG = true
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ChannelLogo(channel: channel)
-                    .aspectRatio(16 / 9, contentMode: .fit)
+                ChannelPreview(channel: channel, isPaused: pausesPreview, onWatch: onWatch)
                     .frame(maxWidth: 520)
 
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -391,14 +427,15 @@ struct ChannelInfoPanel: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: "\(channel.id)-\(guide.updatedAt?.timeIntervalSince1970 ?? 0)") { await loadEPG() }
+        .task(id: "\(channel.id)-\(guide.shortGeneration)") { await loadEPG() }
     }
 
     @ViewBuilder
     private var programme: some View {
         let now = Date()
-        let current = epg.first { $0.start <= now && now < $0.end }
-        let upcoming = epg.filter { $0.start > now }.prefix(5)
+        let schedule = guide.schedule(for: channel, at: now)
+        let current = schedule.first { $0.start <= now }
+        let upcoming = schedule.filter { $0.start > now }.prefix(5)
         if let current {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOW").font(.caption.weight(.heavy)).foregroundStyle(Theme.accent)
@@ -440,16 +477,10 @@ struct ChannelInfoPanel: View {
         }
     }
 
+    /// The whole guide when it has what's on, else the channel's short guide (shared with the rows).
     private func loadEPG() async {
         isLoadingEPG = true
         defer { isLoadingEPG = false }
-        // The whole guide when the provider has one, else the channel's short guide.
-        let cached = guide.entries(for: channel)
-        if !cached.isEmpty {
-            epg = cached
-            return
-        }
-        guard let provider = store.selectedProvider else { return }
-        epg = (try? await store.client(for: provider).shortEPG(forChannelRef: channel.playbackRef)) ?? []
+        await guide.loadShortIfNeeded(for: channel)
     }
 }
