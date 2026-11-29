@@ -144,38 +144,39 @@ final class XtreamClient: IPTVClient {
         return text.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
     }
 
-    /// The episode's own title: `info.name` / `info.title` when the panel has it, else `title` without
-    /// what panels put around it ("Series - S01E03 - Title" → "Title"); "Episode 3" when nothing is left.
+    /// The episode's own title: `info.name` / `info.title` when the panel has it, else what follows the
+    /// episode number in `title` ("Lost in Space S03E01 (MULTi) - Three Little Birds" → "Three Little Birds"):
+    /// what comes before it is the series' name, in whatever language. "Episode 3" when there's none.
     private static func episodeTitle(info: [String: Any]?, episode: [String: Any], series: String,
                                      number: Int) -> String {
         let seriesKey = normalizedSummary(series)
-        let candidates = [info?["name"], info?["title"], episode["title"]].compactMap { $0 as? String }
-        for candidate in candidates {
-            let cleaned = cleanedEpisodeTitle(candidate, series: series)
-            if !cleaned.isEmpty, normalizedSummary(cleaned) != seriesKey { return cleaned }
+        let named = [info?["name"], info?["title"]].compactMap { $0 as? String }.map(withoutTags)
+        if let title = named.first(where: { !$0.isEmpty && normalizedSummary($0) != seriesKey }) { return title }
+        if let raw = episode["title"] as? String, let title = titleAfterNumber(raw),
+           normalizedSummary(title) != seriesKey {
+            return title
         }
         return String(localized: "Episode \(number)")
     }
 
-    private static func cleanedEpisodeTitle(_ title: String, series: String) -> String {
-        var text = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        // A leading series name, with or without the provider's country tag ("FR - ", "|FR| ").
-        let bareSeries = series.replacingOccurrences(of: #"^\W*[A-Z]{2,3}\W*[|:\-]+\s*"#, with: "",
-                                                     options: .regularExpression)
-        for prefix in [series, bareSeries] where !prefix.isEmpty {
-            if text.range(of: prefix, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil {
-                text = String(text.dropFirst(prefix.count))
-            }
-        }
-        // "S01E03", "S1 E3", "1x03", "Episode 3", "Épisode 3", "EP03" and the separators around them.
-        let patterns = [#"(?i)\bS\d{1,2}\s*E\d{1,3}\b"#, #"(?i)\b\d{1,2}x\d{1,3}\b"#,
-                        #"(?i)\b[ÉE]pisode\s*\d{1,3}\b"#, #"(?i)\bEP?\s*\d{1,3}\b"#]
-        for pattern in patterns {
-            text = text.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
-        }
-        let separators = CharacterSet(charactersIn: " -–—:|·.,()[]").union(.whitespacesAndNewlines)
-        return text.trimmingCharacters(in: separators)
+    /// The text after "S01E03", "1x03" or "Episode 3", without release tags; nil when nothing is left.
+    private static func titleAfterNumber(_ raw: String) -> String? {
+        let markers = [#"(?i)\bS\d{1,2}\s*E\d{1,3}\b"#, #"(?i)\b\d{1,2}x\d{1,3}\b"#,
+                       #"(?i)\b[ÉE]pisode\s*\d{1,3}\b"#]
+        guard let marker = markers.lazy.compactMap({ raw.range(of: $0, options: .regularExpression) }).first
+        else { return nil }
+        let title = withoutTags(String(raw[marker.upperBound...]))
+        return title.isEmpty ? nil : title
+    }
+
+    /// Without release tags ("(MULTi)", "[VOSTFR]", "|FR|", "1080p") and the separators around the rest.
+    private static func withoutTags(_ text: String) -> String {
+        let tags = #"(?i)[\(\[\|]\s*(multi|vostfr|vost|vf|vff|vfq|vfi|vo|french|truefrench|subfrench|fr|en|"#
+            + #"eng|\d{3,4}p|hd|fhd|uhd|4k|hdr|x26[45]|hevc|web(-?dl)?|\d{4})\s*[\)\]\|]"#
+        let separators = CharacterSet(charactersIn: " -–—:|·.,").union(.whitespacesAndNewlines)
+        return text.replacingOccurrences(of: tags, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: separators)
     }
 
     /// The episode's own summary (`plot`, `overview` or `description`), unless it is the series' one.
@@ -212,7 +213,10 @@ final class XtreamClient: IPTVClient {
         let seriesPlot = Self.summary(in: dict["info"] as? [String: Any])
         if item.plot?.isEmpty ?? true { item.plot = seriesPlot }
         // Many panels copy the series' summary into every episode: that's not the episode's.
-        let seriesSummaries = Set([seriesPlot, item.plot].compactMap { $0.map(Self.normalizedSummary) })
+        // Panels also copy a season's overview into its episodes.
+        let seasonOverviews = (dict["seasons"] as? [[String: Any]] ?? []).compactMap { $0["overview"] as? String }
+        let seriesSummaries = Set(([seriesPlot, item.plot].compactMap { $0 } + seasonOverviews)
+            .map(Self.normalizedSummary).filter { !$0.isEmpty })
         // Panels send `episodes` either as {"1": [...], "2": [...]} or as an array of season arrays.
         let groups: [(key: Int?, list: [[String: Any]])]
         if let byKey = dict["episodes"] as? [String: [[String: Any]]] {
@@ -247,11 +251,16 @@ final class XtreamClient: IPTVClient {
         for key in seasons.keys {
             seasons[key]?.sort { $0.episode < $1.episode }
         }
-        // One summary shared by every episode is the series' too, whatever the series' own says.
-        let all = seasons.values.flatMap { $0 }
-        let plots = Set(all.compactMap { $0.plot.map(Self.normalizedSummary) })
-        if all.count > 1, plots.count == 1, all.allSatisfy({ $0.plot != nil }) {
-            seasons = seasons.mapValues { $0.map(\.withoutPlot) }
+        // A summary several episodes share is the series' or a season's, not theirs.
+        var counts: [String: Int] = [:]
+        for episode in seasons.values.joined() {
+            if let plot = episode.plot { counts[Self.normalizedSummary(plot), default: 0] += 1 }
+        }
+        seasons = seasons.mapValues { episodes in
+            episodes.map { episode in
+                guard let plot = episode.plot, counts[Self.normalizedSummary(plot), default: 0] > 1 else { return episode }
+                return episode.withoutPlot
+            }
         }
         return SeriesDetail(item: item, seasons: seasons)
     }
