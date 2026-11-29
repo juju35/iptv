@@ -145,9 +145,8 @@ final class XtreamClient: IPTVClient {
 
     /// The episode's own title: `info.name` / `info.title` when the panel has it, else what follows the
     /// episode number in `title` ("Lost in Space S03E01 (MULTi) - Three Little Birds" → "Three Little Birds"):
-    /// what comes before it is the series' name, in whatever language. "Episode 3" when there's none.
-    private static func episodeTitle(info: [String: Any]?, episode: [String: Any], series: String,
-                                     number: Int) -> String {
+    /// what comes before it is the series' name, in whatever language. Nil when there's none.
+    private static func episodeTitle(info: [String: Any]?, episode: [String: Any], series: String) -> String? {
         let seriesKey = normalizedSummary(series)
         let named = [info?["name"], info?["title"]].compactMap { $0 as? String }.map(withoutTags)
         if let title = named.first(where: { !$0.isEmpty && normalizedSummary($0) != seriesKey }) { return title }
@@ -155,7 +154,7 @@ final class XtreamClient: IPTVClient {
            normalizedSummary(title) != seriesKey {
             return title
         }
-        return String(localized: "Episode \(number)")
+        return nil
     }
 
     /// The text after "S01E03", "1x03" or "Episode 3", without release tags; nil when nothing is left.
@@ -251,15 +250,17 @@ final class XtreamClient: IPTVClient {
                 // The episode's own `season` field is more reliable than the grouping key.
                 let season = Self.int(ep["season"]) ?? group.key ?? 1
                 let number = Self.int(ep["episode_num"]).flatMap { $0 > 0 ? $0 : nil } ?? index + 1
+                let ownTitle = Self.episodeTitle(info: info, episode: ep, series: item.name)
                 let episode = Episode(
                     id: id,
-                    title: Self.episodeTitle(info: info, episode: ep, series: item.name, number: number),
+                    title: ownTitle ?? String(localized: "Episode \(number)"),
                     season: season,
                     episode: number,
                     plot: Self.episodeSummary(in: info, episode: ep, excluding: seriesSummaries),
                     posterURL: Self.imageURL(info?["movie_image"]),
                     playbackRef: id,
-                    containerExtension: ep["container_extension"] as? String
+                    containerExtension: ep["container_extension"] as? String,
+                    titleIsGeneric: ownTitle == nil
                 )
                 seasons[season, default: []].append(episode)
             }

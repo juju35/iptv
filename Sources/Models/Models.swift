@@ -126,13 +126,23 @@ struct Episode: Identifiable, Hashable {
     /// Playback reference (Xtream episode id + extension, Stalker cmd).
     let playbackRef: String
     let containerExtension: String?
+    /// The panel gave no title: `title` is "Episode N", to be replaced by `EpisodeMetadata` when it can.
+    var titleIsGeneric = false
 }
 
 extension Episode {
     /// The same episode without a summary (one that was the series', not its own).
     var withoutPlot: Episode {
         Episode(id: id, title: title, season: season, episode: episode, plot: nil, posterURL: posterURL,
-                playbackRef: playbackRef, containerExtension: containerExtension)
+                playbackRef: playbackRef, containerExtension: containerExtension, titleIsGeneric: titleIsGeneric)
+    }
+
+    /// The episode with what `EpisodeMetadata` found: only what the panel left out.
+    func completed(title newTitle: String?, plot newPlot: String?) -> Episode {
+        let usesNewTitle = titleIsGeneric && !(newTitle ?? "").isEmpty
+        return Episode(id: id, title: usesNewTitle ? newTitle ?? title : title, season: season, episode: episode,
+                       plot: plot ?? newPlot, posterURL: posterURL, playbackRef: playbackRef,
+                       containerExtension: containerExtension, titleIsGeneric: titleIsGeneric && !usesNewTitle)
     }
 }
 

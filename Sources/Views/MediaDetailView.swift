@@ -292,6 +292,11 @@ extension MediaDetailView {
         let client = store.client(for: provider)
         if item.kind == .series {
             detail = try? await client.seriesDetail(for: item)
+            // Titles and summaries the panel left out, from public catalogues (shown once found).
+            if let loaded = detail {
+                let completed = await EpisodeMetadata.complete(loaded)
+                if detail?.item.id == loaded.item.id { detail = completed }
+            }
         }
         if item.kind == .movie, item.plot?.isEmpty ?? true {
             loadedPlot = try? await client.plot(for: item)
