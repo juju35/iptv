@@ -177,10 +177,10 @@ struct RowHeader: View {
     }
 }
 
-/// The row's first five, then the "See All" tile, on Apple TV; the whole row elsewhere (and without "See All").
+/// The row's first six, then the "See All" tile, on Apple TV; the whole row elsewhere (and without "See All").
 func shown<Element>(_ elements: [Element], seeAll: (() -> Void)?) -> [Element] {
     #if os(tvOS)
-    seeAll == nil ? elements : Array(elements.prefix(5))
+    seeAll == nil ? elements : Array(elements.prefix(6))
     #else
     elements
     #endif
