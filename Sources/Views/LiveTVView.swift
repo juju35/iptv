@@ -423,6 +423,10 @@ struct ChannelInfoPanel: View {
                 }
 
                 programme
+
+                // The programme on now: its summary, poster, trailers and cast (TMDB / TVmaze).
+                DetailExtras(item: channel,
+                             programme: guide.schedule(for: channel, at: Date()).first { $0.start <= Date() }?.title)
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)

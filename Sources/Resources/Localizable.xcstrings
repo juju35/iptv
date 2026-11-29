@@ -4014,28 +4014,6 @@
         }
       }
     },
-    "Optional. With a TMDB key (API key or read access token), missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) kommen fehlende Episodentitel und -beschreibungen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
-          }
-        }
-      }
-    },
     "TMDB API key" : {
       "localizations" : {
         "de" : {
@@ -4164,6 +4142,424 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld É%lld"
+          }
+        }
+      }
+    },
+    "Optional. With a TMDB key (API key or read access token), details show trailers and cast, and missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) zeigen die Details Trailer und Besetzung, und fehlende Episodentitel und -beschreibungen kommen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los detalles muestran tráileres y reparto, y los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les fiches montrent les bandes-annonces et le casting, et les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
+          }
+        }
+      }
+    },
+    "Trailers & Videos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailer & Videos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráileres y vídeos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandes-annonces et vidéos"
+          }
+        }
+      }
+    },
+    "Cast" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besetzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reparto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casting"
+          }
+        }
+      }
+    },
+    "Install the YouTube app to watch these videos." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiere die YouTube-App, um diese Videos anzusehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala la app de YouTube para ver estos vídeos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installe l'app YouTube pour voir ces vidéos."
+          }
+        }
+      }
+    },
+    "Trailer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tráiler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bande-annonce"
+          }
+        }
+      }
+    },
+    "Teaser" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaser"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaser"
+          }
+        }
+      }
+    },
+    "Clip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschnitt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extrait"
+          }
+        }
+      }
+    },
+    "Featurette" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
+          }
+        }
+      }
+    },
+    "Behind the Scenes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter den Kulissen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detrás de las cámaras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coulisses"
+          }
+        }
+      }
+    },
+    "Bloopers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outtakes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomas falsas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bêtisier"
+          }
+        }
+      }
+    },
+    "Created by %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erdacht von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creada por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création : %@"
+          }
+        }
+      }
+    },
+    "Directed by %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirigida por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réalisation : %@"
+          }
+        }
+      }
+    },
+    "Music by %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Música de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique : %@"
+          }
+        }
+      }
+    },
+    "Maximum size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Größe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño máximo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille maximale"
+          }
+        }
+      }
+    },
+    "Used" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belegt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé"
+          }
+        }
+      }
+    },
+    "Empty Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache leeren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaciar caché"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vider le cache"
+          }
+        }
+      }
+    },
+    "Metadata Cache" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metadaten-Cache"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caché de metadatos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cache des métadonnées"
+          }
+        }
+      }
+    },
+    "Answers from TMDB, TVmaze and the iTunes Store (episode titles, trailers, cast) kept for a week, so they aren't asked again. Past the maximum size, the least recently used go first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten von TMDB, TVmaze und dem iTunes Store (Episodentitel, Trailer, Besetzung) werden eine Woche lang aufbewahrt, damit sie nicht erneut abgefragt werden. Über der maximalen Größe werden die am längsten ungenutzten zuerst entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las respuestas de TMDB, TVmaze e iTunes Store (títulos de episodios, tráileres, reparto) se guardan una semana para no volver a pedirlas. Por encima del tamaño máximo, se eliminan primero las menos usadas recientemente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réponses de TMDB, TVmaze et de l'iTunes Store (titres d'épisodes, bandes-annonces, casting) sont gardées une semaine pour ne pas les redemander. Au-delà de la taille maximale, les moins utilisées récemment partent en premier."
+          }
+        }
+      }
+    },
+    "About This Programme" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über die Sendung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre el programa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos du programme"
           }
         }
       }

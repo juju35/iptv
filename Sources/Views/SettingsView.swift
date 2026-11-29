@@ -108,6 +108,8 @@ struct SettingsView: View {
 
                 TMDBSection()
 
+                MetadataCacheSection()
+
                 AudioSyncSection()
 
                 DNSSection()

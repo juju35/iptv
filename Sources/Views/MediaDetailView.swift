@@ -17,6 +17,8 @@ struct MediaDetailView: View {
     @State private var selectedSeason: Int?
     /// What's on the channel and next, from the shared guide.
     private var epg: [EPGEntry] { item.kind == .live ? guide.schedule(for: item) : [] }
+    /// A live channel: the title of what it shows now, for its programme's details.
+    private var programmeOnNow: String? { epg.last { $0.start <= Date() && $0.end > Date() }?.title }
     @State private var playback: PlaybackRequest?
     @State private var loadError: String?
     @State private var isResolving = false
@@ -62,6 +64,7 @@ struct MediaDetailView: View {
                             seasonEpisodes
                                 .padding(.top, 8)
                         }
+                        DetailExtras(item: item, programme: programmeOnNow).padding(.top, 8)
                     }
                     .padding(.horizontal)
                     .padding(.bottom, 30)
@@ -184,15 +187,6 @@ struct MediaDetailView: View {
     #else
     private static let actionMaxWidth: CGFloat? = .infinity
     #endif
-
-    /// "1:02:03" or "12:34".
-    private static func timeText(_ seconds: Double) -> String {
-        let total = Int(seconds)
-        let (hours, minutes, secs) = (total / 3600, total / 60 % 60, total % 60)
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
-            : String(format: "%d:%02d", minutes, secs)
-    }
 
     private func playButton(label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -441,6 +435,7 @@ extension MediaDetailView {
                 if item.kind == .series {
                     seasonEpisodes
                 }
+                DetailExtras(item: item, programme: programmeOnNow)
             }
             .padding(.horizontal, 80)
             .padding(.vertical, 60)

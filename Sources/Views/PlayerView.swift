@@ -156,6 +156,8 @@ struct PlayerView: View {
     @State private var engine: PlaybackEngine
     @State private var showsChannelList = false
     @State private var isAdvancing = false
+    /// The channel being opened: a newer zap replaces it, so quick zaps end on the last channel asked for.
+    @State private var zapTask: Task<Void, Never>?
 
     init(request: PlaybackRequest) {
         _request = State(initialValue: request)
@@ -236,8 +238,9 @@ struct PlayerView: View {
         showsChannelList = false
         guard channel.id != request.channel?.id else { return }
         let list = request.channelList
-        Task { @MainActor in
-            guard var next = try? await store.playbackRequest(for: channel) else { return }
+        zapTask?.cancel()
+        zapTask = Task { @MainActor in
+            guard var next = try? await store.playbackRequest(for: channel), !Task.isCancelled else { return }
             next.channelList = list
             engine = next.engine
             request = next

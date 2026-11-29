@@ -8,6 +8,9 @@ struct NowPlayingInfo: View {
     let request: PlaybackRequest
     /// Height of the poster or still; the iPhone Duo panel has room for a larger one.
     var posterHeight = Self.defaultPosterHeight
+    /// A live channel: the poster of the programme on now (TMDB, through the metadata cache), shown instead of
+    /// the channel's logo when there is one.
+    @State private var programmePoster: URL?
 
     var body: some View {
         HStack(alignment: .top, spacing: Self.artworkSpacing) {
@@ -17,11 +20,41 @@ struct NowPlayingInfo: View {
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.6), radius: 6)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: programmeOnNow) {
+            programmePoster = nil
+            guard let programmeOnNow else { return }
+            programmePoster = await TitleExtrasLoader.load(programme: programmeOnNow)?.posterURL
+        }
     }
 
-    /// The channel's logo on its tile, else the poster or episode still at its own aspect ratio.
+    /// The title of what the channel shows now (checked again whenever the view updates).
+    private var programmeOnNow: String? {
+        request.channel.flatMap { guide.current(for: $0, at: Date())?.title }
+    }
+
+    /// The programme's poster on a live channel (its logo until it comes, or without one), else the channel's logo
+    /// on its tile, else the poster or episode still at its own aspect ratio.
     @ViewBuilder private var artwork: some View {
-        if let channel = request.channel {
+        if let channel = request.channel, let poster = programmePoster {
+            RemoteImage(url: poster, maxPixelSize: 400) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                ChannelLogo(channel: channel)
+                    .frame(width: Self.logoSize.width, height: Self.logoSize.height)
+            }
+            // Half again as tall as `posterHeight`: a portrait poster, otherwise narrow beside the text.
+            .frame(maxWidth: posterHeight * 16 / 9 * 1.5, maxHeight: posterHeight * 1.5)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            // The channel stays in sight: its logo on the poster's corner.
+            .overlay(alignment: .bottomTrailing) {
+                ChannelLogo(channel: channel)
+                    .frame(width: Self.logoSize.width * 0.6, height: Self.logoSize.height * 0.6)
+                    .shadow(color: .black.opacity(0.5), radius: 4)
+                    .offset(x: Self.logoSize.width * 0.12, y: Self.logoSize.height * 0.12)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.trailing, Self.logoSize.width * 0.12)
+        } else if let channel = request.channel {
             ChannelLogo(channel: channel)
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
         } else if let url = request.artworkURL ?? request.fallbackArtworkURL {
@@ -37,7 +70,8 @@ struct NowPlayingInfo: View {
                         .aspectRatio(Theme.posterAspect, contentMode: .fit)
                 }
             }
-            .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight)
+            // As large as a live programme's poster.
+            .frame(maxWidth: posterHeight * 16 / 9 * 1.5, maxHeight: posterHeight * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .fixedSize(horizontal: true, vertical: false)
         }

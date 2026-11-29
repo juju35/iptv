@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.0
+
+### Added
+- Fiches films et séries : rangée « Bandes-annonces et vidéos » (TMDB, bandes-annonces en premier, dans la
+  langue de l'app d'abord ; YouTube ou Vimeo, l'app YouTube sur Apple TV) et rangée « Casting » (photos, rôles),
+  avec la réalisation ou la création et la musique. Clé TMDB nécessaire ; sans clé, le casting des séries vient
+  de TVmaze.
+- Direct : sur la fiche d'une chaîne et dans le panneau de l'écran Direct, le programme en cours avec son
+  résumé, son affiche, ses bandes-annonces et son casting (film ou série de ce titre exact sur TMDB ; casting
+  TVmaze sans clé). Dans le lecteur, l'affiche du programme en cours remplace le logo de la chaîne.
+- Cache local des réponses TMDB, TVmaze et iTunes (une semaine) : taille maximale réglable, taille utilisée et
+  bouton pour le vider dans Réglages › Cache des métadonnées.
+
+### Fixed
+- Réglages iCloud (DNS chiffré, clé TMDB, guide de secours) : un appareil qui n'avait pas encore reçu un
+  changement ne renvoie plus son ancienne valeur par-dessus ; seuls les réglages changés sur l'appareil partent
+  vers iCloud, et un DNS changé ailleurs s'applique tout de suite.
+- Direct : plantage en passant vite d'une chaîne à l'autre (aperçu de l'écran Direct, zapping dans le lecteur).
+  Le lecteur VLC d'une chaîne quittée est gardé jusqu'à son arrêt complet au lieu d'être libéré en plein arrêt,
+  le lecteur n'en crée plus un à chaque rafraîchissement de l'écran, et des zaps rapides finissent sur la
+  dernière chaîne demandée.
+
 ## 1.6.3
 
 ### Removed

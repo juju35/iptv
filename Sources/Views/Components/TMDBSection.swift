@@ -40,9 +40,9 @@ struct TMDBSection: View {
                 case nil: EmptyView()
                 }
                 Text("""
-                    Optional. With a TMDB key (API key or read access token), missing episode titles and summaries \
-                    come from TMDB in the app's language first, then from the iTunes Store and TVmaze. \
-                    Synced through iCloud.
+                    Optional. With a TMDB key (API key or read access token), details show trailers and cast, and \
+                    missing episode titles and summaries come from TMDB in the app's language first, then from the \
+                    iTunes Store and TVmaze. Synced through iCloud.
                     """)
             }
         }
