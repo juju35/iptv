@@ -132,7 +132,10 @@ struct LiveTVView: View {
                 .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
             Divider().overlay(.white.opacity(0.08))
             if let channel = highlighted ?? channels.first {
-                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError) {
+                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
+                                 // From the tap until the player is gone: between the request and the player's
+                                 // appearance, a preview starting again took the decoder (sound, no picture).
+                                 pausesPreview: resolvingID != nil || playback != nil) {
                     watch(channel)
                 }
                 .id(channel.id)
@@ -368,6 +371,8 @@ struct ChannelInfoPanel: View {
     let channel: MediaItem
     let isResolving: Bool
     let error: String?
+    /// A player is on its way or on screen: the preview lets go of the stream.
+    let pausesPreview: Bool
     let onWatch: () -> Void
 
     @State private var isLoadingEPG = true
@@ -375,7 +380,7 @@ struct ChannelInfoPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ChannelPreview(channel: channel, isPaused: isResolving, onWatch: onWatch)
+                ChannelPreview(channel: channel, isPaused: pausesPreview, onWatch: onWatch)
                     .frame(maxWidth: 520)
 
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
