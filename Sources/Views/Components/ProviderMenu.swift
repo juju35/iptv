@@ -34,19 +34,44 @@ extension View {
 
 #if os(tvOS)
 extension View {
-    /// Apple TV: the switcher level with the tab bar at the top right, set on the tab view itself so it
-    /// doesn't move while a tab's content lays out (on each screen it briefly showed lower).
-    /// Shown on every tab, Search included.
-    /// `isEnabled` false at launch: the focus goes to the Home tab rather than to the switcher.
+    /// Apple TV: search (a magnifying glass) and the switcher level with the tab bar at the top right, set on
+    /// the tab view itself so they don't move while a tab's content lays out (on each screen they briefly
+    /// showed lower). Shown on every tab.
+    /// `isEnabled` false at launch: the focus goes to the Home tab rather than to these buttons.
     func tvProviderSwitcher(isEnabled: Bool = true) -> some View {
         overlay {
             // Same inset from the top and the right edge as the tab bar from the top.
-            ProviderMenu()
-                .disabled(!isEnabled)
-                .padding(.top, 53)
-                .padding(.trailing, 53)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .ignoresSafeArea()
+            HStack(spacing: 24) {
+                TVSearchButton()
+                ProviderMenu()
+            }
+            .disabled(!isEnabled)
+            .padding(.top, 53)
+            .padding(.trailing, 53)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .ignoresSafeArea()
+        }
+    }
+}
+#endif
+
+#if os(tvOS)
+/// Apple TV's search: a magnifying glass beside the provider switcher, opening the search screen over the tabs.
+private struct TVSearchButton: View {
+    /// Screenshot mode: `-demoScreen search` opens it.
+    @State private var isSearching = Demo.isOn && Demo.screen == .search
+
+    var body: some View {
+        Button {
+            isSearching = true
+        } label: {
+            Image(systemName: "magnifyingglass")
+        }
+        .accessibilityLabel("Search")
+        .fullScreenCover(isPresented: $isSearching) {
+            // Opaque: a full-screen cover is transparent on Apple TV and the tab showed through.
+            SearchView()
+                .background(Theme.background.ignoresSafeArea())
         }
     }
 }
