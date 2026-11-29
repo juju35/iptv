@@ -3,6 +3,8 @@
 ## 1.6.2
 
 ### Added
+- Séries : titres et résumés d'épisodes manquants complétés depuis l'iTunes Store (FR) puis TVmaze, sans clé,
+  gardés une semaine.
 - Guide de secours : un guide XMLTV public (xmltvfr.fr, « Complet » par défaut, ou France, TNT, une adresse
   personnalisée, ou désactivé dans Réglages › Guide de secours) comble ce que les guides du fournisseur omettent,
   dont le programme en cours qu'il ne liste plus. Téléchargé compressé une fois par 12 h, lu en flux, chaînes
