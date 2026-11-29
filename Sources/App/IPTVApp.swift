@@ -98,10 +98,6 @@ struct MainTabView: View {
                 #endif
                 .tabItem { Label("Home", systemImage: "house.fill") }
                 .tag(MainTab.home)
-            LiveTVView()
-                .id(resets[.live, default: 0])
-                .tabItem { Label("Live TV", systemImage: "tv") }
-                .tag(MainTab.live)
             // No empty tabs: a provider with no movies or no series doesn't get their tab.
             if !store.missingKinds.contains(.movie) {
                 BrowseView(kind: .movie, title: String(localized: "Movies"))
@@ -115,6 +111,11 @@ struct MainTabView: View {
                     .tabItem { Label("Series", systemImage: "play.rectangle.on.rectangle") }
                     .tag(MainTab.series)
             }
+            // After the on-demand tabs.
+            LiveTVView()
+                .id(resets[.live, default: 0])
+                .tabItem { Label("Live TV", systemImage: "tv") }
+                .tag(MainTab.live)
             #if !os(tvOS)
             // Apple TV opens Settings from the provider menu: the tab bar keeps to content.
             SettingsView()

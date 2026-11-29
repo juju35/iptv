@@ -67,6 +67,7 @@
 
 ### Changed
 - Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
+- Onglets : Direct passe après Films et Séries.
 - Apple TV : la recherche n'est plus un onglet, c'est une loupe en haut à droite, à gauche du bouton des
   fournisseurs.
 - Direct : la première liste du fournisseur est sélectionnée en arrivant sur l'onglet (au lieu de « Toutes
