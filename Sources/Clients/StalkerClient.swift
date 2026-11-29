@@ -200,7 +200,10 @@ final class StalkerClient: IPTVClient {
             seasons[season] = await episodes(of: entry, seasonId: seasonId, season: season, series: item)
                 .sorted { $0.episode < $1.episode }
         }
-        return SeriesDetail(item: item, seasons: seasons.filter { !$0.value.isEmpty })
+        // Portals copy the series' or the season's description into its episodes: that's not theirs.
+        let others = [item.plot] + seasonEntries.map { $0["description"] as? String }
+        let cleaned = EpisodeText.removingSharedPlots(seasons.filter { !$0.value.isEmpty }, others: others)
+        return SeriesDetail(item: item, seasons: cleaned)
     }
 
     /// Episodes of a season: either listed inline (`series: [1, 2, …]`, played through the season's cmd)
@@ -211,9 +214,10 @@ final class StalkerClient: IPTVClient {
         let inline = ((seasonEntry["series"] as? [Any]) ?? []).compactMap { Int("\($0)") }
         if !inline.isEmpty, let cmd = seasonEntry["cmd"] as? String, !cmd.isEmpty {
             return inline.map { number in
-                Episode(id: "\(seasonId)-\(number)", title: String(localized: "Episode \(number)"), season: season, episode: number,
-                        plot: seasonEntry["description"] as? String, posterURL: poster,
-                        playbackRef: "\(cmd)|episode=\(number)", containerExtension: nil)
+                // Only the numbers: titles and summaries are looked up by `EpisodeMetadata`.
+                Episode(id: "\(seasonId)-\(number)", title: String(localized: "Episode \(number)"), season: season,
+                        episode: number, plot: nil, posterURL: poster,
+                        playbackRef: "\(cmd)|episode=\(number)", containerExtension: nil, titleIsGeneric: true)
             }
         }
 
@@ -224,15 +228,17 @@ final class StalkerClient: IPTVClient {
             let name = entry["name"] as? String
             let number = (entry["series_number"]).flatMap { Int("\($0)") }
                 ?? name.flatMap(Self.episodeNumber(inName:)) ?? index + 1
+            let ownTitle = EpisodeText.title(fromName: name, series: EpisodeMetadata.searchName(item.name, year: nil).0)
             return Episode(
                 id: id,
-                title: name ?? "Episode \(number)",
+                title: ownTitle ?? String(localized: "Episode \(number)"),
                 season: season,
                 episode: number,
-                plot: entry["description"] as? String,
+                plot: XtreamClient.meaningful(entry["description"]),
                 posterURL: (entry["screenshot_uri"] as? String).flatMap { self.absoluteURL($0) } ?? poster,
                 playbackRef: cmd,
-                containerExtension: nil
+                containerExtension: nil,
+                titleIsGeneric: ownTitle == nil
             )
         }
     }
