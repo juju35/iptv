@@ -32,7 +32,8 @@
   passer à un autre fournisseur ou de continuer sans attendre
 
 ### Fixed
-- Apple TV : les chaînes 4K / HEVC (nom ou liste) passent par VLC ; le lecteur système n'en jouait que le son.
+- Apple TV : toutes les chaînes en direct passent par VLC, comme sur iPhone et iPad ; le lecteur système en
+  jouait certaines (dont les 4K) sans l'image.
 - Films, séries et recherche : « Tout » n'affiche plus ce que contiennent les listes masquées par leur langue
   (« EN | Films » avec l'anglais masqué), même quand le titre porte une autre étiquette (« MULTi »).
 - Reprise des séries via iCloud : la progression n'emporte plus le résumé de la série dans chaque épisode et

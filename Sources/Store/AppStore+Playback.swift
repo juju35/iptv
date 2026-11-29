@@ -22,15 +22,16 @@ extension AppStore {
         if item.kind != .live { request.summary = item.plot }
         if item.kind == .live {
             request.channel = item
-            #if os(iOS)
-            // Live channels play in VLC on iPhone and iPad, like movies and series often do: same controls
-            // for everything (channel bar, tap to show), whatever the stream's format.
+            #if os(iOS) || os(tvOS)
+            // Live channels play in VLC on iPhone, iPad and Apple TV, like movies and series often do: same
+            // controls for everything (channel bar, zapping), whatever the stream's format. Apple TV's system
+            // player also played some channels' sound on a black picture.
             request.engine = .vlc
             #endif
         }
         // 4K channels are HEVC in MPEG-TS HLS segments, which AVFoundation doesn't decode (HLS HEVC needs fMP4):
         // the sound plays on a black picture without failing, so the system player never falls back. VLC plays
-        // them (Apple TV and Mac; iPhone and iPad play every channel in VLC). Movies and series play fine.
+        // them (Mac; iPhone, iPad and Apple TV play every channel in VLC). Movies and series play fine.
         if item.kind == .live, isHEVC(item) { request.engine = .vlc }
         return request
     }
