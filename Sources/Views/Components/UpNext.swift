@@ -63,7 +63,10 @@ struct UpNextButton: View {
     @State private var remaining: Double?
 
     var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group's modifiers go to its content, and without a prompt there is none, so the
+        // task that watches the time would never run.
+        ZStack(alignment: .bottomTrailing) {
+            Color.clear.allowsHitTesting(false)
             if showsPrompt, let upNext, let remaining, remaining <= 30 {
                 #if os(tvOS)
                 label(upNext.episode, icon: "chevron.down.circle.fill")
