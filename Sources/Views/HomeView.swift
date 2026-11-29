@@ -21,7 +21,7 @@ struct HomeRow: Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// Landing page: Continue Watching, then each kind's Top 10 and lists (movies, then series), then My List.
+/// Landing page: Continue Watching, My List, then each kind's Top 10 and lists (movies, then series).
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var layout: HomeLayoutStore
@@ -114,9 +114,16 @@ struct HomeView: View {
             ErrorBanner(message: error) { Task { await store.reload(force: true) } }
         }
 
-        // Continue Watching, then each kind's Top 10 and its lists (movies, then series), then My List.
+        // Continue Watching, My List, then each kind's Top 10 and its lists (movies, then series).
         ContinueWatchingRow(entries: store.continueWatching(nil), posterWidth: rowPosterWidth) {
             selection = DetailSelection(item: $0)
+        }
+
+        let favorites = store.favorites(nil).filter { $0.kind != .live }
+        if !favorites.isEmpty {
+            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth) {
+                selection = DetailSelection(item: $0)
+            }
         }
 
         ForEach(rows) { row in
@@ -126,12 +133,6 @@ struct HomeView: View {
             }
         }
 
-        let favorites = store.favorites(nil).filter { $0.kind != .live }
-        if !favorites.isEmpty {
-            MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth) {
-                selection = DetailSelection(item: $0)
-            }
-        }
     }
 
     // MARK: - Rows
