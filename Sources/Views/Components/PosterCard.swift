@@ -120,6 +120,9 @@ struct MediaRow: View {
                         .focused($focusedID, equals: item.id)
                         #endif
                     }
+                    #if os(tvOS)
+                    if let onSeeAll { SeeAllTile(width: posterWidth, action: onSeeAll) }
+                    #endif
                 }
                 .padding(.horizontal)
                 #if os(tvOS)
@@ -174,6 +177,29 @@ struct RowHeader: View {
     }
 }
 
+#if os(tvOS)
+/// "See All" at the end of a row on Apple TV, where the row's title can't take the focus.
+private struct SeeAllTile: View {
+    let width: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 14) {
+                Image(systemName: "square.grid.2x2.fill")
+                    .font(.system(size: width * 0.2))
+                Text("See All")
+                    .font(.callout.weight(.semibold))
+            }
+            .foregroundStyle(.white)
+            .frame(width: width, height: width / Theme.posterAspect)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius))
+        }
+        .lockupButtonStyle()
+    }
+}
+#endif
+
 /// Movies and series being watched, with their progress; hidden when empty.
 struct ContinueWatchingRow: View {
     let entries: [ContinueWatchingEntry]
@@ -203,6 +229,9 @@ struct ContinueWatchingRow: View {
                             .focused($focusedID, equals: entry.item.id)
                             #endif
                         }
+                        #if os(tvOS)
+                        if let onSeeAll { SeeAllTile(width: posterWidth, action: onSeeAll) }
+                        #endif
                     }
                     .padding(.horizontal)
                     #if os(tvOS)
