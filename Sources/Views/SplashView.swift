@@ -23,6 +23,8 @@ struct SplashView: View {
                     .background(.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .padding(.bottom, Self.bottomInset)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    // Close to the bottom edge, under the TV's stand.
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
         .contentShape(Rectangle())
@@ -74,10 +76,10 @@ struct SplashView: View {
 
     #if os(tvOS)
     private static let spacing: CGFloat = 36
-    private static let bottomInset: CGFloat = 70
+    private static let bottomInset: CGFloat = 24
     #else
     private static let spacing: CGFloat = 22
-    private static let bottomInset: CGFloat = 50
+    private static let bottomInset: CGFloat = 16
     #endif
 }
 
