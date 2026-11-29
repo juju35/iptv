@@ -78,21 +78,20 @@ private struct AppMark: View {
     private static let frame = Color(red: 0.96, green: 0.93, blue: 1)
     private static let window = CGRect(x: 226, y: 312, width: 572, height: 400)
     private struct Star {
-        let x: CGFloat
-        let y: CGFloat
+        let centre: CGPoint
         let radius: CGFloat
         var opacity = 1.0
     }
 
     /// Some of the icon's stars.
     private static let stars: [Star] = [
-        Star(x: 571, y: 407, radius: 4, opacity: 0.9), Star(x: 289, y: 367, radius: 2, opacity: 0.7),
-        Star(x: 299, y: 589, radius: 2, opacity: 0.5), Star(x: 328, y: 552, radius: 4, opacity: 0.5),
-        Star(x: 486, y: 376, radius: 4, opacity: 0.5), Star(x: 366, y: 444, radius: 2, opacity: 0.9),
-        Star(x: 646, y: 355, radius: 2, opacity: 0.5), Star(x: 376, y: 478, radius: 4, opacity: 0.5),
-        Star(x: 360, y: 622, radius: 3, opacity: 0.9), Star(x: 425, y: 382, radius: 2, opacity: 0.7),
-        Star(x: 677, y: 490, radius: 4, opacity: 0.9), Star(x: 704, y: 515, radius: 3, opacity: 0.5),
-        Star(x: 547, y: 598, radius: 4, opacity: 0.7),
+        Star(centre: CGPoint(x: 571, y: 407), radius: 4, opacity: 0.9), Star(centre: CGPoint(x: 289, y: 367), radius: 2, opacity: 0.7),
+        Star(centre: CGPoint(x: 299, y: 589), radius: 2, opacity: 0.5), Star(centre: CGPoint(x: 328, y: 552), radius: 4, opacity: 0.5),
+        Star(centre: CGPoint(x: 486, y: 376), radius: 4, opacity: 0.5), Star(centre: CGPoint(x: 366, y: 444), radius: 2, opacity: 0.9),
+        Star(centre: CGPoint(x: 646, y: 355), radius: 2, opacity: 0.5), Star(centre: CGPoint(x: 376, y: 478), radius: 4, opacity: 0.5),
+        Star(centre: CGPoint(x: 360, y: 622), radius: 3, opacity: 0.9), Star(centre: CGPoint(x: 425, y: 382), radius: 2, opacity: 0.7),
+        Star(centre: CGPoint(x: 677, y: 490), radius: 4, opacity: 0.9), Star(centre: CGPoint(x: 704, y: 515), radius: 3, opacity: 0.5),
+        Star(centre: CGPoint(x: 547, y: 598), radius: 4, opacity: 0.7),
     ]
     private static let constellation: [CGPoint] = [CGPoint(x: 450, y: 440), CGPoint(x: 450, y: 600),
                                                    CGPoint(x: 590, y: 520)]
@@ -143,7 +142,7 @@ private struct AppMark: View {
     /// The window's night, in the window's own coordinates.
     private func sky(_ unit: CGFloat) -> some View {
         let origin = Self.window.origin
-        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - origin.x) * unit, y: (y - origin.y) * unit) }
+        func point(_ px: CGFloat, _ py: CGFloat) -> CGPoint { CGPoint(x: (px - origin.x) * unit, y: (py - origin.y) * unit) }
         return ZStack(alignment: .topLeading) {
             RadialGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.44), Color(red: 0.04, green: 0.02, blue: 0.13)],
                            center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: 520 * unit)
@@ -151,7 +150,7 @@ private struct AppMark: View {
                 let star = Self.stars[index]
                 Circle().fill(.white.opacity(star.opacity))
                     .frame(width: star.radius * 2 * unit, height: star.radius * 2 * unit)
-                    .position(point(star.x, star.y))
+                    .position(point(star.centre.x, star.centre.y))
             }
             // The crescent: a pale disc, half hidden by one the colour of the sky.
             Circle().fill(Color(red: 0.95, green: 0.91, blue: 1)).frame(width: 92 * unit, height: 92 * unit)
@@ -178,7 +177,7 @@ private struct AppMark: View {
                 Circle().fill(.white)
                     .frame(width: dot.radius * 2 * unit, height: dot.radius * 2 * unit)
                     .shadow(color: .white.opacity(0.8), radius: 6 * unit)
-                    .position(point(dot.x, dot.y))
+                    .position(point(dot.centre.x, dot.centre.y))
             }
         }
     }
