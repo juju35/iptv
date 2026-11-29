@@ -290,13 +290,19 @@ extension MediaDetailView {
     private func loadDetails() async {
         guard let provider = store.selectedProvider else { return }
         let client = store.client(for: provider)
-        if item.kind == .series {
-            detail = try? await client.seriesDetail(for: item)
-            // Titles and summaries the panel left out, from public catalogues (shown once found).
-            if let loaded = detail {
-                let completed = await EpisodeMetadata.complete(loaded)
-                if detail?.item.id == loaded.item.id { detail = completed }
+        if item.kind == .series, let loaded = try? await client.seriesDetail(for: item) {
+            // Titles and summaries the panel left out, from TMDB / public catalogues. The episodes wait for them
+            // so their titles don't change under the user's eyes, unless that takes long: then the panel's come
+            // first and the found ones replace them.
+            let completion = Task { await EpisodeMetadata.complete(loaded) }
+            let fallback = Task {
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled, detail == nil { detail = loaded }
             }
+            let completed = await completion.value
+            fallback.cancel()
+            guard !Task.isCancelled else { return }
+            detail = completed
         }
         if item.kind == .movie, item.plot?.isEmpty ?? true {
             loadedPlot = try? await client.plot(for: item)
