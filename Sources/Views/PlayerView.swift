@@ -154,6 +154,10 @@ struct PlayerView: View {
     @State private var isAdvancing = false
 
     init(request: PlaybackRequest) {
+        upNextLog.notice("""
+            player: \(request.episodes.count) episodes, playing \(request.progress?.episodeId ?? "-", privacy: .public), \
+            next \(request.nextEpisode?.id ?? "none", privacy: .public), engine \(String(describing: request.engine))
+            """)
         _request = State(initialValue: request)
         _engine = State(initialValue: request.engine)
     }
