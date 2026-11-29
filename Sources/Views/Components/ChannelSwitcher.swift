@@ -108,7 +108,8 @@ struct ChannelListPanel: View {
         }
         .frame(width: Theme.channelListMinWidth + 40)
         .frame(maxHeight: .infinity)
-        .background(.ultraThinMaterial)
+        // The screens' background, in the icon's colours, rather than a grey material over the picture.
+        .background(AppBackdrop())
         .foregroundStyle(.white)
         #if os(tvOS)
         // Menu closes the list, back to the player.
