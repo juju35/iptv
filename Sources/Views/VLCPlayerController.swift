@@ -1,7 +1,6 @@
 import Observation
 #if !os(macOS)
-// The audio session; iOS gets it through VLCKit too, so the analyzer reads it as unused there.
-// swiftlint:disable:next unused_import
+// The audio session.
 import AVFAudio
 #endif
 // VLCKitSPM only re-exports MobileVLCKit / TVVLCKit / VLCKit (@_exported), which the analyzer

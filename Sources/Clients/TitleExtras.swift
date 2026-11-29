@@ -11,8 +11,6 @@ struct TitleExtras: Equatable {
     /// TMDB's summary and poster: shown for a live programme, whose guide often has neither.
     var overview: String?
     var posterURL: URL?
-
-    var isEmpty: Bool { videos.isEmpty && cast.isEmpty && credits == nil && overview == nil }
 }
 
 struct TitleVideo: Identifiable, Equatable {
@@ -30,8 +28,10 @@ struct TitleVideo: Identifiable, Equatable {
         isYouTube ? URL(string: "https://www.youtube.com/watch?v=\(id)") : URL(string: "https://vimeo.com/\(id)")
     }
 
+    #if os(tvOS)
     /// Apple TV: the YouTube app (no browser there).
     var appURL: URL? { isYouTube ? URL(string: "youtube://watch/\(id)") : nil }
+    #endif
 
     var thumbnailURL: URL? { isYouTube ? URL(string: "https://img.youtube.com/vi/\(id)/hqdefault.jpg") : nil }
 
