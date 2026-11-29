@@ -10,14 +10,12 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            AppBackdrop()
+            // The icon across the whole screen: its gradient edge to edge, no tile around the TV.
+            AppMark.gradient.ignoresSafeArea()
             GeometryReader { proxy in
-                // The icon taking the screen, the status over its lower edge rather than below it (which left the
-                // icon half the screen's height).
-                let side = min(proxy.size.width * 0.92, proxy.size.height * 0.86)
-                AppMark()
+                let side = min(proxy.size.width, proxy.size.height) * 1.05
+                AppMark(showsTile: false)
                     .frame(width: side, height: side)
-                    .shadow(color: .black.opacity(0.35), radius: side * 0.06, y: side * 0.04)
                     .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 status
                     .padding(Self.spacing / 2)
@@ -87,6 +85,14 @@ struct SplashView: View {
 /// gradient, its screen a window on a starry night (crescent moon, hills), the play glyph traced by a constellation.
 /// Positions from `design/render_icons.py`, in the icon's 1024-point space.
 private struct AppMark: View {
+    /// The icon's rounded tile; off on the splash, where its gradient fills the screen.
+    var showsTile = true
+
+    static let gradient = LinearGradient(colors: [Color(red: 0.18, green: 0.10, blue: 0.54),
+                                                  Color(red: 0.36, green: 0.17, blue: 0.85),
+                                                  Color(red: 0.71, green: 0.48, blue: 1.0)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing)
+
     private static let frame = Color(red: 0.96, green: 0.93, blue: 1)
     private static let window = CGRect(x: 226, y: 312, width: 572, height: 400)
     private struct Star {
@@ -112,11 +118,9 @@ private struct AppMark: View {
         GeometryReader { proxy in
             let unit = proxy.size.width / 1024
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 230 * unit, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(red: 0.18, green: 0.10, blue: 0.54),
-                                                  Color(red: 0.36, green: 0.17, blue: 0.85),
-                                                  Color(red: 0.71, green: 0.48, blue: 1.0)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                if showsTile {
+                    RoundedRectangle(cornerRadius: 230 * unit, style: .continuous).fill(Self.gradient)
+                }
                 antennas(unit)
                 RoundedRectangle(cornerRadius: 132 * unit, style: .continuous)
                     .fill(Self.frame)
