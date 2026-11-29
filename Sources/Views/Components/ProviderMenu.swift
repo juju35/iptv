@@ -60,6 +60,9 @@ private struct TVTopButtons: View {
 
     var body: some View {
         HStack(spacing: 24) {
+            // Left from search: the focus engine doesn't find the tab bar there by itself.
+            TabBarFocusGuide()
+                .frame(width: 40, height: buttonHeight)
             TVSearchButton()
             ProviderMenu()
                 .menuStyle(.button)
@@ -119,6 +122,58 @@ private struct TabBarLikeButtonStyle: ButtonStyle {
     }
 }
 
+/// An invisible focus guide left of the search button that hands the focus to the tab bar (its selected tab).
+/// Off while the focus is in the bar, so moving right from the bar still reaches the search button.
+private struct TabBarFocusGuide: UIViewRepresentable {
+    func makeUIView(context: Context) -> GuideView { GuideView() }
+
+    func updateUIView(_ view: GuideView, context: Context) {}
+
+    final class GuideView: UIView {
+        private let guide = UIFocusGuide()
+        private var observer: NSObjectProtocol?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            addLayoutGuide(guide)
+            NSLayoutConstraint.activate([
+                guide.leadingAnchor.constraint(equalTo: leadingAnchor),
+                guide.trailingAnchor.constraint(equalTo: trailingAnchor),
+                guide.topAnchor.constraint(equalTo: topAnchor),
+                guide.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+            observer = NotificationCenter.default.addObserver(
+                forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+            ) { [weak self] note in
+                let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+                let next = context?.nextFocusedItem as? UIView
+                MainActor.assumeIsolated { self?.update(focused: next) }
+            }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        deinit {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            update(focused: nil)
+        }
+
+        private func update(focused: UIView?) {
+            guard let tabBar = TabBarFocus.windowAndTabBar()?.1 else {
+                guide.isEnabled = false
+                return
+            }
+            guide.preferredFocusEnvironments = [tabBar]
+            guide.isEnabled = !(focused?.isDescendant(of: tabBar) ?? false)
+        }
+    }
+}
+
 /// Apple TV's search: a magnifying glass beside the provider switcher, opening the search screen over the tabs.
 private struct TVSearchButton: View {
     /// Screenshot mode: `-demoScreen search` opens it.
@@ -131,9 +186,6 @@ private struct TVSearchButton: View {
             Image(systemName: "magnifyingglass")
         }
         .accessibilityLabel("Search")
-        .onMoveCommand { direction in
-            if direction == .left { TabBarFocus.focusLastTab() }
-        }
         .fullScreenCover(isPresented: $isSearching) {
             // Opaque: a full-screen cover is transparent on Apple TV and the tab showed through.
             SearchView()

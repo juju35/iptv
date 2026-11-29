@@ -207,19 +207,8 @@ enum TabBarFocus {
         return frames.dropFirst().reduce(first) { $0.union($1) }
     }
 
-    /// Moves the focus to the tab bar's last tab: left from the search button, which the focus engine doesn't
-    /// link to the bar by itself.
     @MainActor
-    static func focusLastTab() {
-        guard let found = windowAndTabBar(), let focusSystem = UIFocusSystem.focusSystem(for: found.0) else { return }
-        let (window, tabBar) = found
-        let last = buttons(of: tabBar).max { $0.convert($0.bounds, to: window).minX < $1.convert($1.bounds, to: window).minX }
-        focusSystem.requestFocusUpdate(to: last ?? tabBar)
-        focusSystem.updateFocusIfNeeded()
-    }
-
-    @MainActor
-    private static func windowAndTabBar() -> (UIWindow, UITabBar)? {
+    static func windowAndTabBar() -> (UIWindow, UITabBar)? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         guard let window = windows.first(where: \.isKeyWindow) ?? windows.first, let tabBar = tabBar(in: window)
         else { return nil }
