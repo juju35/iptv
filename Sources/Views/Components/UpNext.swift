@@ -1,8 +1,4 @@
 import SwiftUI
-import os
-
-/// TEMPORARY diagnostics: why the next episode prompt doesn't show (macOS).
-let upNextLog = Logger(subsystem: "me.jstephan.iptv", category: "UpNext")
 
 /// Going on to the series' next episode, the following season's first after a season's last.
 struct UpNextAction: Equatable {
@@ -88,21 +84,11 @@ struct UpNextButton: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .animation(.easeOut(duration: 0.3), value: remaining.map { $0 <= 30 })
         .task(id: upNext?.episode.id) {
-            upNextLog.notice("prompt: next \(upNext?.episode.id ?? "none", privacy: .public)")
             guard upNext != nil else { return }
-            var ticks = 0
             while !Task.isCancelled {
-                let current = sample()
-                remaining = current.flatMap { sample in
+                remaining = sample().flatMap { sample in
                     sample.duration.isFinite && sample.duration > 60 ? sample.duration - sample.position : nil
                 }
-                if ticks % 10 == 0 {
-                    upNextLog.notice("""
-                        sample \(String(describing: current), privacy: .public) \
-                        remaining \(String(describing: remaining), privacy: .public)
-                        """)
-                }
-                ticks += 1
                 try? await Task.sleep(for: .seconds(1))
             }
         }

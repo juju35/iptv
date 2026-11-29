@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3
+
+### Removed
+- Logs de diagnostic temporaires : la requête `get_series_info` (avec les identifiants Xtream) et le suivi du
+  bouton « Épisode suivant ».
+
 ## 1.6.2
 
 ### Added
