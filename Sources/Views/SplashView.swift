@@ -12,17 +12,19 @@ struct SplashView: View {
         ZStack {
             AppBackdrop()
             GeometryReader { proxy in
-                VStack(spacing: Self.spacing) {
-                    Spacer(minLength: 0)
-                    // The icon taking the screen: nine tenths of its width, two thirds of its height at most.
-                    let side = min(proxy.size.width * 0.9, proxy.size.height * 0.66)
-                    AppMark()
-                        .frame(width: side, height: side)
-                        .shadow(color: .black.opacity(0.35), radius: side * 0.06, y: side * 0.04)
-                    status
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity)
+                // The icon taking the screen, the status over its lower edge rather than below it (which left the
+                // icon half the screen's height).
+                let side = min(proxy.size.width * 0.92, proxy.size.height * 0.86)
+                AppMark()
+                    .frame(width: side, height: side)
+                    .shadow(color: .black.opacity(0.35), radius: side * 0.06, y: side * 0.04)
+                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                status
+                    .padding(Self.spacing / 2)
+                    // Readable over the icon's lower edge.
+                    .background(.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.bottom, Self.bottomInset)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
         }
         .contentShape(Rectangle())
@@ -74,8 +76,10 @@ struct SplashView: View {
 
     #if os(tvOS)
     private static let spacing: CGFloat = 36
+    private static let bottomInset: CGFloat = 70
     #else
     private static let spacing: CGFloat = 22
+    private static let bottomInset: CGFloat = 50
     #endif
 }
 
