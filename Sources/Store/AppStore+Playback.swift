@@ -1,10 +1,8 @@
 import Foundation
 
 extension AppStore {
-    #if os(macOS)
-    /// Live qualities streamed in HEVC, which only the VLC engine plays on macOS.
-    private static let vlcOnlyLiveQualities: Set<String> = ["8K", "4K", "HEVC"]
-    #endif
+    /// Qualities streamed in HEVC.
+    private static let hevcQualities: Set<String> = ["8K", "4K", "HEVC"]
 
     /// Resolves the stream URL of `item` (or of one of its episodes, through `ref`) for the player.
     func playbackRequest(for item: MediaItem, ref: String? = nil, containerExtension: String? = nil,
@@ -28,14 +26,23 @@ extension AppStore {
             // Live channels play in VLC on iPhone and iPad, like movies and series often do: same controls
             // for everything (channel bar, tap to show), whatever the stream's format.
             request.engine = .vlc
-            #elseif os(macOS)
-            // 4K channels are HEVC in MPEG-TS HLS segments, which AVFoundation doesn't decode (HLS HEVC needs fMP4):
-            // the system player stays black without failing, so it never falls back. VLC plays them.
-            if let quality = ContentTags.quality(of: item.name), Self.vlcOnlyLiveQualities.contains(quality) {
-                request.engine = .vlc
-            }
             #endif
         }
+        // 4K channels are HEVC in MPEG-TS HLS segments, which AVFoundation doesn't decode (HLS HEVC needs fMP4):
+        // the sound plays on a black picture without failing, so the system player never falls back. VLC plays
+        // them (Apple TV and Mac; iPhone and iPad play every channel in VLC). Movies and series play fine.
+        if item.kind == .live, isHEVC(item) { request.engine = .vlc }
         return request
+    }
+
+    /// Whether the channel's name or one of its lists says 4K, 8K or HEVC ("FR | 4K", "TF1 2160p", "FHD HEVC").
+    private func isHEVC(_ item: MediaItem) -> Bool {
+        if let quality = ContentTags.quality(of: item.name), Self.hevcQualities.contains(quality) { return true }
+        // "FHD HEVC" reads as FHD (the highest tag wins), yet it's HEVC.
+        if ["HEVC", "H265", "H.265"].contains(where: item.name.localizedCaseInsensitiveContains) { return true }
+        let lists = categories(for: item.kind).filter { item.categoryIds.contains($0.id) }
+        return lists.contains { list in
+            ContentTags.quality(of: list.name).map(Self.hevcQualities.contains) ?? false
+        }
     }
 }
