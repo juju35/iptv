@@ -8,12 +8,14 @@ import SwiftUI
 /// - Select or Play/Pause: pause / resume (and show the bar)
 /// - Left / right: back / forward 10 seconds
 /// - Up / down: previous / next channel when zapping through a list, else show the bar
+/// - Down in an episode's last 30 seconds: next episode (see `UpNextButton`)
 /// - Menu: hide the bar, or leave the player when it's hidden or paused
 struct TVTransportOverlay: View {
     let controller: VLCPlayerController
     let request: PlaybackRequest
     let switcher: ChannelSwitcher?
     let onClose: () -> Void
+    @Environment(\.upNext) private var upNext
 
     @State private var isVisible = true
     @State private var hideTask: Task<Void, Never>?
@@ -127,7 +129,13 @@ struct TVTransportOverlay: View {
         case .up:
             if let switcher { switcher.previous() } else { show() }
         case .down:
-            if let switcher { switcher.next() } else { show() }
+            if let switcher {
+                switcher.next()
+            } else if let upNext, isNearEnd(controller.progressSample) {
+                upNext.play()
+            } else {
+                show()
+            }
         @unknown default:
             show()
         }
