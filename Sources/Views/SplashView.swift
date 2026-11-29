@@ -61,11 +61,11 @@ struct SplashView: View {
     }
 
     #if os(tvOS)
-    private static let markSize: CGFloat = 220
+    private static let markSize: CGFloat = 380
     private static let spacing: CGFloat = 36
     private static let titleFont = Font.largeTitle.weight(.bold)
     #else
-    private static let markSize: CGFloat = 120
+    private static let markSize: CGFloat = 200
     private static let spacing: CGFloat = 22
     private static let titleFont = Font.title.weight(.bold)
     #endif
