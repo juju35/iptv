@@ -95,7 +95,7 @@ struct FoldControlsPanel: View {
         VStack(spacing: 24) {
             if let request {
                 HStack(alignment: .top) {
-                    NowPlayingInfo(request: request)
+                    NowPlayingInfo(request: request, posterHeight: 170)
                     closeButton
                 }
             } else {

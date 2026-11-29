@@ -6,6 +6,8 @@ import SwiftUI
 struct NowPlayingInfo: View {
     @EnvironmentObject private var guide: EPGStore
     let request: PlaybackRequest
+    /// Height of the poster or still; the iPhone Duo panel has room for a larger one.
+    var posterHeight = Self.defaultPosterHeight
 
     var body: some View {
         HStack(alignment: .top, spacing: Self.artworkSpacing) {
@@ -35,7 +37,7 @@ struct NowPlayingInfo: View {
                         .aspectRatio(Theme.posterAspect, contentMode: .fit)
                 }
             }
-            .frame(maxWidth: Self.posterHeight * 16 / 9, maxHeight: Self.posterHeight)
+            .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .fixedSize(horizontal: true, vertical: false)
         }
@@ -135,7 +137,7 @@ struct NowPlayingInfo: View {
     private static let badgeFont = Font.caption.weight(.heavy)
     private static let progressWidth: CGFloat = 360
     private static let logoSize = CGSize(width: 180, height: 108)
-    private static let posterHeight: CGFloat = 180
+    static let defaultPosterHeight: CGFloat = 180
     private static let artworkSpacing: CGFloat = 28
     private static let descriptionWidth: CGFloat = 900
     private static let summaryLines = 2
@@ -147,7 +149,7 @@ struct NowPlayingInfo: View {
     private static let badgeFont = Font.caption2.weight(.heavy)
     private static let progressWidth: CGFloat = 220
     private static let logoSize = CGSize(width: 96, height: 58)
-    private static let posterHeight: CGFloat = 96
+    static let defaultPosterHeight: CGFloat = 96
     private static let artworkSpacing: CGFloat = 14
     private static let descriptionWidth: CGFloat = 520
     private static let summaryLines = 3
