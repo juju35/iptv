@@ -191,8 +191,8 @@ private struct AppMark: View {
             let end = corners[(side + 1) % 3]
             for step in 0..<4 {
                 let fraction = CGFloat(step) / 4
-                dots.append(Star(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction,
-                                 radius: step == 0 ? 11 : 7))
+                let centre = CGPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction)
+                dots.append(Star(centre: centre, radius: step == 0 ? 11 : 7))
             }
         }
         return dots
