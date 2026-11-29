@@ -41,12 +41,15 @@ struct RootView: View {
             OnboardingView()
         } else {
             MainTabView()
-                // Not focusable nor usable under the splash (Apple TV's focus would move behind it).
+                // Not focusable nor usable under the splash (Apple TV's focus would move behind it), and not
+                // seen either: the tab bar and the provider button stayed visible around it.
                 .disabled(store.isPreparing)
-                // Covers the app (and takes its touches) until the provider's lists are on screen.
+                .opacity(store.isPreparing ? 0 : 1)
+                // Covers the whole screen (and takes its touches) until the provider's lists are on screen.
                 .overlay {
                     if store.isPreparing {
                         SplashView(provider: store.selectedProvider)
+                            .ignoresSafeArea()
                             .transition(.opacity)
                     }
                 }

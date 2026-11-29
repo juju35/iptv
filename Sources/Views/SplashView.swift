@@ -11,13 +11,32 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             AppBackdrop()
-            VStack(spacing: Self.spacing) {
-                AppMark()
-                    .frame(width: Self.markSize, height: Self.markSize)
-                Text(verbatim: "IPTV")
-                    .font(Self.titleFont)
-                    .foregroundStyle(.white)
-                VStack(spacing: 10) {
+            GeometryReader { proxy in
+                VStack(spacing: Self.spacing) {
+                    Spacer(minLength: 0)
+                    // The icon taking the screen: nine tenths of its width, two thirds of its height at most.
+                    let side = min(proxy.size.width * 0.9, proxy.size.height * 0.66)
+                    AppMark()
+                        .frame(width: side, height: side)
+                        .shadow(color: .black.opacity(0.35), radius: side * 0.06, y: side * 0.04)
+                    status
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .contentShape(Rectangle())
+        .task(id: provider?.id) {
+            offersWayOut = false
+            try? await Task.sleep(for: .seconds(6))
+            withAnimation { offersWayOut = true }
+        }
+    }
+
+    /// The provider loading, and after a while the way out.
+    private var status: some View {
+        VStack(spacing: Self.spacing) {
+            VStack(spacing: 10) {
                     ProgressView()
                         .tint(.white)
                     if let provider {
@@ -29,17 +48,10 @@ struct SplashView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
                 }
-                if offersWayOut {
-                    wayOut
-                        .transition(.opacity)
-                }
+            if offersWayOut {
+                wayOut
+                    .transition(.opacity)
             }
-        }
-        .contentShape(Rectangle())
-        .task(id: provider?.id) {
-            offersWayOut = false
-            try? await Task.sleep(for: .seconds(6))
-            withAnimation { offersWayOut = true }
         }
     }
 
@@ -61,13 +73,9 @@ struct SplashView: View {
     }
 
     #if os(tvOS)
-    private static let markSize: CGFloat = 380
     private static let spacing: CGFloat = 36
-    private static let titleFont = Font.largeTitle.weight(.bold)
     #else
-    private static let markSize: CGFloat = 200
     private static let spacing: CGFloat = 22
-    private static let titleFont = Font.title.weight(.bold)
     #endif
 }
 
