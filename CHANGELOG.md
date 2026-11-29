@@ -70,7 +70,8 @@
 - Onglets : Direct passe après Films et Séries.
 - Accueil : Reprendre d'abord, puis le Top 10 des films et les listes de films choisies dans les réglages,
   puis le Top 10 des séries et leurs listes ; Ma liste en dernier. Le Top 10 prend les dix premiers titres du
-  fournisseur quand il ne note pas assez de titres.
+  fournisseur quand il ne note pas assez de titres. Plus de titre mis en avant au-dessus (bandeau, ou fond qui
+  suivait le focus sur Apple TV).
 - Apple TV : l'onglet Recherche passe en dernier et n'affiche plus qu'une loupe ; le bouton des fournisseurs
   est aligné sur la barre d'onglets, avec son style (Liquid Glass sur tvOS 26).
 - Direct : la première liste du fournisseur est sélectionnée en arrivant sur l'onglet (au lieu de « Toutes

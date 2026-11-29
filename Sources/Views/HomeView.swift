@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What Home presents: a title's detail, possibly starting it straight away (the banner's Play).
+/// What Home presents: a title's detail, possibly starting it straight away.
 struct DetailSelection: Identifiable {
     let item: MediaItem
     var autoplay = false
@@ -21,8 +21,7 @@ struct HomeRow: Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// Landing page: a featured title, then Continue Watching, My List, the movie and series lists
-/// and their Top 10. On Apple TV, the billboard above the rows follows the focused poster.
+/// Landing page: Continue Watching, then each kind's Top 10 and lists (movies, then series), then My List.
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var layout: HomeLayoutStore
@@ -30,12 +29,6 @@ struct HomeView: View {
     @State private var seeAll: HomeRow?
 
     @State private var rows: [HomeRow] = []
-    @State private var hero: MediaItem?
-    #if os(tvOS)
-    /// The poster under the focus, and (a moment later, so quick moves don't flicker) the billboard's title.
-    @State private var focused: MediaItem?
-    @State private var billboard: MediaItem?
-    #endif
 
     private static let rowLength = 25
 
@@ -91,29 +84,30 @@ struct HomeView: View {
             // In place of Home only: the tabs and the provider switcher stay.
             HomeSkeleton(posterWidth: rowPosterWidth)
         } else {
-            #if os(tvOS)
-            tvContent
-            #else
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 26) {
-                    if let hero {
-                        HeroBanner(item: hero,
-                                   onPlay: { selection = DetailSelection(item: hero, autoplay: true) },
-                                   onInfo: { selection = DetailSelection(item: hero) })
-                    }
+                LazyVStack(alignment: .leading, spacing: Self.rowSpacing) {
                     shelves
                 }
-                .padding(.bottom, 40)
+                .padding(.top, Self.topPadding)
+                .padding(.bottom, Self.bottomPadding)
             }
-            #if os(iOS)
-            // The banner runs under the navigation bar, which stays clear until the page scrolls.
-            .ignoresSafeArea(edges: hero == nil ? Edge.Set() : .top)
-            #endif
+            #if os(tvOS)
+            .scrollClipDisabled()
             #endif
         }
     }
 
-    /// Everything under the banner.
+    #if os(tvOS)
+    private static let rowSpacing: CGFloat = 10
+    private static let topPadding: CGFloat = 40
+    private static let bottomPadding: CGFloat = 60
+    #else
+    private static let rowSpacing: CGFloat = 26
+    private static let topPadding: CGFloat = 8
+    private static let bottomPadding: CGFloat = 40
+    #endif
+
+    /// The rows.
     @ViewBuilder
     private var shelves: some View {
         if let error = store.lastError {
@@ -144,16 +138,6 @@ struct HomeView: View {
 
     private func rebuild() {
         rows = Self.buildRows(store: store, layout: layout)
-        // Keep the featured title while it is still in the catalogue: it doesn't change under the user.
-        let candidates = (store.movieItems + store.seriesItems).filter { $0.posterURL != nil }
-        if hero.map({ current in candidates.contains { $0.id == current.id } }) != true {
-            let withPlot = candidates.prefix(200).filter { !($0.plot?.isEmpty ?? true) }
-            hero = withPlot.randomElement() ?? candidates.prefix(50).randomElement()
-                ?? store.movieItems.first ?? store.seriesItems.first
-        }
-        #if os(tvOS)
-        if billboard == nil || focused == nil { billboard = rows.first?.items.first ?? hero }
-        #endif
     }
 
     /// For movies then series: the Top 10, then the lists chosen in Settings › Home lists (else the first six movie
@@ -213,107 +197,6 @@ struct HomeView: View {
     }
 }
 
-// MARK: - Apple TV billboard
-
-#if os(tvOS)
-extension HomeView {
-    /// The focused title's artwork across the top of the screen, its name and summary over it, the rows below.
-    private var tvContent: some View {
-        ZStack(alignment: .topLeading) {
-            TVBillboardBackdrop(item: billboard)
-            VStack(alignment: .leading, spacing: 0) {
-                TVBillboardInfo(item: billboard)
-                    .frame(maxWidth: .infinity, minHeight: 360, maxHeight: 360, alignment: .bottomLeading)
-                    .padding(.horizontal, 80)
-                    // Room between the summary and the first row's title.
-                    .padding(.bottom, 40)
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        shelves
-                    }
-                    .padding(.bottom, 60)
-                }
-                .scrollClipDisabled()
-            }
-        }
-        .environment(\.lockupFocusAction, LockupFocusAction { focused = $0 })
-        .task(id: focused?.id) {
-            guard let focused else { return }
-            // Settles before swapping the artwork: sliding along a row doesn't reload it for each poster.
-            try? await Task.sleep(for: .milliseconds(220))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.35)) { billboard = focused }
-        }
-    }
-}
-
-private struct TVBillboardBackdrop: View {
-    let item: MediaItem?
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .topTrailing) {
-                Theme.background
-                if let item {
-                    RemoteImage(url: item.posterURL, maxPixelSize: 1000) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: {
-                        GeneratedArtwork(title: item.name, kind: item.kind, showsTitle: false)
-                    }
-                    .frame(width: proxy.size.width * 0.68, height: proxy.size.height * 0.62)
-                    .clipped()
-                    // Faded on its own left and bottom edges: no seam where the artwork starts.
-                    .mask {
-                        LinearGradient(stops: [.init(color: .clear, location: 0),
-                                               .init(color: .black, location: 0.45)],
-                                       startPoint: .leading, endPoint: .trailing)
-                            .mask {
-                                LinearGradient(stops: [.init(color: .black, location: 0.55),
-                                                       .init(color: .clear, location: 1)],
-                                               startPoint: .top, endPoint: .bottom)
-                            }
-                    }
-                    .id(item.id)
-                    .transition(.opacity)
-                }
-                // A little darker behind the text, so it reads over light artwork.
-                LinearGradient(stops: [.init(color: Theme.background.opacity(0.7), location: 0.3),
-                                       .init(color: .clear, location: 0.65)],
-                               startPoint: .leading, endPoint: .trailing)
-            }
-        }
-        .ignoresSafeArea()
-    }
-}
-
-private struct TVBillboardInfo: View {
-    @EnvironmentObject private var store: AppStore
-    let item: MediaItem?
-
-    var body: some View {
-        if let item {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(item.name)
-                    .font(.title.weight(.bold))
-                    .lineLimit(2)
-                Text(item.metadataLine(category: store.categoryName(item.categoryId, kind: item.kind)))
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.75))
-                if let plot = item.plot, !plot.isEmpty {
-                    Text(plot)
-                        .font(.callout)
-                        .foregroundStyle(.white.opacity(0.75))
-                        .lineLimit(3)
-                }
-            }
-            .frame(maxWidth: 900, alignment: .leading)
-            .id(item.id)
-            .transition(.opacity)
-        }
-    }
-}
-#endif
-
 // MARK: - See All
 
 /// A Home row's whole list, as a grid of posters.
@@ -347,104 +230,6 @@ private struct HomeListGrid: View {
             let all = store.items(for: row.kind)
             items = row.categoryId.map { id in all.filter { $0.belongs(to: id) } } ?? all
         }
-    }
-}
-
-// MARK: - Banner
-
-#if !os(tvOS)
-/// The featured title across the top of Home: artwork, name, genre line, Play / My List / More Info.
-struct HeroBanner: View {
-    @EnvironmentObject private var store: AppStore
-    let item: MediaItem
-    let onPlay: () -> Void
-    let onInfo: () -> Void
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            RemoteImage(url: item.posterURL, maxPixelSize: 1200) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                // The row poster, already in memory, until the sharper one arrives.
-                RemoteImage(url: item.posterURL) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    GeneratedArtwork(title: item.name, kind: item.kind, showsTitle: false)
-                }
-            }
-            .frame(height: Theme.heroHeight)
-            .frame(maxWidth: .infinity)
-            .clipped()
-
-            // Dark at the top for the bar, into the page at the bottom.
-            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.25))
-            LinearGradient(stops: [.init(color: .clear, location: 0.35),
-                                   .init(color: Theme.background.opacity(0.85), location: 0.78),
-                                   .init(color: Theme.background, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-
-            VStack(spacing: 12) {
-                Text(item.name)
-                    .font(.system(.largeTitle, design: .default).weight(.heavy))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .shadow(color: .black.opacity(0.5), radius: 8)
-                Text(item.metadataLine(category: store.categoryName(item.categoryId, kind: item.kind)))
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .lineLimit(1)
-                HStack(spacing: 10) {
-                    Button(action: onPlay) {
-                        Label("Play", systemImage: "play.fill")
-                            .font(.headline)
-                            .frame(minWidth: 110)
-                            .padding(.vertical, 9)
-                    }
-                    .primaryActionStyle()
-                    myListButton
-                    Button(action: onInfo) {
-                        Label("More Info", systemImage: "info.circle")
-                            .labelStyle(.iconOnly)
-                            .font(.headline)
-                            .padding(.vertical, 9)
-                    }
-                    .secondaryActionStyle()
-                    .accessibilityLabel("More Info")
-                }
-                .sensoryFeedback(.selection, trigger: store.isFavorite(item))
-            }
-            .frame(maxWidth: 560)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-        }
-        .frame(height: Theme.heroHeight)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onInfo)
-    }
-
-    private var myListButton: some View {
-        let isFavorite = store.isFavorite(item)
-        return Button { store.toggleFavorite(item) } label: {
-            Label("My List", systemImage: isFavorite ? "checkmark" : "plus")
-                .font(.headline)
-                .contentTransition(.symbolEffect(.replace))
-                .padding(.vertical, 9)
-        }
-        .secondaryActionStyle()
-        .accessibilityLabel(isFavorite ? "Remove from My List" : "Add to My List")
-    }
-}
-#endif
-
-extension MediaItem {
-    /// "2025 · ★ 7.3 · Drama": the line of facts under a title.
-    func metadataLine(category: String) -> String {
-        var parts: [String] = []
-        if let year, !year.isEmpty { parts.append(year) }
-        if let rating, rating > 0 { parts.append("★ " + String(format: "%.1f", rating)) }
-        if !category.isEmpty { parts.append(category) }
-        return parts.joined(separator: " · ")
     }
 }
 
