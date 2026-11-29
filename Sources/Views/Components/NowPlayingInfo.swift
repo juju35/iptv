@@ -44,7 +44,15 @@ struct NowPlayingInfo: View {
             }
             .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight)
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            // The channel stays in sight: its logo on the poster's corner.
+            .overlay(alignment: .bottomTrailing) {
+                ChannelLogo(channel: channel)
+                    .frame(width: Self.logoSize.width * 0.6, height: Self.logoSize.height * 0.6)
+                    .shadow(color: .black.opacity(0.5), radius: 4)
+                    .offset(x: Self.logoSize.width * 0.12, y: Self.logoSize.height * 0.12)
+            }
             .fixedSize(horizontal: true, vertical: false)
+            .padding(.trailing, Self.logoSize.width * 0.12)
         } else if let channel = request.channel {
             ChannelLogo(channel: channel)
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
