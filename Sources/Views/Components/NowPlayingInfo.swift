@@ -42,8 +42,8 @@ struct NowPlayingInfo: View {
                 ChannelLogo(channel: channel)
                     .frame(width: Self.logoSize.width, height: Self.logoSize.height)
             }
-            // Half again as tall as the other artwork: a portrait poster, otherwise narrow beside the text.
-            .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight * 1.5)
+            // Half again as tall as `posterHeight`: a portrait poster, otherwise narrow beside the text.
+            .frame(maxWidth: posterHeight * 16 / 9 * 1.5, maxHeight: posterHeight * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             // The channel stays in sight: its logo on the poster's corner.
             .overlay(alignment: .bottomTrailing) {
@@ -70,7 +70,8 @@ struct NowPlayingInfo: View {
                         .aspectRatio(Theme.posterAspect, contentMode: .fit)
                 }
             }
-            .frame(maxWidth: posterHeight * 16 / 9, maxHeight: posterHeight)
+            // As large as a live programme's poster.
+            .frame(maxWidth: posterHeight * 16 / 9 * 1.5, maxHeight: posterHeight * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .fixedSize(horizontal: true, vertical: false)
         }
