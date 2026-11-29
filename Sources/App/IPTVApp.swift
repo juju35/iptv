@@ -41,10 +41,16 @@ struct RootView: View {
             OnboardingView()
         } else {
             MainTabView()
+                #if os(macOS)
+                // The Mac hides its window toolbar (tabs, provider button) under the splash, as during playback
+                // (`MainTabView`); disabling or fading the tab view as well lost the toolbar for good after a
+                // provider switch. The splash covers the content and takes the clicks.
+                #else
                 // Not focusable nor usable under the splash (Apple TV's focus would move behind it), and not
                 // seen either: the tab bar and the provider button stayed visible around it.
                 .disabled(store.isPreparing)
                 .opacity(store.isPreparing ? 0 : 1)
+                #endif
                 // Covers the whole screen (and takes its touches) until the provider's lists are on screen.
                 .overlay {
                     if store.isPreparing {
