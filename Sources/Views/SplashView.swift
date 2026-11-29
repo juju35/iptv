@@ -142,7 +142,7 @@ private struct AppMark: View {
     /// The window's night, in the window's own coordinates.
     private func sky(_ unit: CGFloat) -> some View {
         let origin = Self.window.origin
-        func point(_ px: CGFloat, _ py: CGFloat) -> CGPoint { CGPoint(x: (px - origin.x) * unit, y: (py - origin.y) * unit) }
+        func point(_ left: CGFloat, _ top: CGFloat) -> CGPoint { CGPoint(x: (left - origin.x) * unit, y: (top - origin.y) * unit) }
         return ZStack(alignment: .topLeading) {
             RadialGradient(colors: [Color(red: 0.16, green: 0.08, blue: 0.44), Color(red: 0.04, green: 0.02, blue: 0.13)],
                            center: UnitPoint(x: 0.5, y: 0.1), startRadius: 0, endRadius: 520 * unit)
