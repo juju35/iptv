@@ -66,6 +66,7 @@
   au lieu d'une copie figée qui ignorait le guide court quand le guide complet n'avait pas le programme en cours
 
 ### Changed
+- Versions minimales : iOS / iPadOS 18, tvOS 18, macOS 15 (au lieu de 17 / 17 / 14).
 - Direct : la liste « Vus récemment » est retirée (et sa place libérée dans iCloud).
 - Onglets : Direct passe après Films et Séries.
 - Apple TV : les affiches de Films et Séries sont celles de l'Accueil (même taille, même focus), et partout la
