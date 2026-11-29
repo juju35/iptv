@@ -3,6 +3,9 @@
 ## 1.6.2
 
 ### Added
+- Lecteur VLC : glisser la tête de lecture (barre sur iPhone et iPad, iPhone Duo compris ; balayage de la
+  télécommande sur Apple TV quand la lecture est en pause) ne déplace que l'indicateur, la lecture s'y place
+  quand on arrête de bouger.
 - Séries : bouton discret « Épisode suivant » en bas à droite 30 s avant la fin, et passage automatique à
   l'épisode suivant à la fin (premier épisode de la saison suivante après le dernier d'une saison) ; les 30
   dernières secondes comptent comme vu. Sur Apple TV : bouton du lecteur système, ou flèche bas avec VLC.
