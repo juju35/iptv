@@ -49,6 +49,15 @@ struct TVTransportOverlay: View {
                 show()
             }
 
+            // The veil, full screen as on the iPhone and the system player's: only faded with the bar, never
+            // resized, so the bar's text stays readable on any picture.
+            LinearGradient(stops: [.init(color: .clear, location: 0.3),
+                                   .init(color: .black.opacity(0.6), location: 0.6),
+                                   .init(color: .black.opacity(0.88), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .opacity(isVisible ? 1 : 0)
+                .allowsHitTesting(false)
+
             if isVisible {
                 bar.transition(.opacity)
             }
@@ -129,9 +138,6 @@ struct TVTransportOverlay: View {
         .padding(.top, 160)
         .padding(.bottom, 70)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-        )
     }
 
     private func skipBadge(_ seconds: Int) -> some View {
