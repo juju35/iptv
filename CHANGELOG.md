@@ -9,7 +9,7 @@
   de TVmaze.
 - Direct : sur la fiche d'une chaîne et dans le panneau de l'écran Direct, le programme en cours avec son
   résumé, son affiche, ses bandes-annonces et son casting (film ou série de ce titre exact sur TMDB ; casting
-  TVmaze sans clé).
+  TVmaze sans clé). Dans le lecteur, l'affiche du programme en cours remplace le logo de la chaîne.
 - Cache local des réponses TMDB, TVmaze et iTunes (une semaine) : taille maximale réglable, taille utilisée et
   bouton pour le vider dans Réglages › Cache des métadonnées.
 
