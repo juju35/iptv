@@ -175,7 +175,8 @@ struct MainTabView: View {
             }
         }
         // The title bar and tabs stay hidden for the whole playback: only the player's own controls show.
-        .toolbar(windowPlayback != nil ? .hidden : .automatic, for: .windowToolbar)
+        // Hidden under the splash too: its tabs and the provider button showed above it.
+        .toolbar(windowPlayback != nil || store.isPreparing ? .hidden : .automatic, for: .windowToolbar)
         #endif
         #if os(iOS)
         // Screenshot mode: `-demoScreen player` shows the player's fold layout over the tabs.
