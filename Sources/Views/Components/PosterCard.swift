@@ -103,6 +103,7 @@ struct MediaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            let onSeeAll = seeAll(self.onSeeAll, count: items.count)
             RowHeader(title: title, onSeeAll: onSeeAll)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: isRanked ? LockupMetrics.rowSpacing * 0.6 : LockupMetrics.rowSpacing) {
@@ -177,10 +178,18 @@ struct RowHeader: View {
     }
 }
 
+/// Titles a row shows before its "See All" tile on Apple TV.
+let rowPreviewCount = 6
+
+/// "See All" only for a row longer than what it shows: nothing more to see otherwise.
+func seeAll(_ action: (() -> Void)?, count: Int) -> (() -> Void)? {
+    count > rowPreviewCount ? action : nil
+}
+
 /// The row's first six, then the "See All" tile, on Apple TV; the whole row elsewhere (and without "See All").
 func shown<Element>(_ elements: [Element], seeAll: (() -> Void)?) -> [Element] {
     #if os(tvOS)
-    seeAll == nil ? elements : Array(elements.prefix(6))
+    seeAll == nil ? elements : Array(elements.prefix(rowPreviewCount))
     #else
     elements
     #endif
@@ -232,6 +241,7 @@ struct ContinueWatchingRow: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
+                let onSeeAll = seeAll(self.onSeeAll, count: entries.count)
                 RowHeader(title: String(localized: "Continue Watching"), onSeeAll: onSeeAll)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: LockupMetrics.rowSpacing) {

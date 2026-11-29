@@ -66,7 +66,7 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
     /// The "See All" tile's id in a row (not an item id: those are `<provider>-<kind>-<id>`).
     private static let seeAllID = "#see-all"
     /// Titles shown in Continue Watching and My List before the "See All" tile.
-    private static let rowLimit = 6
+    private static let rowLimit = rowPreviewCount
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -156,7 +156,8 @@ final class TVPosterGridController: UIViewController, UICollectionViewDelegate,
         // Duplicate ids would crash the diffable data source.
         var seen = Set<String>()
         var unique = ids.filter { seen.insert($0).inserted }
-        if seeAll { unique = Array(unique.prefix(Self.rowLimit)) + [Self.seeAllID] }
+        // Only for a row longer than what it shows.
+        if seeAll, unique.count > Self.rowLimit { unique = Array(unique.prefix(Self.rowLimit)) + [Self.seeAllID] }
         snapshot.appendItems(unique.map { Row(section: section, id: $0) })
     }
 
