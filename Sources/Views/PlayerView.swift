@@ -187,6 +187,8 @@ struct PlayerView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: showsChannelList)
+        .onAppear { store.playersShown += 1 }
+        .onDisappear { store.playersShown -= 1 }
         .task {
             // Reports in to the portal while playing (Stalker), whichever engine plays.
             while !Task.isCancelled {

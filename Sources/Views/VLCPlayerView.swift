@@ -19,7 +19,7 @@ private final class VLCDrawableView: NSView {
     }
 }
 
-private struct VLCVideoSurface: NSViewRepresentable {
+struct VLCVideoSurface: NSViewRepresentable {
     let controller: VLCPlayerController
 
     func makeNSView(context: Context) -> NSView {
@@ -34,7 +34,7 @@ private struct VLCVideoSurface: NSViewRepresentable {
 }
 #else
 /// Hosts the controller's persistent `videoView`; the newest surface takes it.
-private struct VLCVideoSurface: UIViewRepresentable {
+struct VLCVideoSurface: UIViewRepresentable {
     let controller: VLCPlayerController
 
     func makeUIView(context: Context) -> UIView {

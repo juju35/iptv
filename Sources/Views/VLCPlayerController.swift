@@ -28,6 +28,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private(set) var isBuffering = true
     private(set) var isSeekable = false
     private(set) var errorMessage: String?
+    /// The stream has a picture (radios don't): Live TV's preview keeps the logo until then.
+    private(set) var hasVideo = false
     /// Played to the end (the next episode then starts), not stopped by closing the player.
     private(set) var didEnd = false
     @ObservationIgnored private var isStopping = false
@@ -56,28 +58,32 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         #endif
     }
 
-    func start(_ request: PlaybackRequest) {
+    /// `muted`: a silent preview (Live TV's channel panel), which leaves the audio session alone.
+    func start(_ request: PlaybackRequest, muted: Bool = false) {
         startTask?.cancel()
         startTask = Task {
             #if !os(macOS)
-            // A movie-playback session makes VLC's audio output read the route's latency (AirPods,
-            // Bluetooth speakers, AirPlay) and play the sound that much earlier, so it stays on the
-            // picture: set before VLC opens its output. Off the main thread (flagged as a hang risk).
-            await Task.detached(priority: .userInitiated) {
-                try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-                try? AVAudioSession.sharedInstance().setActive(true)
-            }.value
+            if !muted {
+                // A movie-playback session makes VLC's audio output read the route's latency (AirPods,
+                // Bluetooth speakers, AirPlay) and play the sound that much earlier, so it stays on the
+                // picture: set before VLC opens its output. Off the main thread (flagged as a hang risk).
+                await Task.detached(priority: .userInitiated) {
+                    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                }.value
+            }
             #endif
             let url = await EncryptedDNS.playableByVLC(request.url)
             guard !Task.isCancelled else { return }
-            play(url, request: request)
+            play(url, request: request, muted: muted)
         }
     }
 
     @ObservationIgnored private var startTask: Task<Void, Never>?
 
-    private func play(_ url: URL, request: PlaybackRequest) {
+    private func play(_ url: URL, request: PlaybackRequest, muted: Bool) {
         let media = VLCMedia(url: url)
+        if muted { media.addOption(":no-audio") }
         // A bigger buffer rides out the hiccups of IPTV servers instead of freezing on them.
         media.addOption(":network-caching=3000")
         media.addOption(":live-caching=3000")
@@ -199,6 +205,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
 
     private func syncTime() {
         isBuffering = false
+        if !hasVideo, player.hasVideoOut { hasVideo = true }
         if player.isSeekable {
             wasSeekable = true
             position = player.position

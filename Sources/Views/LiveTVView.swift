@@ -375,8 +375,7 @@ struct ChannelInfoPanel: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ChannelLogo(channel: channel)
-                    .aspectRatio(16 / 9, contentMode: .fit)
+                ChannelPreview(channel: channel, isPaused: isResolving, onWatch: onWatch)
                     .frame(maxWidth: 520)
 
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

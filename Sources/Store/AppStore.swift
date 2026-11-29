@@ -82,6 +82,9 @@ final class AppStore: ObservableObject {
     @Published private(set) var favoriteIDs: [String] = []
     private let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)
 
+    /// Players on screen: Live TV's preview stops meanwhile, providers often allow a single stream at a time.
+    @Published var playersShown = 0
+
     /// Subscription details by provider, refreshed when Settings opens and kept between launches.
     @Published var accountInfo: [Provider.ID: AccountInfo] =
         (UserDefaults.standard.data(forKey: "iptv.accountInfo"))

@@ -3,6 +3,9 @@
 ## 1.6.2
 
 ### Added
+- Direct (iPad, Mac, Apple TV, iPhone Duo) : la chaîne sélectionnée joue en aperçu muet à la place de son logo
+  dans le panneau de droite ; il s'arrête pendant la lecture en plein écran (une seule connexion), un toucher
+  ouvre le lecteur.
 - Lecteur VLC : glisser la tête de lecture (barre sur iPhone et iPad, iPhone Duo compris ; balayage de la
   télécommande sur Apple TV quand la lecture est en pause) ne déplace que l'indicateur, la lecture s'y place
   quand on arrête de bouger.
