@@ -3991,6 +3991,116 @@
           }
         }
       }
+    },
+    "Episode details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodendetails"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles de episodios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails des épisodes"
+          }
+        }
+      }
+    },
+    "Key accepted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel akzeptiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave aceptada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé acceptée."
+          }
+        }
+      }
+    },
+    "Optional. With a TMDB key (API key or read access token), missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) kommen fehlende Episodentitel und -beschreibungen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
+          }
+        }
+      }
+    },
+    "TMDB API key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB-API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de TMDB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d'API TMDB"
+          }
+        }
+      }
+    },
+    "TMDB refused this key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB hat diesen Schlüssel abgelehnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB ha rechazado esta clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB a refusé cette clé."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

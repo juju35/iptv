@@ -3,8 +3,10 @@
 ## 1.6.2
 
 ### Added
-- Séries : titres et résumés d'épisodes manquants complétés depuis l'iTunes Store (FR) puis TVmaze, sans clé,
-  gardés une semaine.
+- Séries : titres et résumés d'épisodes manquants complétés depuis TMDB (clé facultative dans Réglages › Détails
+  des épisodes, dans la langue de l'app), puis l'iTunes Store (FR) et TVmaze, sans clé ; gardés une semaine.
+- Réglages synchronisés via iCloud : clé TMDB, DNS chiffré et guide de secours (le décalage audio reste propre à
+  chaque appareil).
 - Guide de secours : un guide XMLTV public (xmltvfr.fr, « Complet » par défaut, ou France, TNT, une adresse
   personnalisée, ou désactivé dans Réglages › Guide de secours) comble ce que les guides du fournisseur omettent,
   dont le programme en cours qu'il ne liste plus. Téléchargé compressé une fois par 12 h, lu en flux, chaînes

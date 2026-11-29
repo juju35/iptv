@@ -1,8 +1,8 @@
 import Foundation
 
-/// Episode titles and summaries the panel left out, from public catalogues that need no key: the French
-/// iTunes Store first (French titles and summaries, for the series it sells), then TVmaze (English, most
-/// series). Only fills gaps: what the panel gives is kept. Kept a week on the device.
+/// Episode titles and summaries the panel left out: from TMDB in the app's language when the user gave a key in
+/// Settings, then from catalogues that need none — the French iTunes Store (for the series it sells), then
+/// TVmaze (English, most series). Only fills gaps: what the panel gives is kept. Kept a week on the device.
 enum EpisodeMetadata {
     struct Info: Codable {
         var title: String?
@@ -44,24 +44,38 @@ enum EpisodeMetadata {
     }
 
     private static func catalogue(name: String, year: String?, seasons: Set<Int>) async -> Catalogue {
-        let key = "\(name.lowercased())-\(year ?? "")"
+        let tmdbKey = TMDB.apiKey
+        // A key added later must not be hidden by what was found without it.
+        let key = "\(name.lowercased())-\(year ?? "")\(tmdbKey == nil ? "" : "-tmdb")"
         if let cached = await Cache.load(key: key) { return cached }
-        var result = await iTunes(name: name, seasons: seasons)
-        let missing = seasons.contains { season in
-            (result[season] ?? [:]).isEmpty || (result[season] ?? [:]).values.contains { $0.summary == nil }
+        var result: Catalogue = [:]
+        if let tmdbKey {
+            merge(await TMDB.catalogue(name: name, year: year, seasons: seasons, key: tmdbKey), into: &result)
         }
-        if missing {
-            for (season, episodes) in await tvMaze(name: name, year: year) {
-                for (number, info) in episodes {
-                    var merged = result[season]?[number] ?? Info()
-                    merged.title = merged.title ?? info.title
-                    merged.summary = merged.summary ?? info.summary
-                    result[season, default: [:]][number] = merged
-                }
-            }
-        }
+        if isMissing(seasons, in: result) { merge(await iTunes(name: name, seasons: seasons), into: &result) }
+        if isMissing(seasons, in: result) { merge(await tvMaze(name: name, year: year), into: &result) }
         Cache.save(result, key: key)
         return result
+    }
+
+    /// Whether a wanted season has no episode, or an episode without a title or summary.
+    private static func isMissing(_ seasons: Set<Int>, in catalogue: Catalogue) -> Bool {
+        seasons.contains { season in
+            let episodes = catalogue[season] ?? [:]
+            return episodes.isEmpty || episodes.values.contains { $0.title == nil || $0.summary == nil }
+        }
+    }
+
+    /// Adds what `other` knows that `catalogue` doesn't, without replacing anything.
+    private static func merge(_ other: Catalogue, into catalogue: inout Catalogue) {
+        for (season, episodes) in other {
+            for (number, info) in episodes {
+                var merged = catalogue[season]?[number] ?? Info()
+                merged.title = merged.title ?? info.title
+                merged.summary = merged.summary ?? info.summary
+                catalogue[season, default: [:]][number] = merged
+            }
+        }
     }
 
     // MARK: - iTunes Store (France)
@@ -147,26 +161,27 @@ enum EpisodeMetadata {
     // MARK: - Helpers
 
     /// A real title, not "Episode 3" / "Épisode 3".
-    private static func meaningfulTitle(_ title: String?) -> String? {
+    static func meaningfulTitle(_ title: String?) -> String? {
         guard let title = XtreamClient.meaningful(title) else { return nil }
         return title.range(of: #"(?i)^[ée]pisode\s*\d+$"#, options: .regularExpression) == nil ? title : nil
     }
 
-    private static func key(_ text: String) -> String {
+    static func key(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(String.init).joined()
     }
 
-    private static func fetch(_ url: URL) async -> Data? {
+    static func fetch(_ url: URL, bearer: String? = nil) async -> Data? {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return data
     }
 
-    private static func json(_ url: URL) async -> [String: Any]? {
-        guard let data = await fetch(url) else { return nil }
+    static func json(_ url: URL, bearer: String? = nil) async -> [String: Any]? {
+        guard let data = await fetch(url, bearer: bearer) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 

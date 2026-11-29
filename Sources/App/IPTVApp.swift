@@ -7,6 +7,7 @@ struct IPTVApp: App {
     @StateObject private var homeLayout = HomeLayoutStore()
 
     init() {
+        CloudSettings.shared.start()
         EncryptedDNS.apply()
     }
 

@@ -106,6 +106,8 @@ struct SettingsView: View {
 
                 FallbackGuideSection()
 
+                TMDBSection()
+
                 AudioSyncSection()
 
                 DNSSection()
