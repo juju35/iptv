@@ -147,12 +147,13 @@ struct FoldControlsPanel: View {
 
     /// Poster, still or logo, letterboxed in a small rounded tile.
     private func thumbnail(_ url: URL) -> some View {
-        AsyncImage(url: url) { phase in
-            if case .success(let image) = phase {
-                image.resizable().scaledToFit()
-            } else {
-                Color.white.opacity(0.06)
-            }
+        // The app's loader (cached, same requests as the rest of the app) rather than AsyncImage, which some
+        // panels' artwork servers refuse; the generated artwork stands in until it arrives, or if it doesn't.
+        RemoteImage(url: url, maxPixelSize: 400) { image in
+            image.resizable().scaledToFit()
+        } placeholder: {
+            GeneratedArtwork(title: title, kind: .movie)
+                .aspectRatio(Theme.posterAspect, contentMode: .fit)
         }
         .frame(maxWidth: 350, maxHeight: 180, alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: 12))
