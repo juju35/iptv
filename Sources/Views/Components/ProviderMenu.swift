@@ -66,6 +66,8 @@ private struct TVTopButtons: View {
         }
         // Styled like the tab bar: its buttons' height, a white capsule under the focus, on the bar's material.
         .buttonStyle(TabBarLikeButtonStyle(height: buttonHeight))
+        // One focus section: right from search reaches the switcher (the focus engine didn't link them).
+        .focusSection()
         .padding(6)
         .background(.regularMaterial, in: Capsule())
         .disabled(!isEnabled)
