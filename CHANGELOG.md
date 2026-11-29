@@ -23,6 +23,8 @@
   passer à un autre fournisseur ou de continuer sans attendre
 
 ### Fixed
+- Reprise des séries via iCloud : la progression n'emporte plus le résumé de la série dans chaque épisode et
+  reste sous un plafond de taille, pour ne plus dépasser le quota iCloud (au-delà, plus rien n'était synchronisé).
 - Séries (Xtream) : les épisodes n'affichent plus un résumé recopié par le panel (celui de la série, celui de la
   saison, ou un même texte partagé par plusieurs épisodes) ; le vrai résumé est cherché dans `plot`, `overview`
   ou `description`
