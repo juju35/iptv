@@ -13,6 +13,11 @@
 - Cache local des réponses TMDB, TVmaze et iTunes (une semaine) : taille maximale réglable, taille utilisée et
   bouton pour le vider dans Réglages › Cache des métadonnées.
 
+### Fixed
+- Réglages iCloud (DNS chiffré, clé TMDB, guide de secours) : un appareil qui n'avait pas encore reçu un
+  changement ne renvoie plus son ancienne valeur par-dessus ; seuls les réglages changés sur l'appareil partent
+  vers iCloud, et un DNS changé ailleurs s'applique tout de suite.
+
 ## 1.6.3
 
 ### Removed
