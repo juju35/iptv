@@ -106,7 +106,7 @@ struct MediaRow: View {
             RowHeader(title: title, onSeeAll: onSeeAll)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: isRanked ? LockupMetrics.rowSpacing * 0.6 : LockupMetrics.rowSpacing) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(shown(items, seeAll: onSeeAll).enumerated()), id: \.element.id) { index, item in
                         Button { onSelect(item) } label: {
                             if isRanked {
                                 RankedPosterCard(rank: index + 1, item: item, width: posterWidth)
@@ -177,6 +177,15 @@ struct RowHeader: View {
     }
 }
 
+/// The row's first five, then the "See All" tile, on Apple TV; the whole row elsewhere (and without "See All").
+func shown<Element>(_ elements: [Element], seeAll: (() -> Void)?) -> [Element] {
+    #if os(tvOS)
+    seeAll == nil ? elements : Array(elements.prefix(5))
+    #else
+    elements
+    #endif
+}
+
 #if os(tvOS)
 /// "See All" at the end of a row on Apple TV, where the row's title can't take the focus.
 private struct SeeAllTile: View {
@@ -218,7 +227,7 @@ struct ContinueWatchingRow: View {
                 RowHeader(title: String(localized: "Continue Watching"), onSeeAll: onSeeAll)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: LockupMetrics.rowSpacing) {
-                        ForEach(entries) { entry in
+                        ForEach(shown(entries, seeAll: onSeeAll)) { entry in
                             Button { onSelect(entry.item) } label: {
                                 PosterCard(item: entry.item, progress: entry.progress.fraction,
                                            subtitle: entry.progress.episodeLabel, width: posterWidth, showsTitle: false)
