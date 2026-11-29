@@ -24,6 +24,14 @@ struct HomeRow: Identifiable, Hashable {
 
     static let myListID = "my-list"
 
+    /// Continue Watching, all of it in "See All", with each title's progress.
+    static func continueWatching(_ items: [MediaItem]) -> HomeRow {
+        HomeRow(id: continueWatchingID, title: String(localized: "Continue Watching"), kind: .movie, categoryId: nil,
+                items: items)
+    }
+
+    static let continueWatchingID = "continue-watching"
+
     static func == (lhs: HomeRow, rhs: HomeRow) -> Bool { lhs.id == rhs.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
@@ -122,16 +130,16 @@ struct HomeView: View {
         }
 
         // Continue Watching, My List, then each kind's Top 10 and its lists (movies, then series).
-        ContinueWatchingRow(entries: store.continueWatching(nil), posterWidth: rowPosterWidth) {
-            selection = DetailSelection(item: $0)
-        }
+        let continueWatching = store.continueWatching(nil)
+        ContinueWatchingRow(entries: continueWatching, posterWidth: rowPosterWidth,
+                            onSeeAll: { seeAll = HomeRow.continueWatching(continueWatching.map(\.item)) },
+                            onSelect: { selection = DetailSelection(item: $0) })
 
         let favorites = store.favorites(nil).filter { $0.kind != .live }
         if !favorites.isEmpty {
             MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth,
-                     onSeeAll: { seeAll = HomeRow.myList(favorites) }) {
-                selection = DetailSelection(item: $0)
-            }
+                     onSeeAll: { seeAll = HomeRow.myList(favorites) },
+                     onSelect: { selection = DetailSelection(item: $0) })
         }
 
         ForEach(rows) { row in
@@ -210,10 +218,23 @@ struct HomeView: View {
 
 /// A Home row's whole list, as a grid of posters.
 private struct HomeListGrid: View {
+    private struct ListInputs: Equatable {
+        let favorites: [String]
+        /// Continue Watching's titles, in order (a removed one goes; a newly started one comes first).
+        let started: [String]
+    }
+
     @EnvironmentObject private var store: AppStore
     let row: HomeRow
     let onSelect: (MediaItem) -> Void
     @State private var items: [MediaItem] = []
+    /// Continue Watching: each title's progress, by item id.
+    @State private var progress: [String: PlaybackProgress] = [:]
+
+    private var listInputs: ListInputs {
+        ListInputs(favorites: store.favoriteIDs,
+                   started: row.id == HomeRow.continueWatchingID ? store.continueWatching(nil).map(\.item.id) : [])
+    }
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: Theme.posterWidth, maximum: Theme.posterWidth * 1.4),
@@ -225,20 +246,28 @@ private struct HomeListGrid: View {
             LazyVGrid(columns: columns, spacing: LockupMetrics.gridRowSpacing) {
                 ForEach(items) { item in
                     Button { onSelect(item) } label: {
-                        PosterCard(item: item)
+                        if let entry = progress[item.id] {
+                            PosterCard(item: item, progress: entry.fraction, subtitle: entry.episodeLabel)
+                        } else {
+                            PosterCard(item: item)
+                        }
                     }
                     .lockupButtonStyle()
-                    .favoriteContextMenu(item)
+                    .favoriteContextMenu(item, inContinueWatching: row.id == HomeRow.continueWatchingID)
                 }
             }
             .padding()
         }
         .background(AppBackdrop())
         .navigationTitle(row.title)
-        // My List follows the favorites as they change (removed from here, added from a detail).
-        .onChange(of: store.favoriteIDs, initial: true) {
+        // My List and Continue Watching follow their titles as they change (removed here, added from a detail).
+        .onChange(of: listInputs, initial: true) {
             if row.id == HomeRow.myListID {
                 items = store.favorites(nil).filter { $0.kind != .live }
+            } else if row.id == HomeRow.continueWatchingID {
+                let entries = store.continueWatching(nil)
+                items = entries.map(\.item)
+                progress = Dictionary(entries.map { ($0.item.id, $0.progress) }, uniquingKeysWith: { first, _ in first })
             } else if items.isEmpty {
                 let all = store.items(for: row.kind)
                 items = row.categoryId.map { id in all.filter { $0.belongs(to: id) } } ?? all

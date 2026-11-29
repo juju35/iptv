@@ -178,6 +178,7 @@ struct RowHeader: View {
 struct ContinueWatchingRow: View {
     let entries: [ContinueWatchingEntry]
     var posterWidth: CGFloat = Theme.posterWidth
+    var onSeeAll: (() -> Void)?
     let onSelect: (MediaItem) -> Void
 
     #if os(tvOS)
@@ -188,7 +189,7 @@ struct ContinueWatchingRow: View {
     var body: some View {
         if !entries.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                RowHeader(title: String(localized: "Continue Watching"))
+                RowHeader(title: String(localized: "Continue Watching"), onSeeAll: onSeeAll)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: LockupMetrics.rowSpacing) {
                         ForEach(entries) { entry in
