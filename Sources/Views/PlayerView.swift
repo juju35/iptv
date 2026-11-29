@@ -1,5 +1,9 @@
 import SwiftUI
+import AVFoundation
+#if os(tvOS)
+// VideoPlayer, Apple TV's system player.
 import AVKit
+#endif
 import Observation
 
 /// Owns the AVPlayer and reports loading failures so they are visible to the user.

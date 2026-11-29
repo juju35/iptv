@@ -123,8 +123,10 @@ struct UpNextButton: View {
     #endif
 }
 
-/// Whether what plays is in its last 30 seconds, when the next episode is offered.
+#if os(tvOS)
+/// Whether what plays is in its last 30 seconds, when the next episode is offered (Apple TV's remote).
 func isNearEnd(_ sample: (position: Double, duration: Double)?) -> Bool {
     guard let sample, sample.duration.isFinite, sample.duration > 60 else { return false }
     return sample.duration - sample.position <= 30
 }
+#endif
