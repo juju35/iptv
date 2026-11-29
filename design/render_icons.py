@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the app icon for iOS, macOS and tvOS from one SVG design.
+"""Renders the app icon for iOS (light, dark and tinted), macOS and tvOS from one SVG design.
 
     python3 design/render_icons.py [--preview out.png]
 
@@ -46,6 +46,14 @@ DEFS = f"""
     <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
     <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
   </linearGradient>
+  <linearGradient id="violet-glass" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="{BG_MID}" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="{BG_END}" stop-opacity="0.85"/>
+  </linearGradient>
+  <linearGradient id="grey-glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0.6"/>
+  </linearGradient>
   <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
     <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#14063d" flood-opacity="0.35"/>
   </filter>
@@ -76,6 +84,27 @@ def glyph(screen: bool = True, play: bool = True) -> str:
     return "".join(parts)
 
 
+def dark_glyph() -> str:
+    """Dark mode: the screens in the icon's violet on the system's dark background, the play glyph white."""
+    panes = (PANES.replace('fill="#fff"', 'fill="#9b72ff"')
+             .replace('opacity="0.16"', 'opacity="0.35"').replace('opacity="0.22"', 'opacity="0.55"'))
+    return f"""
+  {panes}
+  <g filter="url(#lift)">
+    <g fill="url(#violet-glass)">{SCREEN}</g>
+    <g fill="none" stroke="#c9b0ff" stroke-opacity="0.7" stroke-width="6">{SCREEN}</g>
+  </g>
+  <g fill="#fff" stroke="#fff">{PLAY}</g>"""
+
+
+def tinted_glyph() -> str:
+    """Tinted mode: greys on black, which the system recolours with the user's tint; the play glyph cut out."""
+    return f"""
+  {PANES}
+  <g fill="url(#grey-glass)">{SCREEN}</g>
+  <g fill="#000" stroke="#000">{PLAY}</g>"""
+
+
 def background(width: int, height: int) -> str:
     return f"""
   <rect width="{width}" height="{height}" fill="url(#bg)"/>
@@ -99,6 +128,15 @@ def placed(content: str, width: int, height: int, glyph_height: float) -> str:
 
 def ios() -> str:
     return svg(1024, 1024, background(1024, 1024) + glyph())
+
+
+def ios_dark() -> str:
+    # Transparent: the system draws its dark background behind (iOS 18+ dark icons).
+    return svg(1024, 1024, dark_glyph())
+
+
+def ios_tinted() -> str:
+    return svg(1024, 1024, '<rect width="1024" height="1024" fill="#000"/>' + tinted_glyph())
 
 
 def macos() -> str:
@@ -152,17 +190,25 @@ def main() -> None:
         browser = playwright.chromium.launch()
         page = browser.new_page()
         ios_icon = render(page, ios(), 1024, 1024, transparent=False)
+        ios_dark_icon = render(page, ios_dark(), 1024, 1024, transparent=True)
+        ios_tinted_icon = render(page, ios_tinted(), 1024, 1024, transparent=False).convert("L")
         mac_icon = render(page, macos(), 1024, 1024, transparent=True)
 
         if args.preview:
-            sheet = Image.new("RGB", (2088, 1064), "#f2f2f7")
+            sheet = Image.new("RGB", (4152, 1064), "#f2f2f7")
             sheet.paste(ios_icon, (20, 20))
-            sheet.paste(mac_icon, (1044, 20), mac_icon)
+            dark = Image.new("RGB", (1024, 1024), "#1c1c1e")
+            dark.paste(ios_dark_icon, (0, 0), ios_dark_icon)
+            sheet.paste(dark, (1064, 20))
+            sheet.paste(ios_tinted_icon.convert("RGB"), (2108, 20))
+            sheet.paste(mac_icon, (3128, 20), mac_icon)
             save(sheet, args.preview)
             browser.close()
             return
 
         save(ios_icon, APPICON / "AppIcon-iOS.png")
+        save(ios_dark_icon, APPICON / "AppIcon-iOS-Dark.png")
+        save(ios_tinted_icon, APPICON / "AppIcon-iOS-Tinted.png")
         # README logo: the macOS squircle, which already has its rounded corners.
         save(mac_icon, README_ICON, (256, 256))
         for points in (16, 32, 128, 256, 512):
