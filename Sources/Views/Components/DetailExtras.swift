@@ -101,7 +101,9 @@ private struct VideoCard: View {
                     .overlay(Circle().strokeBorder(.white.opacity(0.8), lineWidth: 2))
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            #if !os(macOS)
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+            #endif
             .lockupArtwork()
             Text(video.name)
                 .font(Self.nameFont)
