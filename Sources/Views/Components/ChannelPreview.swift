@@ -37,7 +37,7 @@ struct ChannelPreview: View {
         .accessibilityHidden(true)
         .task(id: store.playersShown == 0 && !isPaused) {
             guard store.playersShown == 0, !isPaused, !Demo.isOn else { return }
-            try? await Task.sleep(for: .seconds(0.3))
+            try? await Task.sleep(for: .seconds(0.2))
             guard !Task.isCancelled, let request = try? await store.playbackRequest(for: channel),
                   !Task.isCancelled else { return }
             let preview = VLCPlayerController()
