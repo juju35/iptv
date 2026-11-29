@@ -286,6 +286,7 @@ struct VLCPlayerView: View {
                 FoldControlsPanel(
                     title: request.title,
                     artworkURL: request.artworkURL,
+                    request: request,
                     isPlaying: controller.isPlaying,
                     isSeekable: controller.isSeekable,
                     position: Binding(

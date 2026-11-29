@@ -467,6 +467,7 @@ extension AppStore {
         request.progress = progress
         request.startPosition = start
         request.artworkURL = item.posterURL
+        if item.kind != .live { request.summary = item.plot }
         if item.kind == .live {
             request.channel = item
             recordRecentChannel(item)

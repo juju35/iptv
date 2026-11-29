@@ -346,11 +346,12 @@ extension MediaDetailView {
         let context = PlaybackProgressContext.episode(episode, of: item)
         play(ref: episode.playbackRef, ext: episode.containerExtension, progress: context,
              from: store.progress(for: context.key)?.position ?? 0, artwork: episode.posterURL,
-             subtitle: String(localized: "S\(episode.season) E\(episode.episode) · \(episode.title)"))
+             subtitle: String(localized: "S\(episode.season) E\(episode.episode) · \(episode.title)"),
+             summary: episode.plot)
     }
 
     private func play(ref: String, ext: String?, progress: PlaybackProgressContext? = nil, from start: Double = 0,
-                      artwork: URL? = nil, subtitle: String? = nil) {
+                      artwork: URL? = nil, subtitle: String? = nil, summary: String? = nil) {
         guard !isResolving else { return }
         isResolving = true
         loadError = nil
@@ -362,6 +363,8 @@ extension MediaDetailView {
                                                               progress: progress, from: start)
                 if let artwork { request.artworkURL = artwork }
                 request.subtitle = subtitle
+                // The episode's own summary, else the movie's or series' one.
+                if let summary { request.summary = summary } else if let plot = displayedPlot { request.summary = plot }
                 if item.kind == .live {
                     // Zap through the channel's list.
                     request.channelList = store.liveItems.filter { channel in

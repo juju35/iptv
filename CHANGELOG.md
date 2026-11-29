@@ -3,6 +3,8 @@
 ## 1.6.2
 
 ### Added
+- Lecteur : le résumé du film ou de l'épisode s'affiche avec les commandes ; sur iPhone Duo plié, le panneau
+  montre la jaquette, le programme en cours (direct), l'épisode ou le résumé comme les autres lecteurs.
 - Séries : titres et résumés d'épisodes manquants complétés depuis TMDB (clé facultative dans Réglages › Détails
   des épisodes, dans la langue de l'app), puis l'iTunes Store (FR) et TVmaze, sans clé ; gardés une semaine.
 - Réglages synchronisés via iCloud : clé TMDB, DNS chiffré et guide de secours (le décalage audio reste propre à

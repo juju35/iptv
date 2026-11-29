@@ -49,11 +49,20 @@ struct NowPlayingInfo: View {
                     if let next = guide.next(for: channel, at: now?.end ?? context.date) {
                         upcoming(next)
                     }
-                } else if let subtitle = request.subtitle {
-                    Text(subtitle)
-                        .font(Self.detailFont)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .lineLimit(1)
+                } else {
+                    if let subtitle = request.subtitle {
+                        Text(subtitle)
+                            .font(Self.detailFont)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                    }
+                    if let summary = request.summary, !summary.isEmpty {
+                        Text(summary)
+                            .font(Self.detailFont)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .lineLimit(Self.summaryLines)
+                            .frame(maxWidth: Self.descriptionWidth, alignment: .leading)
+                    }
                 }
             }
             // Fetches the channel's short guide when the whole one has nothing on now, again once a
@@ -123,6 +132,7 @@ struct NowPlayingInfo: View {
     private static let posterHeight: CGFloat = 180
     private static let artworkSpacing: CGFloat = 28
     private static let descriptionWidth: CGFloat = 900
+    private static let summaryLines = 2
     #else
     private static let titleFont = Font.headline
     private static let programmeFont = Font.subheadline.weight(.semibold)
@@ -134,5 +144,6 @@ struct NowPlayingInfo: View {
     private static let posterHeight: CGFloat = 96
     private static let artworkSpacing: CGFloat = 14
     private static let descriptionWidth: CGFloat = 520
+    private static let summaryLines = 3
     #endif
 }

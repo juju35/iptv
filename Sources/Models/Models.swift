@@ -192,6 +192,8 @@ struct PlaybackRequest: Identifiable {
     var artworkURL: URL?
     /// Second line with the controls: the episode ("S1 E3 · Title"). Live channels show their programme.
     var subtitle: String?
+    /// The movie's or episode's summary, shown with the controls.
+    var summary: String?
     /// The live channel playing, and the list it was started from, for zapping.
     var channel: MediaItem?
     var channelList: [MediaItem] = []
