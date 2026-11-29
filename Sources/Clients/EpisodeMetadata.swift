@@ -115,7 +115,7 @@ enum EpisodeMetadata {
     private static func tvMaze(name: String, year: String?) async -> Catalogue {
         var search = URLComponents(string: "https://api.tvmaze.com/search/shows")!
         search.queryItems = [URLQueryItem(name: "q", value: name)]
-        guard let url = search.url, let data = await data(url),
+        guard let url = search.url, let data = await fetch(url),
               let results = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [:] }
         // The first show of that name, of that year when known.
         let shows = results.compactMap { $0["show"] as? [String: Any] }
@@ -125,7 +125,7 @@ enum EpisodeMetadata {
         } ?? shows.first
         guard let id = show?["id"] as? Int,
               let episodesURL = URL(string: "https://api.tvmaze.com/shows/\(id)/episodes"),
-              let episodesData = await data(episodesURL),
+              let episodesData = await fetch(episodesURL),
               let episodes = try? JSONSerialization.jsonObject(with: episodesData) as? [[String: Any]] else { return [:] }
         var catalogue: Catalogue = [:]
         for episode in episodes {
@@ -157,7 +157,7 @@ enum EpisodeMetadata {
             .unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(String.init).joined()
     }
 
-    private static func data(_ url: URL) async -> Data? {
+    private static func fetch(_ url: URL) async -> Data? {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
@@ -166,7 +166,7 @@ enum EpisodeMetadata {
     }
 
     private static func json(_ url: URL) async -> [String: Any]? {
-        guard let data = await data(url) else { return nil }
+        guard let data = await fetch(url) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
