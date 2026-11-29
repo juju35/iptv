@@ -72,6 +72,8 @@
 - Apple TV : les affiches de Films et Séries sont celles de l'Accueil (même taille, même focus), et partout la
   même taille (Tout afficher, recherche).
 - Apple TV : l'onglet sélectionné s'affiche en violet quand le focus est ailleurs (Direct), au lieu du blanc.
+- Nouvelle icône : une pile de chaînes (trois écrans inclinés, cyan, rose et celui de devant qui joue), sur
+  toutes les plateformes, l'écran de chargement et l'image Top Shelf.
 - Icône iOS / iPadOS en mode sombre (écrans violets sur le fond sombre du système) et teinté, en plus du mode
   clair.
 - Fond des écrans aux couleurs de l'icône : indigo très sombre avec deux lueurs violettes discrètes, pour que les

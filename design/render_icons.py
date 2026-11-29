@@ -34,75 +34,69 @@ DEFS = f"""
     <stop offset="0.55" stop-color="{BG_MID}"/>
     <stop offset="1" stop-color="{BG_END}"/>
   </linearGradient>
-  <radialGradient id="sheen" cx="0.25" cy="0.05" r="0.9">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.16"/>
+  <radialGradient id="sheen" cx="0.2" cy="0.05" r="0.9">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.2"/>
     <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.18"/>
+  <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1b0e52"/>
+    <stop offset="1" stop-color="#3b1d9e"/>
   </linearGradient>
-  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
+  <linearGradient id="middle" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff7ad9"/>
+    <stop offset="1" stop-color="#8a4dff"/>
   </linearGradient>
-  <linearGradient id="violet-glass" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="{BG_MID}" stop-opacity="0.95"/>
-    <stop offset="1" stop-color="{BG_END}" stop-opacity="0.85"/>
-  </linearGradient>
-  <linearGradient id="grey-glass" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.95"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0.6"/>
+  <linearGradient id="back" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7ad7ff"/>
+    <stop offset="1" stop-color="#6b5cff"/>
   </linearGradient>
   <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
-    <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#14063d" flood-opacity="0.35"/>
+    <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#12053d" flood-opacity="0.5"/>
   </filter>
 </defs>
 """
 
-# Glyph in a 1024 x 1024 space: frosted glass screens stacked like channels, a play triangle on the front one.
-PANES = (
-    '<rect x="314" y="200" width="520" height="360" rx="80" fill="#fff" opacity="0.16"/>'
-    '<rect x="264" y="280" width="560" height="390" rx="88" fill="#fff" opacity="0.22" filter="url(#lift)"/>'
+# Glyph in a 1024 x 1024 space: a deck of channels, three screens stacked at a slight tilt (cyan, pink, then the
+# dark one in front), the front one playing: play glyph, progress bar and a live dot.
+TILT = 'transform="rotate(-8 512 512)"'
+BACK_SCREENS = (
+    '<rect x="330" y="170" width="500" height="330" rx="70" fill="{back}" opacity="{back_opacity}" filter="url(#lift)"/>'
+    '<rect x="270" y="250" width="540" height="360" rx="74" fill="{middle}" opacity="{middle_opacity}" filter="url(#lift)"/>'
 )
-SCREEN = '<rect x="210" y="370" width="600" height="420" rx="96"/>'
-PLAY = '<path d="M466 516 L466 644 L578 580 Z" stroke-linejoin="round" stroke-width="40"/>'
+FRONT_SCREEN = '<rect x="200" y="350" width="600" height="410" rx="80" fill="{front}" filter="url(#lift)"/>'
+FRONT_RIM = '<rect x="200" y="350" width="600" height="410" rx="80" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="6"/>'
+PROGRESS = (
+    '<rect x="240" y="680" width="300" height="14" rx="7" fill="{mark}" opacity="0.35"/>'
+    '<rect x="240" y="680" width="190" height="14" rx="7" fill="{mark}" opacity="0.95"/>'
+    '<circle cx="740" cy="400" r="20" fill="{mark}"/>'
+)
+PLAY = '<path d="M462 470 L462 600 L575 535 Z" fill="{mark}" stroke="{mark}" stroke-width="36" stroke-linejoin="round"/>'
+
+
+def deck(screen: bool = True, play: bool = True, *, back: str = "url(#back)", middle: str = "url(#middle)",
+         front: str = "url(#front)", mark: str = "#fff", back_opacity: float = 0.9, middle_opacity: float = 0.95) -> str:
+    parts = []
+    if screen:
+        parts.append(BACK_SCREENS.format(back=back, middle=middle, back_opacity=back_opacity,
+                                         middle_opacity=middle_opacity))
+        parts.append(FRONT_SCREEN.format(front=front) + FRONT_RIM)
+    if play:
+        parts.append(PROGRESS.format(mark=mark) + PLAY.format(mark=mark))
+    return f"<g {TILT}>{''.join(parts)}</g>"
 
 
 def glyph(screen: bool = True, play: bool = True) -> str:
-    parts = []
-    if screen:
-        parts.append(f"""
-  {PANES}
-  <g filter="url(#lift)">
-    <g fill="url(#glass)">{SCREEN}</g>
-    <g fill="none" stroke="url(#rim)" stroke-width="6">{SCREEN}</g>
-  </g>""")
-    if play:
-        parts.append(f"""
-  <g fill="#fff" stroke="#fff">{PLAY}</g>""")
-    return "".join(parts)
+    return deck(screen, play)
 
 
 def dark_glyph() -> str:
-    """Dark mode: the screens in the icon's violet on the system's dark background, the play glyph white."""
-    panes = (PANES.replace('fill="#fff"', 'fill="#9b72ff"')
-             .replace('opacity="0.16"', 'opacity="0.35"').replace('opacity="0.22"', 'opacity="0.55"'))
-    return f"""
-  {panes}
-  <g filter="url(#lift)">
-    <g fill="url(#violet-glass)">{SCREEN}</g>
-    <g fill="none" stroke="#c9b0ff" stroke-opacity="0.7" stroke-width="6">{SCREEN}</g>
-  </g>
-  <g fill="#fff" stroke="#fff">{PLAY}</g>"""
+    """Dark mode: the same deck on the system's dark background."""
+    return deck()
 
 
 def tinted_glyph() -> str:
-    """Tinted mode: greys on black, which the system recolours with the user's tint; the play glyph cut out."""
-    return f"""
-  {PANES}
-  <g fill="url(#grey-glass)">{SCREEN}</g>
-  <g fill="#000" stroke="#000">{PLAY}</g>"""
+    """Tinted mode: greys on black, which the system recolours with the user's tint; the marks cut out."""
+    return deck(back="#fff", middle="#fff", front="#fff", mark="#000", back_opacity=0.35, middle_opacity=0.6)
 
 
 def background(width: int, height: int) -> str:

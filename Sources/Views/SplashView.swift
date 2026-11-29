@@ -71,8 +71,9 @@ struct SplashView: View {
     #endif
 }
 
-/// The app icon drawn in SwiftUI (the icon itself can't be loaded as an image): frosted screens stacked
-/// on the violet gradient, a play glyph on the front one.
+/// The app icon drawn in SwiftUI (the icon itself can't be loaded as an image): a deck of three screens tilted on
+/// the violet gradient (cyan, pink, then the dark one in front playing). Positions from `design/render_icons.py`,
+/// in fractions of the side (1024 there).
 private struct AppMark: View {
     var body: some View {
         GeometryReader { proxy in
@@ -83,24 +84,36 @@ private struct AppMark: View {
                                                   Color(red: 0.36, green: 0.17, blue: 0.85),
                                                   Color(red: 0.71, green: 0.48, blue: 1.0)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
-                pane(side, size: CGSize(width: 0.51, height: 0.35), offset: CGPoint(x: 0.07, y: -0.15), opacity: 0.16)
-                pane(side, size: CGSize(width: 0.55, height: 0.38), offset: CGPoint(x: 0.04, y: -0.05), opacity: 0.22)
-                pane(side, size: CGSize(width: 0.59, height: 0.41), offset: CGPoint(x: -0.01, y: 0.08), opacity: 0.4)
-                Image(systemName: "play.fill")
-                    .font(.system(size: side * 0.16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .offset(x: side * 0.005, y: side * 0.08)
+                ZStack {
+                    screen(side, CGRect(x: 330, y: 170, width: 500, height: 330),
+                           [Color(red: 0.48, green: 0.84, blue: 1), Color(red: 0.42, green: 0.36, blue: 1)])
+                        .opacity(0.9)
+                    screen(side, CGRect(x: 270, y: 250, width: 540, height: 360),
+                           [Color(red: 1, green: 0.48, blue: 0.85), Color(red: 0.54, green: 0.30, blue: 1)])
+                    screen(side, CGRect(x: 200, y: 350, width: 600, height: 410),
+                           [Color(red: 0.11, green: 0.05, blue: 0.32), Color(red: 0.23, green: 0.11, blue: 0.62)])
+                        .overlay {
+                            RoundedRectangle(cornerRadius: side * 0.078, style: .continuous)
+                                .strokeBorder(.white.opacity(0.55), lineWidth: max(1, side * 0.006))
+                                .frame(width: side * 600 / 1024, height: side * 410 / 1024)
+                                .position(x: side * 500 / 1024, y: side * 555 / 1024)
+                        }
+                    Image(systemName: "play.fill")
+                        .font(.system(size: side * 0.15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .position(x: side * 505 / 1024, y: side * 535 / 1024)
+                }
+                .rotationEffect(.degrees(-8))
             }
         }
     }
 
-    /// A glass pane of the mark; `size` and `offset` in fractions of the mark's side.
-    private func pane(_ side: CGFloat, size: CGSize, offset: CGPoint, opacity: Double) -> some View {
-        RoundedRectangle(cornerRadius: side * 0.09, style: .continuous)
-            .fill(.white.opacity(opacity))
-            .overlay(RoundedRectangle(cornerRadius: side * 0.09, style: .continuous)
-                .strokeBorder(.white.opacity(opacity + 0.25), lineWidth: max(1, side * 0.006)))
-            .frame(width: side * size.width, height: side * size.height)
-            .offset(x: side * offset.x, y: side * offset.y)
+    /// A screen of the deck: `rect` in the icon's 1024-point space.
+    private func screen(_ side: CGFloat, _ rect: CGRect, _ colors: [Color]) -> some View {
+        RoundedRectangle(cornerRadius: side * 0.072, style: .continuous)
+            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .shadow(color: Color(red: 0.07, green: 0.02, blue: 0.24).opacity(0.5), radius: side * 0.024, y: side * 0.02)
+            .frame(width: side * rect.width / 1024, height: side * rect.height / 1024)
+            .position(x: side * rect.midX / 1024, y: side * rect.midY / 1024)
     }
 }
