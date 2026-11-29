@@ -194,6 +194,9 @@ struct PlaybackRequest: Identifiable {
     var subtitle: String?
     /// The movie's or episode's summary, shown with the controls.
     var summary: String?
+    /// Shown when `artworkURL` doesn't load: the series' poster behind an episode still, which panels often
+    /// point at images that no longer exist.
+    var fallbackArtworkURL: URL?
     /// The live channel playing, and the list it was started from, for zapping.
     var channel: MediaItem?
     var channelList: [MediaItem] = []

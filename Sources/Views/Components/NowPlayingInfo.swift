@@ -22,12 +22,18 @@ struct NowPlayingInfo: View {
         if let channel = request.channel {
             ChannelLogo(channel: channel)
                 .frame(width: Self.logoSize.width, height: Self.logoSize.height)
-        } else if let url = request.artworkURL {
+        } else if let url = request.artworkURL ?? request.fallbackArtworkURL {
             RemoteImage(url: url, maxPixelSize: 400) { image in
                 image.resizable().scaledToFit()
             } placeholder: {
-                GeneratedArtwork(title: request.title, kind: .movie)
-                    .aspectRatio(Theme.posterAspect, contentMode: .fit)
+                // Episode still missing: the series' poster, else the generated artwork.
+                RemoteImage(url: url == request.fallbackArtworkURL ? nil : request.fallbackArtworkURL,
+                            maxPixelSize: 400) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    GeneratedArtwork(title: request.title, kind: .movie)
+                        .aspectRatio(Theme.posterAspect, contentMode: .fit)
+                }
             }
             .frame(maxWidth: Self.posterHeight * 16 / 9, maxHeight: Self.posterHeight)
             .clipShape(RoundedRectangle(cornerRadius: 8))

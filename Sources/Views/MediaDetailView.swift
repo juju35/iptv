@@ -361,7 +361,10 @@ extension MediaDetailView {
             do {
                 var request = try await store.playbackRequest(for: item, ref: ref, containerExtension: ext,
                                                               progress: progress, from: start)
-                if let artwork { request.artworkURL = artwork }
+                if let artwork, artwork != request.artworkURL {
+                    request.fallbackArtworkURL = request.artworkURL
+                    request.artworkURL = artwork
+                }
                 request.subtitle = subtitle
                 // The episode's own summary, else the movie's or series' one.
                 if let summary { request.summary = summary } else if let plot = displayedPlot { request.summary = plot }

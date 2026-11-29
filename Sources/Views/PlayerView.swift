@@ -39,7 +39,8 @@ final class PlayerController {
         let asset = AVURLAsset(url: request.url, options: options)
         let item = AVPlayerItem(asset: asset)
         #if !os(macOS)
-        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle, artworkURL: request.artworkURL)
+        item.setNowPlayingMetadata(title: request.title, subtitle: subtitle,
+                                   artworkURLs: [request.artworkURL, request.fallbackArtworkURL].compactMap { $0 })
         #endif
 
         // Observe before attaching to the player: attaching is what starts loading.
