@@ -85,8 +85,9 @@ struct CategorySidebar<ID: Hashable>: View {
 }
 
 #if os(tvOS)
-/// Apple TV sidebar row, as in the system's own lists: white with dark text under the focus, a quiet fill for
-/// the selected list, nothing behind the others (the card style stacked a platter behind every row).
+/// Apple TV list row: the icon's violet under the focus, a quiet fill for the selected one, nothing behind the
+/// others (the card style stacked a platter behind every row). White text throughout: rows whose own texts are
+/// white (channel rows) stayed unreadable on a white focus.
 struct SidebarRowStyle: ButtonStyle {
     let isSelected: Bool
 
@@ -101,10 +102,10 @@ struct SidebarRowStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isFocused ? Color.black : Color.white.opacity(isSelected ? 1 : 0.75))
+                .foregroundStyle(Color.white.opacity(isFocused || isSelected ? 1 : 0.75))
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(isFocused ? Color.white : Color.white.opacity(isSelected ? 0.14 : 0))
+                        .fill(isFocused ? Theme.accent : Color.white.opacity(isSelected ? 0.14 : 0))
                 )
                 .scaleEffect(isFocused ? 1.04 : configuration.isPressed ? 0.98 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 14, y: 8)
