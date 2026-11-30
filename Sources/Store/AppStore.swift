@@ -78,6 +78,13 @@ final class AppStore: ObservableObject {
     @Published var playbackProgress: [String: PlaybackProgress] = [:]
     let progressSync = PlaybackProgressSyncStore()
 
+    #if os(tvOS)
+    /// A Continue Watching title picked on the Top Shelf, until Home opens it (TopShelfPublisher.swift).
+    @Published var topShelfRequest: TopShelfRequest?
+    /// Bumped by each Top Shelf link: back to the Home tab.
+    @Published var topShelfOpenings = 0
+    #endif
+
     /// Favorite channels, movies and series (`MediaItem.id`s), most recently added first; synced through iCloud.
     @Published private(set) var favoriteIDs: [String] = []
     private let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)

@@ -93,8 +93,22 @@ struct HomeView: View {
                     MediaDetailView(item: selection.item, autoplay: selection.autoplay)
                 }
                 .onChange(of: inputs, initial: true) { rebuild() }
+                #if os(tvOS)
+                // A Top Shelf title, once its provider's lists are in.
+                .onChange(of: store.topShelfRequest, initial: true) { openTopShelfSelection() }
+                .onChange(of: store.isPreparing) { openTopShelfSelection() }
+                .onChange(of: store.catalogUpdatedAt) { openTopShelfSelection() }
+                #endif
         }
     }
+
+    #if os(tvOS)
+    private func openTopShelfSelection() {
+        guard let picked = store.takeTopShelfSelection() else { return }
+        seeAll = nil
+        selection = picked
+    }
+    #endif
 
     @ViewBuilder
     private var content: some View {

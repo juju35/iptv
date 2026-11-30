@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0
+
+### Added
+- Apple TV : quand l'icône d'IPTV est sélectionnée sur l'écran d'accueil, le bandeau du haut (Top Shelf) affiche
+  la rangée « Reprendre » du fournisseur sélectionné (affiches, épisode en cours, barre de progression). Un clic
+  ouvre la fiche du titre, la touche lecture le reprend là où il en était ; un titre d'un autre fournisseur bascule
+  d'abord sur ce fournisseur (la fiche s'ouvre une fois ses listes chargées). Sans rien en cours, l'image fixe du
+  bandeau reste affichée. Les affiches sont copiées en taille réduite ; pendant la lecture, la progression du
+  bandeau se met à jour au plus une fois par minute.
+
 ## 1.7.0
 
 ### Added
