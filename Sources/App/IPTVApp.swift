@@ -96,6 +96,8 @@ struct MainTabView: View {
     @State private var resets: [MainTab: Int] = [:]
     #if os(tvOS)
     @State private var launchFocusPlaced = false
+    /// A Top Shelf title opens once the splash is gone: its page takes the focus, not the tab bar.
+    @State private var opensTopShelfTitle = false
     /// Screenshot mode: `-demoScreen settings` opens it.
     @State private var showingSettings = Demo.isOn && Demo.screen.tab == .settings
     #endif
@@ -116,6 +118,11 @@ struct MainTabView: View {
                 .task(id: store.isPreparing) {
                     launchFocusPlaced = false
                     guard !store.isPreparing else { return }
+                    if opensTopShelfTitle {
+                        opensTopShelfTitle = false
+                        launchFocusPlaced = true
+                        return
+                    }
                     try? await Task.sleep(for: .milliseconds(300))
                     guard !Task.isCancelled else { return }
                     // The focus engine doesn't always pick the tab bar by itself: ask for it.
@@ -174,6 +181,8 @@ struct MainTabView: View {
         .onChange(of: store.topShelfOpenings) {
             showingSettings = false
             tab = .home
+            // At launch or with a provider switch, a splash comes first.
+            opensTopShelfTitle = store.isPreparing || store.topShelfRequest?.awaitsSwitch == true
         }
         #endif
         .background(AppBackdrop())
