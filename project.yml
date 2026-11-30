@@ -15,7 +15,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MARKETING_VERSION: "1.7.0"
+    MARKETING_VERSION: "1.8.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     # Kept here so regenerating the project with xcodegen doesn't drop the signing team.
@@ -104,6 +104,8 @@ targets:
       - path: Sources
     dependencies:
       - package: VLCKitSPM
+      # Continue Watching on the Top Shelf (the row above the apps when IPTV's icon is focused).
+      - target: IPTV-TopShelf
     info:
       path: Support/tvOS/Info.plist
       properties:
@@ -111,12 +113,44 @@ targets:
         CFBundleLocalizations: [en, fr, es, de]
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        # Top Shelf links: me.jstephan.iptv://open?item=… (detail), …://play?item=… (resume).
+        CFBundleURLTypes:
+          - CFBundleURLName: me.jstephan.iptv
+            CFBundleURLSchemes: [me.jstephan.iptv]
     entitlements:
       path: Support/tvOS/IPTV.entitlements
       properties:
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        # Shared with the Top Shelf extension: Continue Watching and its posters.
+        com.apple.security.application-groups: [group.me.jstephan.iptv]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.jstephan.iptv
         # Same app name on every platform (the target names would show as IPTV-macOS / IPTV-tvOS).
         PRODUCT_NAME: IPTV
+
+  IPTV-TopShelf:
+    type: app-extension
+    platform: tvOS
+    sources:
+      - path: TopShelf
+      # The snapshot the app writes to the App Group.
+      - path: Sources/Store/TopShelfSnapshot.swift
+    info:
+      path: Support/TopShelf/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleDisplayName: IPTV
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
+    entitlements:
+      path: Support/TopShelf/IPTV-TopShelf.entitlements
+      properties:
+        com.apple.security.application-groups: [group.me.jstephan.iptv]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.jstephan.iptv.topshelf
+        PRODUCT_NAME: IPTVTopShelf

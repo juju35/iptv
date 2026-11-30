@@ -24,6 +24,11 @@ struct IPTVApp: App {
                 .environmentObject(homeLayout)
                 .preferredColorScheme(.dark)
                 .task { await store.reload() }
+                #if os(tvOS)
+                // Continue Watching on the Top Shelf, and its links back into the app.
+                .task { TopShelfPublisher.shared.start(with: store) }
+                .onOpenURL { store.openTopShelfLink($0) }
+                #endif
                 // Once the provider's channels are known (cached or fresh), load its guide.
                 .task(id: store.catalogUpdatedAt) { await epg.refresh(using: store) }
         }
@@ -165,6 +170,11 @@ struct MainTabView: View {
         }
         #if os(tvOS)
         .tvProviderSwitcher(isEnabled: launchFocusPlaced)
+        // A Top Shelf title opens on Home, over whatever was on screen.
+        .onChange(of: store.topShelfOpenings) {
+            showingSettings = false
+            tab = .home
+        }
         #endif
         .background(AppBackdrop())
         #if os(tvOS)

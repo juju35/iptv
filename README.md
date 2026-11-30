@@ -36,7 +36,8 @@ Multiple providers can be configured; switch the active one in Settings.
 | --- | --- | --- | --- |
 | ![Cover screen](screenshots/duo-01-cover.png) | ![Open flat](screenshots/duo-02-open.png) | ![Book](screenshots/duo-03-player-book.png) | ![Laptop](screenshots/duo-04-player-tabletop.png) |
 
-**Apple TV**: native tvOS design (focus lift on posters, full-screen details, a Search tab)
+**Apple TV**: native tvOS design (focus lift on posters, full-screen details, a Search tab, Continue Watching on the
+Top Shelf when the app's icon is focused)
 
 | Home | Series | Live TV | Search |
 | --- | --- | --- | --- |
