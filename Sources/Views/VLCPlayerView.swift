@@ -243,9 +243,9 @@ struct VLCPlayerView: View {
                         }
                     }
                     #if !os(tvOS)
-                    // An open menu keeps the controls (and itself) up; a choice re-arms the timer.
-                    AudioDelayMenu(delay: $controller.audioDelay) { hideControlsTask?.cancel() }
-                    TrackMenu(choice: controller.trackChoice) { hideControlsTask?.cancel() }
+                    // An open menu keeps the controls (and itself) up for a while; a choice re-arms the usual delay.
+                    AudioDelayMenu(delay: $controller.audioDelay) { scheduleHide(after: 15) }
+                    TrackMenu(choice: controller.trackChoice) { scheduleHide(after: 15) }
                     #endif
                 }
                 .buttonStyle(.plain)
@@ -312,10 +312,11 @@ struct VLCPlayerView: View {
     }
 
     /// Hides the controls a few seconds after they appear while playing.
-    private func scheduleHide() {
+    /// `seconds`: longer while a menu is open, which a menu closed without a choice doesn't tell.
+    private func scheduleHide(after seconds: Double = 4) {
         hideControlsTask?.cancel()
         hideControlsTask = Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, controller.isPlaying else { return }
             withAnimation { controlsVisible = false }
         }

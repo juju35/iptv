@@ -17,8 +17,8 @@
   maximale, guide de secours, DNS…) ne sont plus des barres segmentées aux libellés tronqués mais des lignes qui
   affichent la valeur choisie et ouvrent un menu des autres. Le bouton « Vider le cache » n'est plus
   rouge sur le fond clair du focus, illisible.
-- Lecteur VLC (iPhone, iPad, Mac) : les commandes ne se masquent plus pendant qu'un menu (synchro audio, audio
-  et sous-titres) est ouvert, ce qui le fermait.
+- Lecteur VLC (iPhone, iPad, Mac) : les commandes restent 15 secondes quand un menu (synchro audio, audio et
+  sous-titres) s'ouvre au lieu de se masquer en le fermant ; après un choix, elles se masquent comme d'habitude.
 - Apple TV : le bandeau « Reprendre » du Top Shelf est partagé dans un fichier du groupe d'apps plutôt que dans
   ses préférences partagées, que tvOS signalait à chaque accès (« Couldn't read values in CFPrefsPlistSource »).
 
