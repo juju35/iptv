@@ -140,7 +140,8 @@ struct VLCPlayerView: View {
                     onScrubbingChanged: { editing in if !editing { controller.commitScrub() } },
                     onPlayPause: { controller.togglePlayPause() },
                     onSkip: { controller.jump(seconds: Int32($0)) },
-                    onClose: { dismiss() }
+                    onClose: { dismiss() },
+                    trackChoice: controller.trackChoice
                 )
             } flat: {
                 flatPlayer
@@ -240,6 +241,7 @@ struct VLCPlayerView: View {
                     }
                     #if !os(tvOS)
                     AudioDelayMenu(delay: $controller.audioDelay)
+                    TrackMenu(choice: controller.trackChoice)
                     #endif
                 }
                 .buttonStyle(.plain)

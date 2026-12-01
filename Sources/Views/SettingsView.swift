@@ -112,6 +112,8 @@ struct SettingsView: View {
 
                 AudioSyncSection()
 
+                TrackLanguagesSection()
+
                 DNSSection()
             }
             .navigationTitle("Settings")

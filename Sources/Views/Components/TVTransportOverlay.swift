@@ -12,6 +12,7 @@ import SwiftUI
 /// - Up / down clicks: previous / next channel when zapping through a list, else show the bar
 /// - Up / down swipes: open the channel list, where the next swipes move (see `ChannelListPanel`)
 /// - Down in an episode's last 30 seconds: next episode (see `UpNextButton`)
+/// - Holding Select: audio track and subtitles, when the stream offers a choice
 /// - Menu: hide the bar, or leave the player when it's hidden or paused
 struct TVTransportOverlay: View {
     let controller: VLCPlayerController
@@ -82,6 +83,11 @@ struct TVTransportOverlay: View {
         }
         .onPlayPauseCommand { togglePlayback() }
         .onTapGesture { togglePlayback() }
+        .contextMenu {
+            if controller.trackChoice.hasChoice {
+                TrackMenuContent(choice: controller.trackChoice)
+            }
+        }
         .onMoveCommand(perform: move)
         .onExitCommand {
             if isVisible && controller.isPlaying {
@@ -131,6 +137,12 @@ struct TVTransportOverlay: View {
                             .foregroundStyle(.white.opacity(0.7))
                     }
                 }
+            }
+
+            if controller.trackChoice.hasChoice {
+                Label("Hold Select for audio and subtitles", systemImage: "captions.bubble")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.6))
             }
         }
         .foregroundStyle(.white)

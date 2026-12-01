@@ -63,6 +63,14 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         }
     }
     @ObservationIgnored private var delayApplied = false
+    /// The stream's audio and subtitle tracks (VLC's indexes), read again whenever VLC finds a new one.
+    private(set) var audioTracks: [PlayerTrack] = []
+    private(set) var subtitleTracks: [PlayerTrack] = []
+    private(set) var currentAudioTrack: Int?
+    private(set) var currentSubtitleTrack: Int?
+    /// Subtitles off by default: VLC turns on the ones a stream flags as default, so they're turned off once,
+    /// when they appear, unless the user picked them.
+    @ObservationIgnored private var subtitleDefaultApplied = false
 
     /// `muted`: a silent preview (Live TV's channel panel), which leaves the audio session alone.
     func start(_ request: PlaybackRequest, muted: Bool = false) {
@@ -97,6 +105,14 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if let userAgent = request.headers["User-Agent"] {
             media.addOption(":http-user-agent=\(userAgent)")
         }
+        // The languages chosen in Settings, if the stream has them (VLC matches its tracks' language tags).
+        if let audio = TrackPreferences.audioLanguage {
+            media.addOption(":audio-language=\(TrackPreferences.codes(for: audio).joined(separator: ","))")
+        }
+        if let subtitles = TrackPreferences.subtitleLanguage {
+            media.addOption(":sub-language=\(TrackPreferences.codes(for: subtitles).joined(separator: ","))")
+        }
+        subtitleDefaultApplied = TrackPreferences.subtitleLanguage != nil
         if request.startPosition > 0 {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
@@ -176,6 +192,50 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if seconds >= 0 { player.jumpForward(seconds) } else { player.jumpBackward(-seconds) }
     }
 
+    // MARK: - Tracks
+
+    /// What the player's audio and subtitles menu shows and switches.
+    var trackChoice: TrackChoice {
+        TrackChoice(audio: audioTracks, subtitles: subtitleTracks,
+                    currentAudio: currentAudioTrack, currentSubtitle: currentSubtitleTrack,
+                    selectAudio: { [weak self] in self?.selectAudioTrack($0) },
+                    selectSubtitle: { [weak self] in self?.selectSubtitleTrack($0) })
+    }
+
+    func selectAudioTrack(_ index: Int) {
+        player.currentAudioTrackIndex = Int32(index)
+        currentAudioTrack = index
+    }
+
+    /// nil turns the subtitles off.
+    func selectSubtitleTrack(_ index: Int?) {
+        subtitleDefaultApplied = true
+        player.currentVideoSubTitleIndex = Int32(index ?? -1)
+        currentSubtitleTrack = index
+    }
+
+    /// VLC lists a "Disable" entry (index -1) with the tracks: the menu has its own "Off".
+    private func syncTracks() {
+        audioTracks = Self.tracks(names: player.audioTrackNames, indexes: player.audioTrackIndexes)
+        subtitleTracks = Self.tracks(names: player.videoSubTitlesNames, indexes: player.videoSubTitlesIndexes)
+        if !subtitleDefaultApplied, !subtitleTracks.isEmpty {
+            subtitleDefaultApplied = true
+            if player.currentVideoSubTitleIndex >= 0 { player.currentVideoSubTitleIndex = -1 }
+        }
+        let audio = Int(player.currentAudioTrackIndex)
+        currentAudioTrack = audio >= 0 ? audio : nil
+        let subtitle = Int(player.currentVideoSubTitleIndex)
+        currentSubtitleTrack = subtitle >= 0 ? subtitle : nil
+    }
+
+    private static func tracks(names: [Any], indexes: [Any]) -> [PlayerTrack] {
+        zip(indexes, names).compactMap { index, name in
+            guard let index = (index as? NSNumber)?.intValue, index >= 0 else { return nil }
+            let label = (name as? String).flatMap { $0.isEmpty ? nil : $0 }
+            return PlayerTrack(id: index, name: label ?? String(localized: "Track \(index)"))
+        }
+    }
+
     // MARK: - VLCMediaPlayerDelegate (VLCKit posts these on the main thread)
 
     nonisolated func mediaPlayerStateChanged(_ aNotification: Notification) {
@@ -203,6 +263,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             isBuffering = true
         case .playing, .paused, .esAdded:
             isBuffering = false
+            syncTracks()
         case .error:
             isBuffering = false
             errorMessage = String(localized: "VLC could not open this stream.")

@@ -22,6 +22,7 @@ final class PlayerController {
         return (player.currentTime().seconds, item.duration.seconds)
     }
 
+    let tracks = AVTrackSelector()
     private var pendingSeek: Double = 0
     private var statusObservation: NSKeyValueObservation?
     private var playerStatusObservation: NSKeyValueObservation?
@@ -57,8 +58,7 @@ final class PlayerController {
             Task { @MainActor [weak self] in
                 switch status {
                 case .readyToPlay:
-                    self?.isReady = true
-                    self?.resumeIfNeeded()
+                    self?.didBecomeReady(item)
                 case .failed:
                     self?.errorMessage = Self.describe(error, url: request.url)
                 default:
@@ -96,6 +96,14 @@ final class PlayerController {
         player.play()
     }
 
+    /// Once: resumes where the viewer stopped and picks the audio and subtitle languages chosen in Settings.
+    private func didBecomeReady(_ item: AVPlayerItem) {
+        guard !isReady else { return }
+        isReady = true
+        resumeIfNeeded()
+        tracks.load(from: item)
+    }
+
     /// Jumps to the saved position once the item can seek.
     private func resumeIfNeeded() {
         guard pendingSeek > 0, let player else { return }
@@ -108,12 +116,11 @@ final class PlayerController {
         player?.pause()
         statusObservation = nil
         playerStatusObservation = nil
-        if let failureObserver {
-            NotificationCenter.default.removeObserver(failureObserver)
-        }
+        if let failureObserver { NotificationCenter.default.removeObserver(failureObserver) }
         failureObserver = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
+        tracks.reset()
         player = nil
     }
 
@@ -266,7 +273,7 @@ struct SystemPlayerView: View {
             if let player = controller.player {
                 #if os(iOS)
                 if #available(iOS 27.1, *) {
-                    FoldAwarePlayerView(player: player, request: request) {
+                    FoldAwarePlayerView(player: player, request: request, trackChoice: controller.tracks.choice) {
                         dismiss()
                     }
                 } else {

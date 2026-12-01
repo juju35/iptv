@@ -90,6 +90,8 @@ struct FoldControlsPanel: View {
     let onPlayPause: () -> Void
     let onSkip: (Int) -> Void
     let onClose: () -> Void
+    /// The stream's audio and subtitle tracks, for the menu beside the play button.
+    var trackChoice: TrackChoice?
 
     var body: some View {
         VStack(spacing: 24) {
@@ -111,6 +113,9 @@ struct FoldControlsPanel: View {
                 transportButton(isPlaying ? "pause.fill" : "play.fill", size: 54, action: onPlayPause)
                 if isSeekable {
                     transportButton("goforward.10") { onSkip(10) }
+                }
+                if let trackChoice, trackChoice.hasChoice {
+                    TrackMenu(choice: trackChoice, font: .system(size: 28, weight: .semibold))
                 }
             }
 
@@ -195,13 +200,14 @@ struct FoldControlsPanel: View {
 struct FoldAwarePlayerView: View {
     let player: AVPlayer
     let request: PlaybackRequest
+    var trackChoice: TrackChoice?
     let onClose: () -> Void
 
     var body: some View {
         FoldAwarePlayerLayout {
             VideoSurface(player: player)
         } controls: {
-            AVTransportControls(player: player, request: request, onClose: onClose)
+            AVTransportControls(player: player, request: request, trackChoice: trackChoice, onClose: onClose)
         } flat: {
             StandardPlayerView(player: player, onClose: onClose)
         }
@@ -243,6 +249,7 @@ struct VideoSurface: UIViewRepresentable {
 struct AVTransportControls: View {
     let player: AVPlayer
     let request: PlaybackRequest
+    var trackChoice: TrackChoice?
     let onClose: () -> Void
 
     @State private var isPlaying = true
@@ -274,7 +281,8 @@ struct AVTransportControls: View {
             },
             onPlayPause: togglePlayback,
             onSkip: { seek(by: Double($0)) },
-            onClose: onClose
+            onClose: onClose,
+            trackChoice: trackChoice
         )
         .onAppear(perform: attachObserver)
         .onDisappear(perform: detachObserver)

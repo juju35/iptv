@@ -1,0 +1,114 @@
+import AVFoundation
+import Observation
+
+/// The audio and subtitle options of the item an `AVPlayer` plays: picks the languages chosen in Settings when it
+/// starts, and lists and switches them for the iPhone Duo controls (the system player has its own menu).
+@MainActor
+@Observable
+final class AVTrackSelector {
+    private(set) var audioTracks: [PlayerTrack] = []
+    private(set) var subtitleTracks: [PlayerTrack] = []
+    private(set) var currentAudioTrack: Int?
+    private(set) var currentSubtitleTrack: Int?
+    @ObservationIgnored private weak var item: AVPlayerItem?
+    @ObservationIgnored private var audioGroup: AVMediaSelectionGroup?
+    @ObservationIgnored private var subtitleGroup: AVMediaSelectionGroup?
+    /// The system player's own menu switches tracks too: the list follows.
+    @ObservationIgnored private var selectionObserver: (any NSObjectProtocol)?
+
+    /// What the audio and subtitles menu shows and switches.
+    var choice: TrackChoice {
+        TrackChoice(audio: audioTracks, subtitles: subtitleTracks,
+                    currentAudio: currentAudioTrack, currentSubtitle: currentSubtitleTrack,
+                    selectAudio: { [weak self] in self?.selectAudio($0) },
+                    selectSubtitle: { [weak self] in self?.selectSubtitle($0) })
+    }
+
+    /// Reads the item's options once it is ready. Without a subtitle language, AVFoundation's own choice stays (the
+    /// forced subtitles only, unless the system's accessibility settings ask for more).
+    func load(from item: AVPlayerItem) {
+        self.item = item
+        selectionObserver = NotificationCenter.default.addObserver(
+            forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: item, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.sync() }
+        }
+        Task { @MainActor [weak self, weak item] in
+            guard let asset = item?.asset else { return }
+            let audio = try? await asset.loadMediaSelectionGroup(for: .audible)
+            let legible = try? await asset.loadMediaSelectionGroup(for: .legible)
+            guard let self, let item, item === self.item else { return }
+            audioGroup = audio
+            subtitleGroup = legible
+            if let audio, let language = TrackPreferences.audioLanguage,
+               let option = Self.option(in: audio.options, language: language) {
+                item.select(option, in: audio)
+            }
+            if let legible, let language = TrackPreferences.subtitleLanguage,
+               let option = Self.option(in: Self.subtitleOptions(legible), language: language) {
+                item.select(option, in: legible)
+            }
+            sync()
+        }
+    }
+
+    func reset() {
+        if let selectionObserver { NotificationCenter.default.removeObserver(selectionObserver) }
+        selectionObserver = nil
+        item = nil
+        audioGroup = nil
+        subtitleGroup = nil
+        audioTracks = []
+        subtitleTracks = []
+        currentAudioTrack = nil
+        currentSubtitleTrack = nil
+    }
+
+    func selectAudio(_ index: Int) {
+        guard let item, let group = audioGroup, group.options.indices.contains(index) else { return }
+        item.select(group.options[index], in: group)
+        sync()
+    }
+
+    /// nil turns the subtitles off.
+    func selectSubtitle(_ index: Int?) {
+        guard let item, let group = subtitleGroup else { return }
+        let options = Self.subtitleOptions(group)
+        if let index {
+            guard options.indices.contains(index) else { return }
+            item.select(options[index], in: group)
+        } else {
+            item.select(nil, in: group)
+        }
+        sync()
+    }
+
+    private func sync() {
+        guard let selection = item?.currentMediaSelection else { return }
+        if let audioGroup {
+            audioTracks = Self.tracks(audioGroup.options)
+            let selected = selection.selectedMediaOption(in: audioGroup)
+            currentAudioTrack = audioGroup.options.firstIndex { $0 == selected }
+        }
+        if let subtitleGroup {
+            let options = Self.subtitleOptions(subtitleGroup)
+            subtitleTracks = Self.tracks(options)
+            let selected = selection.selectedMediaOption(in: subtitleGroup)
+            currentSubtitleTrack = options.firstIndex { $0 == selected }
+        }
+    }
+
+    private static func tracks(_ options: [AVMediaSelectionOption]) -> [PlayerTrack] {
+        options.enumerated().map { PlayerTrack(id: $0.offset, name: $0.element.displayName) }
+    }
+
+    /// The subtitles a viewer picks: forced ones come with the audio on their own.
+    private static func subtitleOptions(_ group: AVMediaSelectionGroup) -> [AVMediaSelectionOption] {
+        group.options.filter { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) }
+    }
+
+    private static func option(in options: [AVMediaSelectionOption], language: String) -> AVMediaSelectionOption? {
+        AVMediaSelectionGroup.mediaSelectionOptions(from: options,
+                                                    filteredAndSortedAccordingToPreferredLanguages: [language]).first
+    }
+}
