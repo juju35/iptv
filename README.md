@@ -19,7 +19,7 @@ Multiple providers can be configured; switch the active one in Settings.
 - Browse tabs with grid, category filter and search
 - Detail view: poster, plot, rating, seasons/episodes for series, short EPG for live channels (Xtream)
 - Full-screen playback via AVPlayer (HLS live streams, VOD mp4/mkv), AirPlay enabled
-- Audio languages and subtitles: preferred audio and subtitle languages in Settings, picked when a stream starts (both engines); the player's audio & subtitles menu switches track while watching (system player menu, VLC controls, iPhone Duo controls, Select held on Apple TV with VLC)
+- Audio languages and subtitles: preferred audio and subtitle languages in Settings, picked when a stream starts (both engines); the player's audio & subtitles menu switches track while watching and the choice becomes the next videos' language (system player menu, VLC controls, iPhone Duo controls, Select held on Apple TV with VLC)
 - Provider form with connection test and automatic MAC formatting/validation
 - Providers synced across devices via iCloud Key-Value Store (UserDefaults fallback; active provider stays per-device)
 - iPhone Duo fold-aware player (iOS 27.1+), on both the system and VLC engines: half-fold the device during playback and the layout follows the fold's reserved division region — laptop/tabletop (horizontal fold): video above, playback controls (play/pause, ±10 s, scrubber, LIVE badge) below; book (vertical fold): video and controls side by side

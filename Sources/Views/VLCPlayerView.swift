@@ -103,6 +103,9 @@ struct VLCPlayerView: View {
         .onChange(of: controller.isPlaying) { _, playing in
             if playing { scheduleHide() } else { controlsVisible = true }
         }
+        .onChange(of: controller.audioDelay) { scheduleHide() }
+        .onChange(of: controller.currentAudioTrack) { scheduleHide() }
+        .onChange(of: controller.currentSubtitleTrack) { scheduleHide() }
     }
 
     /// Closes the player: the macOS window overlay's action, else the sheet / full-screen cover.
@@ -240,8 +243,9 @@ struct VLCPlayerView: View {
                         }
                     }
                     #if !os(tvOS)
-                    AudioDelayMenu(delay: $controller.audioDelay)
-                    TrackMenu(choice: controller.trackChoice)
+                    // An open menu keeps the controls (and itself) up; a choice re-arms the timer.
+                    AudioDelayMenu(delay: $controller.audioDelay) { hideControlsTask?.cancel() }
+                    TrackMenu(choice: controller.trackChoice) { hideControlsTask?.cancel() }
                     #endif
                 }
                 .buttonStyle(.plain)

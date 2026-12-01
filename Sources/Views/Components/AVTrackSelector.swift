@@ -13,8 +13,10 @@ final class AVTrackSelector {
     @ObservationIgnored private weak var item: AVPlayerItem?
     @ObservationIgnored private var audioGroup: AVMediaSelectionGroup?
     @ObservationIgnored private var subtitleGroup: AVMediaSelectionGroup?
-    /// The system player's own menu switches tracks too: the list follows.
+    /// The system player's own menu switches tracks too: the list follows, and the choice is remembered.
     @ObservationIgnored private var selectionObserver: (any NSObjectProtocol)?
+    /// The Settings languages are applied: later selection changes are the viewer's.
+    @ObservationIgnored private var isLoaded = false
 
     /// What the audio and subtitles menu shows and switches.
     var choice: TrackChoice {
@@ -30,7 +32,11 @@ final class AVTrackSelector {
         selectionObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: item, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.sync() }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if isLoaded { rememberSelection() }
+                sync()
+            }
         }
         Task { @MainActor [weak self, weak item] in
             guard let asset = item?.asset else { return }
@@ -45,12 +51,18 @@ final class AVTrackSelector {
             }
             if let legible { Self.applySubtitlePreference(to: item, in: legible, audio: audio) }
             sync()
+            // Past the notifications of the selections just made (posted a moment later).
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.isLoaded = true
+            }
         }
     }
 
     func reset() {
         if let selectionObserver { NotificationCenter.default.removeObserver(selectionObserver) }
         selectionObserver = nil
+        isLoaded = false
         item = nil
         audioGroup = nil
         subtitleGroup = nil
@@ -79,6 +91,20 @@ final class AVTrackSelector {
         sync()
     }
 
+    /// The viewer's choice (the system player's menu or ours) becomes the language of the next videos.
+    private func rememberSelection() {
+        guard let selection = item?.currentMediaSelection else { return }
+        if let audioGroup, let option = selection.selectedMediaOption(in: audioGroup) {
+            TrackPreferences.remember(audioTag: Self.tag(option))
+        }
+        // Subtitles the system asks for aren't the viewer's choice in the app.
+        if let subtitleGroup, !TrackPreferences.systemWantsSubtitles {
+            let option = selection.selectedMediaOption(in: subtitleGroup)
+            let isForced = option?.hasMediaCharacteristic(.containsOnlyForcedSubtitles) ?? true
+            TrackPreferences.remember(subtitlesOn: !isForced, tag: option.flatMap(Self.tag))
+        }
+    }
+
     private func sync() {
         guard let selection = item?.currentMediaSelection else { return }
         if let audioGroup {
@@ -92,6 +118,10 @@ final class AVTrackSelector {
             let selected = selection.selectedMediaOption(in: subtitleGroup)
             currentSubtitleTrack = options.firstIndex { $0 == selected }
         }
+    }
+
+    private static func tag(_ option: AVMediaSelectionOption) -> String? {
+        option.extendedLanguageTag ?? option.locale?.identifier
     }
 
     private static func tracks(_ options: [AVMediaSelectionOption]) -> [PlayerTrack] {

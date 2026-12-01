@@ -28,11 +28,40 @@ enum TrackPreferences {
         return code.isEmpty ? nil : code
     }
 
-    /// The languages offered in Settings: the device's, the app's, then the ones IPTV streams carry most.
+    /// The languages offered in Settings: the ones IPTV streams carry most, the device's, and those already chosen
+    /// (a track picked in the player may be in any language).
     static var choices: [String] {
         let common = ["en", "fr", "es", "de", "it", "pt", "nl", "pl", "tr", "ar", "ru", "zh", "ja", "ko", "hi"]
-        guard let device = Locale.current.language.languageCode?.identifier, !common.contains(device) else { return common }
-        return common + [device]
+        let others = [Locale.current.language.languageCode?.identifier, audioLanguage, subtitleLanguage]
+        return others.compactMap { $0 }.reduce(into: common) { list, code in
+            if !list.contains(code) { list.append(code) }
+        }
+    }
+
+    /// A track picked in the player becomes the language of the next ones, as streaming apps do; a track without a
+    /// known language changes nothing.
+    static func remember(audioTag tag: String?) {
+        guard let code = shortCode(tag) else { return }
+        UserDefaults.standard.set(code, forKey: audioKey)
+    }
+
+    /// `subtitlesOn` false: subtitles turned off. A subtitle track without a known language changes nothing.
+    static func remember(subtitlesOn: Bool, tag: String?) {
+        if !subtitlesOn {
+            UserDefaults.standard.set("", forKey: subtitleKey)
+        } else if let code = shortCode(tag) {
+            UserDefaults.standard.set(code, forKey: subtitleKey)
+        }
+    }
+
+    /// "fr" from a track's tag: "fr", "fr-FR", "fra" or "fre".
+    static func shortCode(_ tag: String?) -> String? {
+        guard let base = tag?.split(whereSeparator: { $0 == "-" || $0 == "_" }).first?.lowercased(),
+              base != "und", base != "mul", base != "zxx" else { return nil }
+        if base.count == 2 { return base }
+        guard base.count == 3 else { return nil }
+        if let code = bibliographicCodes.first(where: { $0.value == base })?.key { return code }
+        return Locale.LanguageCode(base).identifier(.alpha2)
     }
 
     static func name(of code: String) -> String {
@@ -113,6 +142,8 @@ struct TrackMenuContent: View {
 struct TrackMenu: View {
     let choice: TrackChoice
     var font: Font = .title2
+    /// The menu opens: the player keeps its controls up meanwhile.
+    var onOpen: () -> Void = {}
 
     var body: some View {
         if choice.hasChoice {
@@ -124,6 +155,7 @@ struct TrackMenu: View {
             }
             .menuIndicator(.hidden)
             .fixedSize()
+            .simultaneousGesture(TapGesture().onEnded { onOpen() })
             .accessibilityLabel("Audio and subtitles")
         }
     }
@@ -149,8 +181,8 @@ struct TrackLanguagesSection: View {
             Text("Languages")
         } footer: {
             Text("""
-                Used when the stream offers several tracks; otherwise its own plays. The player's audio and subtitles \
-                menu switches track while watching.
+                Used when the stream offers several tracks; otherwise its own plays. A track picked in the player's \
+                audio and subtitles menu becomes the language used next.
                 """)
         }
     }

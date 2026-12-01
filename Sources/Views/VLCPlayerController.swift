@@ -206,6 +206,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     func selectAudioTrack(_ index: Int) {
         player.currentAudioTrackIndex = Int32(index)
         currentAudioTrack = index
+        TrackPreferences.remember(audioTag: language(ofTrack: index))
     }
 
     /// nil turns the subtitles off.
@@ -213,6 +214,14 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         subtitlesUserChosen = true
         player.currentVideoSubTitleIndex = Int32(index ?? -1)
         currentSubtitleTrack = index
+        TrackPreferences.remember(subtitlesOn: index != nil, tag: index.flatMap(language(ofTrack:)))
+    }
+
+    /// The language tag VLC read for a track (its index is the elementary stream's id).
+    private func language(ofTrack index: Int) -> String? {
+        let tracks = player.media?.tracksInformation as? [[String: Any]] ?? []
+        let track = tracks.first { ($0[VLCMediaTracksInformationId] as? NSNumber)?.intValue == index }
+        return track?[VLCMediaTracksInformationLanguage] as? String
     }
 
     /// VLC lists a "Disable" entry (index -1) with the tracks: the menu has its own "Off".
