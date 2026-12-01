@@ -20,17 +20,25 @@ struct TopShelfSnapshot: Codable, Equatable {
     var entries: [Entry]
 
     static let appGroup = "group.me.jstephan.iptv"
-    private static let defaultsKey = "iptv.topShelf"
     private static let urlScheme = "me.jstephan.iptv"
 
+    /// A JSON file in the App Group rather than its shared UserDefaults, which tvOS reaches through cfprefsd and
+    /// logs a "Couldn't read values in CFPrefsPlistSource" warning for on every access.
+    private static var fileURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appending(path: "Library/Application Support/TopShelf.json")
+    }
+
     static func load() -> TopShelfSnapshot? {
-        guard let data = UserDefaults(suiteName: appGroup)?.data(forKey: defaultsKey) else { return nil }
+        guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return nil }
         return try? JSONDecoder().decode(TopShelfSnapshot.self, from: data)
     }
 
     func save() {
-        guard let data = try? JSONEncoder().encode(self) else { return }
-        UserDefaults(suiteName: Self.appGroup)?.set(data, forKey: Self.defaultsKey)
+        guard let fileURL = Self.fileURL, let data = try? JSONEncoder().encode(self) else { return }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
+                                                 withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
     }
 
     /// Opens the title's detail; `play` resumes it where it was left.
