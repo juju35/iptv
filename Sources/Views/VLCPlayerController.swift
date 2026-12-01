@@ -110,9 +110,10 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             media.addOption(":audio-language=\(TrackPreferences.codes(for: audio).joined(separator: ","))")
         }
         // "none": VLC then picks no subtitle track by itself, not even one the stream flags as default.
-        let subtitleCodes = TrackPreferences.subtitleLanguage.map(TrackPreferences.codes(for:)) ?? ["none"]
+        let subtitles = TrackPreferences.vlcSubtitleLanguage
+        let subtitleCodes = subtitles.map(TrackPreferences.codes(for:)) ?? ["none"]
         media.addOption(":sub-language=\(subtitleCodes.joined(separator: ","))")
-        subtitlesUserChosen = TrackPreferences.subtitleLanguage != nil
+        subtitlesUserChosen = subtitles != nil
         if request.startPosition > 0 {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }

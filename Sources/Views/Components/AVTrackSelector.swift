@@ -99,13 +99,15 @@ final class AVTrackSelector {
     }
 
     /// The chosen language's subtitles; without one, none, even those the stream turns on by default (the forced
-    /// subtitles in the audio's language stay, where the stream has them).
+    /// subtitles in the audio's language stay, where the stream has them), unless the system asks for subtitles.
     private static func applySubtitlePreference(to item: AVPlayerItem, in group: AVMediaSelectionGroup,
                                                 audio: AVMediaSelectionGroup?) {
         if let language = TrackPreferences.subtitleLanguage {
             if let option = option(in: subtitleOptions(group), language: language) { item.select(option, in: group) }
             return
         }
+        // AVFoundation already follows the system's request for subtitles on everything.
+        guard !TrackPreferences.systemWantsSubtitles else { return }
         let audioLanguage = audio.flatMap { item.currentMediaSelection.selectedMediaOption(in: $0) }?.extendedLanguageTag
         let forced = group.options.filter { $0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) }
         if let audioLanguage, let option = option(in: forced, language: audioLanguage) {

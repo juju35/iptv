@@ -9,13 +9,15 @@
   bouton dans les commandes du lecteur VLC (iPhone, iPad, Mac) et dans les commandes de l'iPhone Duo plié ; sur
   Apple TV avec VLC, en maintenant la touche centrale de la télécommande. Sous-titres désactivés, aucun ne
   s'affiche, même ceux que le flux active par défaut (sauf les sous-titres forcés dans la langue de l'audio, avec
-  le lecteur système).
+  le lecteur système), sauf si les réglages d'accessibilité de l'appareil demandent des sous-titres partout.
 
 ### Fixed
 - Apple TV, Réglages : les sélecteurs (synchro audio, langues audio et sous-titres, durée du cache, taille
   maximale, guide de secours, DNS…) ne sont plus des barres segmentées aux libellés tronqués mais des lignes qui
   affichent la valeur choisie et ouvrent un menu des autres. Le bouton « Vider le cache » n'est plus
   rouge sur le fond clair du focus, illisible.
+- Apple TV : le bandeau « Reprendre » du Top Shelf est partagé dans un fichier du groupe d'apps plutôt que dans
+  ses préférences partagées, que tvOS signalait à chaque accès (« Couldn't read values in CFPrefsPlistSource »).
 
 ## 1.8.0
 

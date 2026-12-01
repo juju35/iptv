@@ -1,3 +1,4 @@
+import MediaAccessibility
 import SwiftUI
 
 /// The languages the player picks first, kept per device: the audio track's, and the subtitles' (none: subtitles
@@ -11,13 +12,28 @@ enum TrackPreferences {
     /// ISO 639-1 code, nil for no subtitles.
     static var subtitleLanguage: String? { language(for: subtitleKey) }
 
+    /// The system's accessibility settings ask for subtitles on everything (Subtitles & Captioning): "Off" in the
+    /// app's Settings then leaves them alone rather than hiding them.
+    static var systemWantsSubtitles: Bool {
+        MACaptionAppearanceGetDisplayType(.user) == .alwaysOn
+    }
+
+    /// The subtitles VLC looks for: the chosen language, else the device's when the system asks for subtitles.
+    static var vlcSubtitleLanguage: String? {
+        subtitleLanguage ?? (systemWantsSubtitles ? Locale.current.language.languageCode?.identifier : nil)
+    }
+
     private static func language(for key: String) -> String? {
         let code = UserDefaults.standard.string(forKey: key) ?? ""
         return code.isEmpty ? nil : code
     }
 
-    /// The languages offered in Settings: the app's, then the ones IPTV streams carry most.
-    static let choices = ["en", "fr", "es", "de", "it", "pt", "nl", "pl", "tr", "ar", "ru", "zh", "ja", "ko", "hi"]
+    /// The languages offered in Settings: the device's, the app's, then the ones IPTV streams carry most.
+    static var choices: [String] {
+        let common = ["en", "fr", "es", "de", "it", "pt", "nl", "pl", "tr", "ar", "ru", "zh", "ja", "ko", "hi"]
+        guard let device = Locale.current.language.languageCode?.identifier, !common.contains(device) else { return common }
+        return common + [device]
+    }
 
     static func name(of code: String) -> String {
         Locale.current.localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
