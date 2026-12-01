@@ -5,6 +5,17 @@ import SwiftUI
 /// keep the system's white-on-focus look instead of the brand red, and screens a sheet would show elsewhere take
 /// the full screen.
 extension View {
+    /// Settings' pickers: on Apple TV a row that opens the list of values, as in the system's Settings, rather
+    /// than a segmented bar that cuts every label down to a few letters.
+    @ViewBuilder
+    func settingsPickerStyle() -> some View {
+        #if os(tvOS)
+        pickerStyle(.navigationLink)
+        #else
+        self
+        #endif
+    }
+
     /// Buttons wrapping a poster or an episode still.
     @ViewBuilder
     func lockupButtonStyle() -> some View {

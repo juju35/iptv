@@ -116,6 +116,7 @@ struct SettingsView: View {
 
                 DNSSection()
             }
+            .settingsPickerStyle()
             .navigationTitle("Settings")
             .task { await store.refreshAccountInfo() }
             .sheet(isPresented: $showingAdd) {

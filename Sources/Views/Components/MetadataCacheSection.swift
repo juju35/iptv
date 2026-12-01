@@ -7,6 +7,12 @@ struct MetadataCacheSection: View {
     @State private var size: Int64?
     @State private var isClearing = false
 
+    #if os(tvOS)
+    private static let emptyRole: ButtonRole? = nil
+    #else
+    private static let emptyRole: ButtonRole? = .destructive
+    #endif
+
     var body: some View {
         Section {
             Picker("Maximum size", selection: $limit) {
@@ -22,7 +28,8 @@ struct MetadataCacheSection: View {
                     ProgressView()
                 }
             }
-            Button("Empty Cache", role: .destructive) {
+            // Not red on Apple TV: the system's focus look reads better than red on the light platter.
+            Button("Empty Cache", role: Self.emptyRole) {
                 Task {
                     isClearing = true
                     await MetadataCache.clear()
