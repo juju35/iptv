@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.9.0
+
+### Added
+- Langues audio et sous-titres : Réglages › Langues choisit la langue audio et celle des sous-titres (désactivés
+  par défaut) prises au lancement d'une vidéo quand le flux en propose plusieurs, avec le lecteur système comme
+  avec VLC. Pendant la lecture, le menu « Audio et sous-titres » change de piste : menu du lecteur système,
+  bouton dans les commandes du lecteur VLC (iPhone, iPad, Mac) et dans les commandes de l'iPhone Duo plié ; sur
+  Apple TV avec VLC, en maintenant la touche centrale de la télécommande. Une piste choisie pendant la lecture
+  devient la langue des vidéos suivantes (et s'affiche dans les Réglages). Sous-titres désactivés, aucun ne
+  s'affiche, même ceux que le flux active par défaut (sauf les sous-titres forcés dans la langue de l'audio, avec
+  le lecteur système), sauf si les réglages d'accessibilité de l'appareil demandent des sous-titres partout.
+
+### Fixed
+- Apple TV, Réglages : les sélecteurs (synchro audio, langues audio et sous-titres, durée du cache, taille
+  maximale, guide de secours, DNS…) ne sont plus des barres segmentées aux libellés tronqués mais des lignes qui
+  affichent la valeur choisie et ouvrent un menu des autres. Le bouton « Vider le cache » n'est plus
+  rouge sur le fond clair du focus, illisible.
+- Lecteur VLC (iPhone, iPad, Mac) : les commandes restent 15 secondes quand un menu (synchro audio, audio et
+  sous-titres) s'ouvre au lieu de se masquer en le fermant ; après un choix, elles se masquent comme d'habitude.
+- Apple TV : le bandeau « Reprendre » du Top Shelf est partagé dans un fichier du groupe d'apps plutôt que dans
+  ses préférences partagées, que tvOS signalait à chaque accès (« Couldn't read values in CFPrefsPlistSource »).
+
 ## 1.8.0
 
 ### Added

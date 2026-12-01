@@ -112,8 +112,11 @@ struct SettingsView: View {
 
                 AudioSyncSection()
 
+                TrackLanguagesSection()
+
                 DNSSection()
             }
+            .settingsPickerStyle()
             .navigationTitle("Settings")
             .task { await store.refreshAccountInfo() }
             .sheet(isPresented: $showingAdd) {

@@ -103,6 +103,9 @@ struct VLCPlayerView: View {
         .onChange(of: controller.isPlaying) { _, playing in
             if playing { scheduleHide() } else { controlsVisible = true }
         }
+        .onChange(of: controller.audioDelay) { scheduleHide() }
+        .onChange(of: controller.currentAudioTrack) { scheduleHide() }
+        .onChange(of: controller.currentSubtitleTrack) { scheduleHide() }
     }
 
     /// Closes the player: the macOS window overlay's action, else the sheet / full-screen cover.
@@ -140,7 +143,8 @@ struct VLCPlayerView: View {
                     onScrubbingChanged: { editing in if !editing { controller.commitScrub() } },
                     onPlayPause: { controller.togglePlayPause() },
                     onSkip: { controller.jump(seconds: Int32($0)) },
-                    onClose: { dismiss() }
+                    onClose: { dismiss() },
+                    trackChoice: controller.trackChoice
                 )
             } flat: {
                 flatPlayer
@@ -239,7 +243,9 @@ struct VLCPlayerView: View {
                         }
                     }
                     #if !os(tvOS)
-                    AudioDelayMenu(delay: $controller.audioDelay)
+                    // An open menu keeps the controls (and itself) up for a while; a choice re-arms the usual delay.
+                    AudioDelayMenu(delay: $controller.audioDelay) { scheduleHide(after: 15) }
+                    TrackMenu(choice: controller.trackChoice) { scheduleHide(after: 15) }
                     #endif
                 }
                 .buttonStyle(.plain)
@@ -306,10 +312,11 @@ struct VLCPlayerView: View {
     }
 
     /// Hides the controls a few seconds after they appear while playing.
-    private func scheduleHide() {
+    /// `seconds`: longer while a menu is open, which a menu closed without a choice doesn't tell.
+    private func scheduleHide(after seconds: Double = 4) {
         hideControlsTask?.cancel()
         hideControlsTask = Task {
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, controller.isPlaying else { return }
             withAnimation { controlsVisible = false }
         }

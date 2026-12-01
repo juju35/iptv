@@ -21,6 +21,8 @@ enum AudioDelay {
 /// The player's audio sync menu: the current offset, nudges of 50 ms either way and a reset.
 struct AudioDelayMenu: View {
     @Binding var delay: Int
+    /// The menu opens: the player keeps its controls up meanwhile.
+    var onOpen: () -> Void = {}
 
     var body: some View {
         Menu {
@@ -38,6 +40,7 @@ struct AudioDelayMenu: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
+        .simultaneousGesture(TapGesture().onEnded { onOpen() })
         .accessibilityLabel("Audio sync")
     }
 
