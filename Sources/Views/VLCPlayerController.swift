@@ -68,9 +68,9 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private(set) var subtitleTracks: [PlayerTrack] = []
     private(set) var currentAudioTrack: Int?
     private(set) var currentSubtitleTrack: Int?
-    /// Subtitles off by default: VLC turns on the ones a stream flags as default, so they're turned off once,
-    /// when they appear, unless the user picked them.
-    @ObservationIgnored private var subtitleDefaultApplied = false
+    /// Subtitles off in Settings: any track VLC still turns on (some streams' own) is turned off, until the user
+    /// picks one from the menu.
+    @ObservationIgnored private var subtitlesUserChosen = false
 
     /// `muted`: a silent preview (Live TV's channel panel), which leaves the audio session alone.
     func start(_ request: PlaybackRequest, muted: Bool = false) {
@@ -109,10 +109,10 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if let audio = TrackPreferences.audioLanguage {
             media.addOption(":audio-language=\(TrackPreferences.codes(for: audio).joined(separator: ","))")
         }
-        if let subtitles = TrackPreferences.subtitleLanguage {
-            media.addOption(":sub-language=\(TrackPreferences.codes(for: subtitles).joined(separator: ","))")
-        }
-        subtitleDefaultApplied = TrackPreferences.subtitleLanguage != nil
+        // "none": VLC then picks no subtitle track by itself, not even one the stream flags as default.
+        let subtitleCodes = TrackPreferences.subtitleLanguage.map(TrackPreferences.codes(for:)) ?? ["none"]
+        media.addOption(":sub-language=\(subtitleCodes.joined(separator: ","))")
+        subtitlesUserChosen = TrackPreferences.subtitleLanguage != nil
         if request.startPosition > 0 {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
@@ -209,7 +209,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
 
     /// nil turns the subtitles off.
     func selectSubtitleTrack(_ index: Int?) {
-        subtitleDefaultApplied = true
+        subtitlesUserChosen = true
         player.currentVideoSubTitleIndex = Int32(index ?? -1)
         currentSubtitleTrack = index
     }
@@ -218,14 +218,17 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private func syncTracks() {
         audioTracks = Self.tracks(names: player.audioTrackNames, indexes: player.audioTrackIndexes)
         subtitleTracks = Self.tracks(names: player.videoSubTitlesNames, indexes: player.videoSubTitlesIndexes)
-        if !subtitleDefaultApplied, !subtitleTracks.isEmpty {
-            subtitleDefaultApplied = true
-            if player.currentVideoSubTitleIndex >= 0 { player.currentVideoSubTitleIndex = -1 }
-        }
+        enforceSubtitlesOff()
         let audio = Int(player.currentAudioTrackIndex)
         currentAudioTrack = audio >= 0 ? audio : nil
         let subtitle = Int(player.currentVideoSubTitleIndex)
         currentSubtitleTrack = subtitle >= 0 ? subtitle : nil
+    }
+
+    private func enforceSubtitlesOff() {
+        guard !subtitlesUserChosen, player.currentVideoSubTitleIndex >= 0 else { return }
+        player.currentVideoSubTitleIndex = -1
+        currentSubtitleTrack = nil
     }
 
     private static func tracks(names: [Any], indexes: [Any]) -> [PlayerTrack] {
@@ -278,6 +281,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
 
     private func syncTime() {
         isBuffering = false
+        enforceSubtitlesOff()
         if !hasVideo, player.hasVideoOut { hasVideo = true }
         if player.isSeekable {
             wasSeekable = true

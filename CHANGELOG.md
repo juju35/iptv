@@ -7,8 +7,9 @@
   par défaut) prises au lancement d'une vidéo quand le flux en propose plusieurs, avec le lecteur système comme
   avec VLC. Pendant la lecture, le menu « Audio et sous-titres » change de piste : menu du lecteur système,
   bouton dans les commandes du lecteur VLC (iPhone, iPad, Mac) et dans les commandes de l'iPhone Duo plié ; sur
-  Apple TV avec VLC, en maintenant la touche centrale de la télécommande. Les sous-titres forcés restent gérés
-  par le flux.
+  Apple TV avec VLC, en maintenant la touche centrale de la télécommande. Sous-titres désactivés, aucun ne
+  s'affiche, même ceux que le flux active par défaut (sauf les sous-titres forcés dans la langue de l'audio, avec
+  le lecteur système).
 
 ### Fixed
 - Apple TV, Réglages : les sélecteurs (synchro audio, langues audio et sous-titres, durée du cache, taille

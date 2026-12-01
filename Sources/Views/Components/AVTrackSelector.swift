@@ -24,8 +24,7 @@ final class AVTrackSelector {
                     selectSubtitle: { [weak self] in self?.selectSubtitle($0) })
     }
 
-    /// Reads the item's options once it is ready. Without a subtitle language, AVFoundation's own choice stays (the
-    /// forced subtitles only, unless the system's accessibility settings ask for more).
+    /// Reads the item's options once it is ready and picks the languages chosen in Settings.
     func load(from item: AVPlayerItem) {
         self.item = item
         selectionObserver = NotificationCenter.default.addObserver(
@@ -44,10 +43,7 @@ final class AVTrackSelector {
                let option = Self.option(in: audio.options, language: language) {
                 item.select(option, in: audio)
             }
-            if let legible, let language = TrackPreferences.subtitleLanguage,
-               let option = Self.option(in: Self.subtitleOptions(legible), language: language) {
-                item.select(option, in: legible)
-            }
+            if let legible { Self.applySubtitlePreference(to: item, in: legible, audio: audio) }
             sync()
         }
     }
@@ -100,6 +96,23 @@ final class AVTrackSelector {
 
     private static func tracks(_ options: [AVMediaSelectionOption]) -> [PlayerTrack] {
         options.enumerated().map { PlayerTrack(id: $0.offset, name: $0.element.displayName) }
+    }
+
+    /// The chosen language's subtitles; without one, none, even those the stream turns on by default (the forced
+    /// subtitles in the audio's language stay, where the stream has them).
+    private static func applySubtitlePreference(to item: AVPlayerItem, in group: AVMediaSelectionGroup,
+                                                audio: AVMediaSelectionGroup?) {
+        if let language = TrackPreferences.subtitleLanguage {
+            if let option = option(in: subtitleOptions(group), language: language) { item.select(option, in: group) }
+            return
+        }
+        let audioLanguage = audio.flatMap { item.currentMediaSelection.selectedMediaOption(in: $0) }?.extendedLanguageTag
+        let forced = group.options.filter { $0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) }
+        if let audioLanguage, let option = option(in: forced, language: audioLanguage) {
+            item.select(option, in: group)
+        } else if group.allowsEmptySelection {
+            item.select(nil, in: group)
+        }
     }
 
     /// The subtitles a viewer picks: forced ones come with the audio on their own.
