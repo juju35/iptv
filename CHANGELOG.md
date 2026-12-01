@@ -13,7 +13,7 @@
 ### Fixed
 - Apple TV, Réglages : les sélecteurs (synchro audio, langues audio et sous-titres, durée du cache, taille
   maximale, guide de secours, DNS…) ne sont plus des barres segmentées aux libellés tronqués mais des lignes qui
-  ouvrent la liste des valeurs, comme dans les Réglages de l'Apple TV. Le bouton « Vider le cache » n'est plus
+  affichent la valeur choisie et ouvrent un menu des autres. Le bouton « Vider le cache » n'est plus
   rouge sur le fond clair du focus, illisible.
 
 ## 1.8.0
