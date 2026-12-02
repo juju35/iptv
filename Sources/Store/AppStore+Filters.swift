@@ -1,5 +1,3 @@
-import Foundation
-
 /// What the filters read from the provider's list names.
 extension AppStore {
     /// List id → the language tag in its name ("FR | Movies" → FR).
