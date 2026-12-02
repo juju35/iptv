@@ -120,7 +120,9 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         player.media = media
         delayApplied = false
         // The host only: Xtream stream URLs carry the account's username and password.
+        #if DEBUG
         print("[VLC] playing a stream from \(url.host ?? "?")")
+        #endif
         player.play()
     }
 

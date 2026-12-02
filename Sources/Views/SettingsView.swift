@@ -9,7 +9,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Providers") {
+                Section {
                     ForEach(store.providers) { provider in
                         Button {
                             store.selectedProviderID = provider.id
@@ -42,6 +42,19 @@ struct SettingsView: View {
                         showingAdd = true
                     } label: {
                         Label("Add provider", systemImage: "plus.circle.fill")
+                    }
+                    if Demo.isOn && !Demo.isScreenshotMode {
+                        Button {
+                            store.endDemo()
+                        } label: {
+                            Label("Leave the demo", systemImage: "xmark.circle")
+                        }
+                    }
+                } header: {
+                    Text("Providers")
+                } footer: {
+                    if Demo.isOn && !Demo.isScreenshotMode {
+                        Text("Demo: made-up channels, films and series. Add your provider to watch your own.")
                     }
                 }
 
@@ -116,6 +129,8 @@ struct SettingsView: View {
                 TrackLanguagesSection()
 
                 DNSSection()
+
+                AboutSection()
             }
             .settingsPickerStyle()
             .navigationTitle("Settings")
@@ -355,6 +370,14 @@ struct OnboardingView: View {
                     .padding(.horizontal, 20).padding(.vertical, 8)
             }
             .primaryActionStyle()
+            Button {
+                store.startDemo()
+            } label: {
+                Label("Try the demo", systemImage: "sparkles")
+                    .font(.headline)
+                    .padding(.horizontal, 20).padding(.vertical, 8)
+            }
+            .secondaryActionStyle()
             if store.isCloudAvailable && !store.isWaitingForCloudProviders {
                 Button {
                     store.reloadProvidersFromCloud()
@@ -365,6 +388,10 @@ struct OnboardingView: View {
                 }
                 .secondaryActionStyle()
             }
+            Text("IPTV doesn't provide any channels or content: it plays the subscription you get from your provider.")
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Theme.rowSecondary)
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

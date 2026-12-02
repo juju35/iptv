@@ -23,6 +23,8 @@ Multiple providers can be configured; switch the active one in Settings.
 - Provider form with connection test and automatic MAC formatting/validation
 - Providers synced across devices via iCloud Key-Value Store (UserDefaults fallback; active provider stays per-device)
 - iPhone Duo fold-aware player (iOS 27.1+), on both the system and VLC engines: half-fold the device during playback and the layout follows the fold's reserved division region — laptop/tabletop (horizontal fold): video above, playback controls (play/pause, ±10 s, scrubber, LIVE badge) below; book (vertical fold): video and controls side by side
+- Demo from the welcome screen (Try the demo): made-up catalog, Apple's sample stream, nothing saved
+- Passwords and the TMDB key in the iCloud Keychain; no account, no analytics, no tracking ([privacy policy](PRIVACY.md))
 - Localized in English, French, Spanish and German (String Catalog: `Sources/Resources/Localizable.xcstrings`)
 
 ## Screenshots
@@ -95,6 +97,11 @@ to TestFlight. The build number is the commit count.
 - **Stalker**: portal URL like `http://host/stalker_portal` (or ending in `/c`), plus the MAC address registered with the provider (`00:1A:79:…`). The client sends the MAG-style User-Agent and `mac` cookie expected by Ministra portals.
 
 > `NSAllowsArbitraryLoads` is enabled because most IPTV portals are plain HTTP.
+
+## App Store
+
+- Privacy policy: [PRIVACY.md](PRIVACY.md); review notes (demo, ATS): [`appstore/review-notes.md`](appstore/review-notes.md)
+- IPTV doesn't provide any content: users bring their own provider's subscription.
 
 ## License
 

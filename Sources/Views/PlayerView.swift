@@ -92,7 +92,10 @@ final class PlayerController {
             }
         }
         self.player = player
-        print("[Player] playing \(request.url.absoluteString)")
+        #if DEBUG
+        // The host only: Xtream stream URLs carry the account's username and password.
+        print("[Player] playing a stream from \(request.url.host ?? "?")")
+        #endif
         player.play()
     }
 
@@ -177,7 +180,9 @@ struct PlayerView: View {
             case .system:
                 SystemPlayerView(request: request) {
                     // AVFoundation gave up (unsupported container, HLS refused…): retry with VLC.
+                    #if DEBUG
                     print("[Player] system engine failed, falling back to VLC")
+                    #endif
                     engine = .vlc
                 }
             case .vlc:

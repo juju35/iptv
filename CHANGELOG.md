@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.10.0
+
+### Added
+- Démo : « Essayer la démo » sur l'écran d'accueil montre les chaînes, films et séries fictifs du mode
+  captures d'écran, sans abonnement (pour essayer l'app et pour la revue de l'App Store) ; chaque titre lit le flux
+  HLS d'exemple public d'Apple. Rien n'est enregistré ; la démo se termine en ajoutant un fournisseur, en
+  supprimant le sien, avec Réglages › Fournisseurs › « Quitter la démo », ou dès que les fournisseurs arrivent
+  d'iCloud.
+- Réglages › À propos : version, politique de confidentialité ([PRIVACY.md](PRIVACY.md)), code source et
+  licences, mentions de TMDB, TVmaze et VLCKit, et rappel que l'app ne fournit aucun contenu (aussi sur l'écran
+  d'accueil).
+- Manifestes de confidentialité (`PrivacyInfo.xcprivacy`) de l'app et de l'extension Top Shelf : aucun suivi,
+  aucune donnée collectée, raisons d'accès aux préférences et aux dates de fichiers du cache.
+- Notes pour la revue de l'App Store dans `appstore/review-notes.md`.
+
+### Changed
+- Les mots de passe des fournisseurs et la clé TMDB passent dans le trousseau iCloud (chiffré de bout en bout,
+  synchronisé entre appareils) au lieu des préférences et du stockage clé-valeur iCloud, où ils étaient en clair ;
+  ceux déjà enregistrés y sont déplacés au premier lancement. Une version antérieure de l'app sur un autre appareil
+  ne les voit plus : la mettre à jour. Sur un Mac sans trousseau synchronisé (build non signé), ils restent où ils
+  étaient.
+- Les journaux de lecture ne sont plus écrits que dans les builds de développement, et sans l'adresse complète du
+  flux (qui contient l'identifiant et le mot de passe Xtream).
+
+### Fixed
+- Numéros de version : les apps et l'extension Top Shelf portaient toujours 1.0 (1) au lieu de `MARKETING_VERSION`
+  et du numéro de build du workflow, ce qui faisait refuser par App Store Connect tout envoi après le premier.
+- Mac App Store : catégorie de l'app (`LSApplicationCategoryType`, Divertissement) exigée à l'envoi.
+- Envois à App Store Connect : `ITSAppUsesNonExemptEncryption` à non (HTTPS et DNS chiffré seulement), plus de
+  question de conformité à l'exportation à chaque build.
+- Réseau local : texte d'autorisation (`NSLocalNetworkUsageDescription`, traduit) pour les portails et proxys du
+  réseau local, sans lequel le système les bloquait sans le dire.
+- Traductions de l'avatar d'un fournisseur (couleurs, style) relues : elles étaient traduites automatiquement.
+
 ## 1.9.1
 
 ### Fixed
