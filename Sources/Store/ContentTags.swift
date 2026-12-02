@@ -71,6 +71,14 @@ enum ContentTags {
     /// left at its ends: "FR | Sport" minus "FR" gives "Sport". The original name if nothing is left.
     /// Decoration providers put in list names: pipes, symbols (® © ★ ● ▬…) and enclosed letters
     /// ("ⓣⓥ", "🅵🆁"). "+" (Canal+) and other math signs stay.
+    private static func isInvisible(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .format: return true
+        case .control: return !scalar.properties.isWhitespace
+        default: return false
+        }
+    }
+
     private static func isDecoration(_ scalar: Unicode.Scalar) -> Bool {
         if "|│┃‖¦".unicodeScalars.contains(scalar) { return true }
         switch scalar.value {
@@ -95,7 +103,12 @@ enum ContentTags {
             result = regex.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
                                                     withTemplate: " ")
         }
-        result = String(String.UnicodeScalarView(result.unicodeScalars.filter { !isDecoration($0) }))
+        // Invisible marks (zero-width space, BOM, "\r") go too; tabs, no-break spaces and line breaks become plain spaces.
+        var scalars = String.UnicodeScalarView()
+        for scalar in result.unicodeScalars where !isDecoration(scalar) && !isInvisible(scalar) {
+            scalars.append(scalar.properties.isWhitespace ? " " : scalar)
+        }
+        result = String(scalars)
         let edges = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "-:•·/[]()"))
         result = result.trimmingCharacters(in: edges)
             .split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")

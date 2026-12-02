@@ -38,6 +38,10 @@ final class AppStore: ObservableObject {
     @Published var hidesTestChannels: Bool {
         didSet { persistFilters(); applyFilters() }
     }
+    /// List names without their special characters (★, emojis, |) nor stray spaces; on by default.
+    @Published var cleansListNames: Bool {
+        didSet { persistFilters(); applyFilters() }
+    }
     /// Text removed from list names for display ("FR |", "VIP"…); synced through iCloud.
     @Published var listNameRemovals: [String] {
         didSet {
@@ -129,6 +133,7 @@ final class AppStore: ObservableObject {
         hiddenQualities = filters.hiddenQualities
         hiddenCategories = filters.hiddenCategories
         hidesTestChannels = filters.hidesTestChannels
+        cleansListNames = filters.cleansListNames
         listNameRemovals = Demo.isOn ? [] : listNameRemovalsSync.load()
         cacheLifetime = UserDefaults.standard.object(forKey: Self.cacheLifetimeKey) as? TimeInterval
             ?? CatalogCache.defaultLifetime
@@ -192,7 +197,8 @@ final class AppStore: ObservableObject {
         guard !Demo.isOn else { return }
         filterSync.save(FilterSyncStore.Filters(hiddenLanguages: hiddenLanguages, hiddenQualities: hiddenQualities,
                                                 hiddenCategories: hiddenCategories,
-                                                hidesTestChannels: hidesTestChannels))
+                                                hidesTestChannels: hidesTestChannels,
+                                                cleansListNames: cleansListNames))
     }
 
     /// Applies filters changed on another device via iCloud.
@@ -201,6 +207,7 @@ final class AppStore: ObservableObject {
         if hiddenQualities != remote.hiddenQualities { hiddenQualities = remote.hiddenQualities }
         if hiddenCategories != remote.hiddenCategories { hiddenCategories = remote.hiddenCategories }
         if hidesTestChannels != remote.hidesTestChannels { hidesTestChannels = remote.hidesTestChannels }
+        if cleansListNames != remote.cleansListNames { cleansListNames = remote.cleansListNames }
     }
 
     /// Merges providers changed on another device via iCloud.
@@ -379,7 +386,11 @@ extension AppStore {
         qualityOptions = ContentTags.options(catalog.liveItems.compactMap { ContentTags.quality(of: $0.name) })
 
         let removals = listNameRemovals
-        func displayName(_ name: String) -> String { ContentTags.cleanedName(name, removing: removals) }
+        let cleans = cleansListNames
+        // Cleaned by default; turned off, names stay as sent unless a text is to be taken out.
+        func displayName(_ name: String) -> String {
+            cleans || !removals.isEmpty ? ContentTags.cleanedName(name, removing: removals) : name
+        }
         func displayed(_ category: ContentCategory) -> ContentCategory {
             ContentCategory(id: category.id, name: displayName(category.name))
         }
