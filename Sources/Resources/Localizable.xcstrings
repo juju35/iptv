@@ -4739,6 +4739,72 @@
           }
         }
       }
+    },
+    "Remove symbols and extra spaces" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole und überzählige Leerzeichen entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar símbolos y espacios de más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les symboles et les espaces en trop"
+          }
+        }
+      }
+    },
+    "★, emojis and | go from every list name shown, with doubled spaces and those at the start or end." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★, Emojis und | verschwinden aus allen angezeigten Listennamen, ebenso doppelte Leerzeichen und solche am Anfang oder Ende."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★, los emojis y | desaparecen de todos los nombres de listas mostrados, junto con los espacios dobles y los del principio o del final."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les ★, emojis et | disparaissent de tous les noms de listes affichés, ainsi que les espaces doublés et ceux en début ou en fin."
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

@@ -63,6 +63,12 @@ struct ListNameCleanupView: View {
     var body: some View {
         List {
             Section {
+                Toggle("Remove symbols and extra spaces", isOn: $store.cleansListNames)
+            } footer: {
+                Text("★, emojis and | go from every list name shown, with doubled spaces and those at the start or end.")
+            }
+
+            Section {
                 HStack {
                     TextField("Text to remove, e.g. FR |", text: $newText)
                         .autocorrectionDisabledIfSupported()

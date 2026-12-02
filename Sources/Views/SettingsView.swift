@@ -68,7 +68,8 @@ struct SettingsView: View {
                         HStack {
                             Text("Clean up list names")
                             Spacer()
-                            Text(store.listNameRemovals.isEmpty ? "Off" : "\(store.listNameRemovals.count)")
+                            Text(store.listNameRemovals.isEmpty ? (store.cleansListNames ? "On" : "Off")
+                                 : "\(store.listNameRemovals.count)")
                                 .foregroundStyle(Theme.rowSecondary)
                         }
                     }

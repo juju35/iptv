@@ -11,15 +11,18 @@ final class FilterSyncStore {
         var hiddenCategories: Set<String> = []
         /// Hide live channels and lists named "test" (see `ContentTags.isTest`).
         var hidesTestChannels = false
+        /// List names without their special characters (★, emojis, |) nor stray spaces (see `ContentTags.cleanedName`).
+        var cleansListNames = true
     }
 
     static let languagesKey = "iptv.hiddenLanguages"
     static let qualitiesKey = "iptv.hiddenQualities"
     static let categoriesKey = "iptv.hiddenCategories"
     static let testChannelsKey = "iptv.hidesTestChannels"
+    static let cleansListNamesKey = "iptv.cleansListNames"
     /// Live TV lists only, as `<provider id>|<category id>`; read once into `categoriesKey`.
     private static let legacyLiveCategoriesKey = "iptv.hiddenLiveCategories"
-    /// String-array keys; `testChannelsKey` is a Bool.
+    /// String-array keys; `testChannelsKey` and `cleansListNamesKey` are Bools.
     private static let keys = [languagesKey, qualitiesKey, categoriesKey]
 
     private let kvs = NSUbiquitousKeyValueStore.default
@@ -38,7 +41,8 @@ final class FilterSyncStore {
         ) { [weak self] notification in
             guard let self else { return }
             let changedKeys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String]
-            guard changedKeys.map({ !Set($0).isDisjoint(with: Self.keys + [Self.testChannelsKey]) }) ?? true
+            let watched = Self.keys + [Self.testChannelsKey, Self.cleansListNamesKey]
+            guard changedKeys.map({ !Set($0).isDisjoint(with: watched) }) ?? true
             else { return }
             self.onExternalChange?(self.load())
         }
@@ -66,7 +70,10 @@ final class FilterSyncStore {
                 hiddenQualities: tags(forKey: Self.qualitiesKey),
                 hiddenCategories: tags(forKey: Self.categoriesKey).union(legacyLiveCategories()),
                 hidesTestChannels: kvs.object(forKey: Self.testChannelsKey) as? Bool
-                    ?? defaults.bool(forKey: Self.testChannelsKey))
+                    ?? defaults.bool(forKey: Self.testChannelsKey),
+                // On unless turned off, here or on another device.
+                cleansListNames: kvs.object(forKey: Self.cleansListNamesKey) as? Bool
+                    ?? defaults.object(forKey: Self.cleansListNamesKey) as? Bool ?? true)
     }
 
     /// The Live TV lists hidden before movie and series lists could be: `<provider>|<category>`
@@ -87,6 +94,8 @@ final class FilterSyncStore {
         }
         kvs.set(filters.hidesTestChannels, forKey: Self.testChannelsKey)
         defaults.set(filters.hidesTestChannels, forKey: Self.testChannelsKey)
+        kvs.set(filters.cleansListNames, forKey: Self.cleansListNamesKey)
+        defaults.set(filters.cleansListNames, forKey: Self.cleansListNamesKey)
         // Migrated into `categoriesKey`.
         kvs.removeObject(forKey: Self.legacyLiveCategoriesKey)
         defaults.removeObject(forKey: Self.legacyLiveCategoriesKey)

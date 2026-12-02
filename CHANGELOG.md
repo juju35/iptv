@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.1
+
+### Fixed
+- Noms de listes : Réglages › Filtres › Nettoyer les noms de listes › « Retirer les symboles et les espaces en
+  trop » (activé par défaut, synchronisé par iCloud) retire les ★, emojis et | comme avant, et maintenant aussi
+  les espaces doublés ou en début et fin de nom quels qu'ils soient (tabulations, espaces insécables, retours à la
+  ligne) et les caractères invisibles (espace sans largeur, BOM). Désactivé, les noms restent tels que le
+  fournisseur les envoie, sauf si un texte à retirer est ajouté.
+
 ## 1.9.0
 
 ### Added
