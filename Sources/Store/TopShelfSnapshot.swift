@@ -23,10 +23,12 @@ struct TopShelfSnapshot: Codable, Equatable {
     private static let urlScheme = "me.jstephan.iptv"
 
     /// A JSON file in the App Group rather than its shared UserDefaults, which tvOS reaches through cfprefsd and
-    /// logs a "Couldn't read values in CFPrefsPlistSource" warning for on every access.
+    /// logs a "Couldn't read values in CFPrefsPlistSource" warning for on every access. In Caches, next to the
+    /// posters: tvOS doesn't let apps write anywhere else (1.9 to 1.11 wrote to Application Support, which failed,
+    /// and the Top Shelf stayed empty). The system may empty it; the app writes it again at launch.
     private static var fileURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
-            .appending(path: "Library/Application Support/TopShelf.json")
+            .appending(path: "Library/Caches/TopShelf.json")
     }
 
     static func load() -> TopShelfSnapshot? {
