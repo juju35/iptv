@@ -350,7 +350,7 @@ struct OnboardingView: View {
             Image(systemName: "play.tv.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
-            Text(verbatim: "IPTV")
+            Text(verbatim: "Zaptiva")
                 .font(.largeTitle.weight(.bold))
             if store.isWaitingForCloudProviders {
                 ProgressView()
@@ -388,7 +388,7 @@ struct OnboardingView: View {
                 }
                 .secondaryActionStyle()
             }
-            Text("IPTV doesn't provide any channels or content: it plays the subscription you get from your provider.")
+            Text("Zaptiva doesn't provide any channels or content: it plays the subscription you get from your provider.")
                 .font(.footnote)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.rowSecondary)

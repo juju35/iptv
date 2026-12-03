@@ -7,19 +7,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "IPTV verbindet sich mit den Anbietern, die du hinzufügst, auch mit denen in deinem lokalen Netzwerk."
+            "value" : "Zaptiva verbindet sich mit den Anbietern, die du hinzufügst, auch mit denen in deinem lokalen Netzwerk."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "IPTV se conecta a los proveedores que añades, incluidos los de tu red local."
+            "value" : "Zaptiva se conecta a los proveedores que añades, incluidos los de tu red local."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "IPTV se connecte aux fournisseurs que vous ajoutez, y compris ceux de votre réseau local."
+            "value" : "Zaptiva se connecte aux fournisseurs que vous ajoutez, y compris ceux de votre réseau local."
           }
         }
       }

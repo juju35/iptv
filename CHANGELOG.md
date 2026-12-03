@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0
+
+### Changed
+- L'app s'appelle désormais **Zaptiva** (nom sous l'icône, barre des menus du Mac, Top Shelf, textes de l'app,
+  autorisation du réseau local, README, politique de confidentialité et notes pour la revue) : « IPTV » seul était
+  trop générique pour l'App Store. Le dépôt, l'identifiant de l'app (`me.jstephan.iptv`) et les noms de cibles et de
+  produit des builds ne changent pas, pour garder les données iCloud et le trousseau.
+
 ## 1.10.0
 
 ### Added

@@ -22,7 +22,7 @@ struct AboutSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text("""
-                    IPTV doesn't provide any channels or content: it plays the subscription you get from your \
+                    Zaptiva doesn't provide any channels or content: it plays the subscription you get from your \
                     provider, who is responsible for it.
                     """)
                 Text(verbatim: "This product uses the TMDB API but is not endorsed or certified by TMDB.")

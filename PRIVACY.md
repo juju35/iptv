@@ -1,8 +1,8 @@
-# Privacy policy — IPTV
+# Privacy policy — Zaptiva
 
-_Last updated: December 2, 2026_
+_Last updated: December 4, 2026_
 
-IPTV is a video player for iPhone, iPad, Mac and Apple TV. It doesn't provide any channels or content: it plays the
+Zaptiva is a video player for iPhone, iPad, Mac and Apple TV. It doesn't provide any channels or content: it plays the
 subscription you get from your own provider. It has no account, no ads, no analytics and no tracking, and its
 developer doesn't collect, receive or sell any data about you.
 
