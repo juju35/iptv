@@ -57,7 +57,7 @@ final class AppStore: ObservableObject {
     @Published private(set) var qualityOptions: [ContentTags.Option] = []
 
     /// Everything the provider returned, before filtering.
-    private var catalog = Catalog()
+    private(set) var catalog = Catalog()
     /// Provider `catalog` belongs to, so switching providers doesn't show the previous lists.
     private var catalogProviderID: Provider.ID?
     /// When the shown lists were fetched from the provider (from the cache or just now).
@@ -443,26 +443,6 @@ extension AppStore {
         seriesItems = catalog.seriesItems.filter(isVisible)
         visibleItemsById = Dictionary((liveItems + movieItems + seriesItems).map { ($0.id, $0) },
                                       uniquingKeysWith: { first, _ in first })
-    }
-
-    /// List id → the language tag in its name ("FR | Movies" → FR).
-    private func categoryLanguages() -> [String: String] {
-        let all = [catalog.liveCategories, catalog.movieCategories, catalog.seriesCategories]
-        return Dictionary(all.joined().compactMap { category in
-            ContentTags.language(of: category.name).map { (category.id, $0) }
-        }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Lists hidden through their language ("EN | Movies" with English hidden), as "<kind>-<list id>": Xtream
-    /// numbers live, movie and series lists separately.
-    private func listsHiddenByLanguage(_ hiddenLanguages: Set<String>) -> Set<String> {
-        let kindLists: [(MediaKind, [ContentCategory])] = [(.live, catalog.liveCategories),
-                                                           (.movie, catalog.movieCategories),
-                                                           (.series, catalog.seriesCategories)]
-        return Set(kindLists.flatMap { kind, categories in
-            categories.filter { ContentTags.language(of: $0.name).map(hiddenLanguages.contains) ?? false }
-                .map { "\(kind.rawValue)-\($0.id)" }
-        })
     }
 
     /// The lists offered in Settings, with their item counts.
