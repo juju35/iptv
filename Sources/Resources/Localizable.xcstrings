@@ -1587,50 +1587,6 @@
         }
       }
     },
-    "IPTV doesn't provide any channels or content: it plays the subscription you get from your provider, who is responsible for it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt, der dafür verantwortlich ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor, que es responsable de ella."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur, qui en est responsable."
-          }
-        }
-      }
-    },
-    "IPTV doesn't provide any channels or content: it plays the subscription you get from your provider." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPTV ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur."
-          }
-        }
-      }
-    },
     "Keep lists for" : {
       "localizations" : {
         "de" : {
@@ -4977,6 +4933,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer les symboles et les espaces en trop"
+          }
+        }
+      }
+    },
+    "Zaptiva doesn't provide any channels or content: it plays the subscription you get from your provider, who is responsible for it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt, der dafür verantwortlich ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor, que es responsable de ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur, qui en est responsable."
+          }
+        }
+      }
+    },
+    "Zaptiva doesn't provide any channels or content: it plays the subscription you get from your provider." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaptiva ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur."
           }
         }
       }

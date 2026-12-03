@@ -4,7 +4,7 @@ Paste into App Store Connect › App Review Information › Notes.
 
 ---
 
-IPTV is a player only: it doesn't provide, sell, link to or recommend any channel, film, series or provider. Users
+Zaptiva is a player only: it doesn't provide, sell, link to or recommend any channel, film, series or provider. Users
 enter the Xtream Codes or Stalker (MAG) portal of the subscription they bought from their own provider.
 
 To try the app without a subscription, tap **Try the demo** on the welcome screen: it shows made-up channels, films and

@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="IPTV icon"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="Zaptiva icon"></p>
 
-# IPTV
+# Zaptiva
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 
@@ -101,7 +101,7 @@ to TestFlight. The build number is the commit count.
 ## App Store
 
 - Privacy policy: [PRIVACY.md](PRIVACY.md); review notes (demo, ATS): [`appstore/review-notes.md`](appstore/review-notes.md)
-- IPTV doesn't provide any content: users bring their own provider's subscription.
+- Zaptiva doesn't provide any content: users bring their own provider's subscription.
 
 ## License
 
