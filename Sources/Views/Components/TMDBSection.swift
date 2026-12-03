@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings: the optional TMDB key used to fill missing episode titles and summaries.
 struct TMDBSection: View {
-    @State private var apiKey = TMDB.storedKey
+    @AppStorage(TMDB.key) private var apiKey = ""
     @State private var status: Bool?
     @State private var revealed = false
 
@@ -42,11 +42,10 @@ struct TMDBSection: View {
                 Text("""
                     Optional. With a TMDB key (API key or read access token), details show trailers and cast, and \
                     missing episode titles and summaries come from TMDB in the app's language first, then from the \
-                    iTunes Store and TVmaze. Kept in your iCloud Keychain.
+                    iTunes Store and TVmaze. Synced through iCloud.
                     """)
             }
         }
-        .onChange(of: apiKey) { TMDB.storedKey = apiKey }
         .task(id: apiKey) {
             // Typing: wait for a pause before asking TMDB.
             try? await Task.sleep(for: .seconds(1))

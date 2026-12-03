@@ -9,8 +9,8 @@ import Foundation
 final class CloudSettings {
     static let shared = CloudSettings()
 
-    /// The TMDB key isn't one of them any more: it syncs through the iCloud Keychain (`TMDB.storedKey`).
     static let keys = [
+        TMDB.key,
         EncryptedDNS.key, EncryptedDNS.customKey,
         FallbackGuideSource.key, FallbackGuideSource.customKey,
     ]
@@ -31,6 +31,7 @@ final class CloudSettings {
 
     func start() {
         guard observers.isEmpty, !Demo.isOn else { return }
+        TMDB.restoreSyncedKey()
         kvs.synchronize()
         var synced = self.synced
         for key in Self.keys {

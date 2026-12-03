@@ -1,47 +1,24 @@
 import Foundation
 
-/// The Movie Database, with the key the user gives in Settings, kept in the iCloud Keychain (`Keychain`).
+/// The Movie Database, with the key the user gives in Settings (synced through iCloud like the other settings).
 /// Takes a v3 API key (32 characters, sent as `api_key`) or a v4 read access token (sent as a bearer token).
 enum TMDB {
-    /// Where the key was kept before 1.10.0 (UserDefaults, synced through iCloud Key-Value Store).
     static let key = "tmdbAPIKey"
+    /// Where 1.10 and 1.11 kept the key instead, out of the synced settings.
     private static let account = "tmdb.apiKey"
 
     /// The key as typed in Settings ("" without one).
     static var storedKey: String {
-        get {
-            // Read from background tasks too (episode details), while Settings may be changing it.
-            lock.lock()
-            defer { lock.unlock() }
-            if let cached, !cached.isEmpty { return cached }
-            // Not cached while empty: on a new device, the key may come through the iCloud Keychain later.
-            let value = Keychain.string(for: account) ?? migratedKey() ?? ""
-            cached = value
-            return value
-        }
-        set {
-            lock.lock()
-            defer { lock.unlock() }
-            cached = newValue
-            // Kept in UserDefaults when the keychain refuses it (unsigned Mac builds).
-            if Keychain.set(newValue, for: account) {
-                UserDefaults.standard.removeObject(forKey: key)
-            } else {
-                UserDefaults.standard.set(newValue, forKey: key)
-            }
-        }
+        UserDefaults.standard.string(forKey: key) ?? ""
     }
 
-    private static var cached: String?
-    private static let lock = NSLock()
-
-    /// A key saved before 1.10.0, moved to the keychain and out of UserDefaults and iCloud Key-Value Store.
-    private static func migratedKey() -> String? {
-        let legacy = UserDefaults.standard.string(forKey: key) ?? NSUbiquitousKeyValueStore.default.string(forKey: key)
-        guard let legacy, !legacy.isEmpty, Keychain.set(legacy, for: account) else { return legacy }
-        UserDefaults.standard.removeObject(forKey: key)
-        NSUbiquitousKeyValueStore.default.removeObject(forKey: key)
-        return legacy
+    /// A key that 1.10 or 1.11 moved to the keychain goes back to the synced settings, so it reaches the other
+    /// devices again. Called before `CloudSettings` starts.
+    static func restoreSyncedKey() {
+        guard storedKey.isEmpty, let saved = Keychain.string(for: account), !saved.isEmpty else { return }
+        UserDefaults.standard.set(saved, forKey: key)
+        NSUbiquitousKeyValueStore.default.set(saved, forKey: key)
+        Keychain.set(nil, for: account)
     }
 
     static var apiKey: String? {
