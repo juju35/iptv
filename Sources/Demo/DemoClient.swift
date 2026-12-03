@@ -19,7 +19,8 @@ struct DemoClient: IPTVClient {
     }
 
     func streamURL(kind: MediaKind, playbackRef: String, containerExtension: String?) async throws -> URL {
-        throw IPTVError.unsupported("Playback in demo mode")
+        guard let url = Demo.streamURL else { throw IPTVError.unsupported("Playback in demo mode") }
+        return url
     }
 
     func accountInfo() async throws -> AccountInfo {

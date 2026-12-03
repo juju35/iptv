@@ -9,8 +9,8 @@ import Foundation
 final class CloudSettings {
     static let shared = CloudSettings()
 
+    /// The TMDB key isn't one of them any more: it syncs through the iCloud Keychain (`TMDB.storedKey`).
     static let keys = [
-        TMDB.key,
         EncryptedDNS.key, EncryptedDNS.customKey,
         FallbackGuideSource.key, FallbackGuideSource.customKey,
     ]

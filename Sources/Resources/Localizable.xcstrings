@@ -252,6 +252,28 @@
         }
       }
     },
+    "About" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "de" : {
@@ -520,19 +542,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Avatar"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Avatar"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Avatar"
           }
         }
@@ -542,19 +564,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Blau"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Azul"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Bleu"
           }
         }
@@ -564,19 +586,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Braun"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Marrón"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Marron"
           }
         }
@@ -622,6 +644,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        }
+      }
+    },
+    "Cast and episode details may come from TVmaze (CC BY-SA 4.0) and the iTunes Store." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Besetzung und Episodendetails können von TVmaze (CC BY-SA 4.0) und aus dem iTunes Store stammen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reparto y los detalles de los episodios pueden venir de TVmaze (CC BY-SA 4.0) y de iTunes Store."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le casting et les détails des épisodes peuvent venir de TVmaze (CC BY-SA 4.0) et de l'iTunes Store."
           }
         }
       }
@@ -915,6 +959,28 @@
         }
       }
     },
+    "Demo: made-up channels, films and series. Add your provider to watch your own." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo: erfundene Sender, Filme und Serien. Füge deinen Anbieter hinzu, um deine eigenen zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo: canales, películas y series ficticios. Añade tu proveedor para ver los tuyos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démo : chaînes, films et séries fictifs. Ajoutez votre fournisseur pour regarder les vôtres."
+          }
+        }
+      }
+    },
     "DNS" : {
       "shouldTranslate" : false
     },
@@ -1167,19 +1233,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Grau"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Gris"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Gris"
           }
         }
@@ -1189,19 +1255,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Grün"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Verde"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Vert"
           }
         }
@@ -1459,19 +1525,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Indigo"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Índigo"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Indigo"
           }
         }
@@ -1481,19 +1547,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Initialen"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Iniciales"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Initiales"
           }
         }
@@ -1517,6 +1583,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "URL du portail invalide."
+          }
+        }
+      }
+    },
+    "IPTV doesn't provide any channels or content: it plays the subscription you get from your provider, who is responsible for it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt, der dafür verantwortlich ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor, que es responsable de ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur, qui en est responsable."
+          }
+        }
+      }
+    },
+    "IPTV doesn't provide any channels or content: it plays the subscription you get from your provider." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV stellt keine Sender oder Inhalte bereit: Die App spielt das Abo ab, das du bei deinem Anbieter abschließt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV no ofrece ningún canal ni contenido: reproduce la suscripción que contratas con tu proveedor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPTV ne fournit aucune chaîne ni aucun contenu : l'app lit l'abonnement souscrit auprès de votre fournisseur."
           }
         }
       }
@@ -1583,6 +1693,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langues"
+          }
+        }
+      }
+    },
+    "Leave the demo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir de la demo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter la démo"
           }
         }
       }
@@ -1877,19 +2009,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Mint"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Menta"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Menthe"
           }
         }
@@ -2269,6 +2401,28 @@
         }
       }
     },
+    "Optional. With a TMDB key (API key or read access token), details show trailers and cast, and missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Kept in your iCloud Keychain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) zeigen die Details Trailer und Besetzung, und fehlende Episodentitel und -beschreibungen kommen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. In deinem iCloud-Schlüsselbund gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los detalles muestran tráileres y reparto, y los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Guardada en tu llavero de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les fiches montrent les bandes-annonces et le casting, et les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Conservée dans votre trousseau iCloud."
+          }
+        }
+      }
+    },
     "Playback" : {
       "localizations" : {
         "de" : {
@@ -2287,6 +2441,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lecture"
+          }
+        }
+      }
+    },
+    "Playback of some formats uses VLCKit by VideoLAN (LGPL 2.1)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wiedergabe mancher Formate nutzt VLCKit von VideoLAN (LGPL 2.1)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La reproducción de algunos formatos usa VLCKit de VideoLAN (LGPL 2.1)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture de certains formats utilise VLCKit de VideoLAN (LGPL 2.1)."
+          }
+        }
+      }
+    },
+    "Privacy policy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
           }
         }
       }
@@ -2444,6 +2642,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son plus tard (+50 ms)"
+          }
+        }
+      }
+    },
+    "Source code and licenses" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellcode und Lizenzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código fuente y licencias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code source et licences"
           }
         }
       }
@@ -2672,19 +2892,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Orange"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Naranja"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Orange"
           }
         }
@@ -2738,19 +2958,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Pink"
+            "state" : "translated",
+            "value" : "Rosa"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Rosa"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Rose"
           }
         }
@@ -3002,19 +3222,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Lila"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Morado"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Violet"
           }
         }
@@ -3596,19 +3816,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Blaugrün"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Verde azulado"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Bleu canard"
           }
         }
@@ -3790,6 +4010,28 @@
         }
       }
     },
+    "Try the demo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo ausprobieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar la demo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayer la démo"
+          }
+        }
+      }
+    },
     "Type" : {
       "localizations" : {
         "de" : {
@@ -3896,6 +4138,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom d’utilisateur"
+          }
+        }
+      }
+    },
+    "Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
           }
         }
       }
@@ -4105,19 +4369,19 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Gelb"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Amarillo"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Jaune"
           }
         }
@@ -4295,28 +4559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld É%lld"
-          }
-        }
-      }
-    },
-    "Optional. With a TMDB key (API key or read access token), details show trailers and cast, and missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) zeigen die Details Trailer und Besetzung, und fehlende Episodentitel und -beschreibungen kommen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los detalles muestran tráileres y reparto, y los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les fiches montrent les bandes-annonces et le casting, et les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
           }
         }
       }

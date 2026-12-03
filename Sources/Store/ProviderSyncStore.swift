@@ -2,7 +2,8 @@ import Foundation
 
 /// Persists providers in iCloud Key-Value Store so accounts sync across
 /// iPhone, Mac and Apple TV. Falls back to UserDefaults when iCloud is
-/// unavailable. The *selected* provider stays local to each device.
+/// unavailable. The *selected* provider stays local to each device. Passwords go to the iCloud Keychain
+/// (`Keychain`), not into the synced list.
 final class ProviderSyncStore {
     static let providersKey = "iptv.providers"
 
@@ -37,6 +38,14 @@ final class ProviderSyncStore {
         }
         kvs.synchronize()
         seedCloudIfNeeded()
+        moveLegacyPasswordsToKeychain()
+    }
+
+    /// Lists saved before 1.10.0 carry the passwords: save them again, which moves them to the keychain.
+    private func moveLegacyPasswordsToKeychain() {
+        let stored = decode(kvs.data(forKey: Self.providersKey) ?? defaults.data(forKey: Self.providersKey))
+        guard stored.contains(where: { !$0.password.isEmpty }) else { return }
+        save(stored)
     }
 
     /// Calls `onReady` on the main queue once iCloud answers for the first time, or after `timeout` as it may
@@ -100,11 +109,36 @@ final class ProviderSyncStore {
     }
 
     func load() -> [Provider] {
-        decode(kvs.data(forKey: Self.providersKey) ?? defaults.data(forKey: Self.providersKey))
+        decode(kvs.data(forKey: Self.providersKey) ?? defaults.data(forKey: Self.providersKey)).map(withSecrets)
     }
 
+    /// The provider with its password from the keychain, which may reach a new device after the list does.
+    func withSecrets(_ provider: Provider) -> Provider {
+        guard provider.password.isEmpty, let password = Keychain.string(for: Self.passwordAccount(provider.id))
+        else { return provider }
+        var provider = provider
+        provider.password = password
+        return provider
+    }
+
+    /// Deletes a removed provider's password from the keychain.
+    func forgetSecrets(of id: Provider.ID) {
+        Keychain.set(nil, for: Self.passwordAccount(id))
+    }
+
+    private static func passwordAccount(_ id: Provider.ID) -> String { "provider.\(id.uuidString).password" }
+
     func save(_ providers: [Provider]) {
-        guard let data = try? JSONEncoder().encode(providers) else { return }
+        // An empty password leaves the keychain alone: this device may not have received it yet.
+        let stored = providers.map { provider -> Provider in
+            guard !provider.password.isEmpty,
+                  Keychain.set(provider.password, for: Self.passwordAccount(provider.id))
+            else { return provider }
+            var stripped = provider
+            stripped.password = ""
+            return stripped
+        }
+        guard let data = try? JSONEncoder().encode(stored) else { return }
         kvs.set(data, forKey: Self.providersKey)
         kvs.synchronize()
         defaults.set(data, forKey: Self.providersKey)

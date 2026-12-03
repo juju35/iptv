@@ -9,7 +9,7 @@ final class AppStore: ObservableObject {
     }
     @Published var selectedProviderID: Provider.ID? {
         didSet {
-            UserDefaults.standard.set(selectedProviderID?.uuidString, forKey: Self.selectedKey)
+            if !Demo.isOn { UserDefaults.standard.set(selectedProviderID?.uuidString, forKey: Self.selectedKey) }
             Task { await reload() }
         }
     }
@@ -49,7 +49,7 @@ final class AppStore: ObservableObject {
             applyFilters()
         }
     }
-    private let listNameRemovalsSync = CloudStringListStore(key: CloudStringListStore.listNameRemovalsKey)
+    let listNameRemovalsSync = CloudStringListStore(key: CloudStringListStore.listNameRemovalsKey)
     /// The selected provider's lists of each kind, hidden ones included, offered in Settings.
     @Published private(set) var listOptions: [MediaKind: [CategoryListOption]] = [:]
     /// Tags found in the current provider's catalog, offered in Settings.
@@ -90,8 +90,8 @@ final class AppStore: ObservableObject {
     #endif
 
     /// Favorite channels, movies and series (`MediaItem.id`s), most recently added first; synced through iCloud.
-    @Published private(set) var favoriteIDs: [String] = []
-    private let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)
+    @Published var favoriteIDs: [String] = []
+    let favoritesSync = CloudStringListStore(key: CloudStringListStore.favoritesKey)
 
     /// Players on screen: Live TV's preview stops meanwhile, providers often allow a single stream at a time.
     @Published var playersShown = 0
@@ -114,13 +114,14 @@ final class AppStore: ObservableObject {
     @Published var isWaitingForCloudProviders = false
     @Published var lastError: String?
 
-    private var clients: [Provider.ID: IPTVClient] = [:]
+    var clients: [Provider.ID: IPTVClient] = [:] // Not private: see AppStore+Providers.swift.
+    var isLeavingDemo = false
     let syncStore = ProviderSyncStore()
 
-    private static let selectedKey = "iptv.selectedProvider"
+    static let selectedKey = "iptv.selectedProvider"
     /// Where the recently watched live channels were kept before they were removed.
     private static let legacyRecentChannelsKey = "iptv.recentChannels"
-    private let filterSync = FilterSyncStore()
+    let filterSync = FilterSyncStore()
 
     var selectedProvider: Provider? {
         providers.first { $0.id == selectedProviderID } ?? providers.first
@@ -189,7 +190,7 @@ final class AppStore: ObservableObject {
     // MARK: - Persistence (iCloud KVS + UserDefaults fallback)
 
     private func persistProviders() {
-        guard !Demo.isOn else { return }
+        guard !Demo.isOn, !isLeavingDemo else { return }
         syncStore.save(providers)
     }
 
@@ -202,7 +203,7 @@ final class AppStore: ObservableObject {
     }
 
     /// Applies filters changed on another device via iCloud.
-    private func applyExternal(_ remote: FilterSyncStore.Filters) {
+    func applyExternal(_ remote: FilterSyncStore.Filters) {
         if hiddenLanguages != remote.hiddenLanguages { hiddenLanguages = remote.hiddenLanguages }
         if hiddenQualities != remote.hiddenQualities { hiddenQualities = remote.hiddenQualities }
         if hiddenCategories != remote.hiddenCategories { hiddenCategories = remote.hiddenCategories }
@@ -212,7 +213,8 @@ final class AppStore: ObservableObject {
 
     /// Merges providers changed on another device via iCloud.
     private func applyExternal(_ remote: [Provider]) {
-        guard remote != providers else { return }
+        if !remote.isEmpty { endDemo() } // The user's providers came from iCloud: they replace the demo.
+        guard !Demo.isOn, remote != providers else { return }
         // Edited elsewhere (URL, credentials…): their cached lists may be wrong.
         for provider in remote where providers.first(where: { $0.id == provider.id }) != provider {
             CatalogCache.remove(providerID: provider.id)
@@ -224,37 +226,6 @@ final class AppStore: ObservableObject {
         } else {
             Task { await reload() }
         }
-    }
-
-    // MARK: - Providers
-
-    func addProvider(_ provider: Provider) {
-        providers.append(provider)
-        if selectedProviderID == nil { selectedProviderID = provider.id }
-    }
-
-    func updateProvider(_ provider: Provider) {
-        guard let index = providers.firstIndex(where: { $0.id == provider.id }) else { return }
-        providers[index] = provider
-        clients[provider.id] = nil
-        CatalogCache.remove(providerID: provider.id)
-        if provider.id == selectedProviderID { Task { await reload(force: true) } }
-    }
-
-    func removeProvider(_ provider: Provider) {
-        providers.removeAll { $0.id == provider.id }
-        clients[provider.id] = nil
-        CatalogCache.remove(providerID: provider.id)
-        if selectedProviderID == provider.id {
-            selectedProviderID = providers.first?.id
-        }
-    }
-
-    func client(for provider: Provider) -> IPTVClient {
-        if let existing = clients[provider.id] { return existing }
-        let client: IPTVClient = Demo.isOn ? DemoClient() : IPTVClientFactory.client(for: provider)
-        clients[provider.id] = client
-        return client
     }
 
     // MARK: - Loading

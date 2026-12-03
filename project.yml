@@ -15,7 +15,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MARKETING_VERSION: "1.9.1"
+    MARKETING_VERSION: "1.10.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     # Kept here so regenerating the project with xcodegen doesn't drop the signing team.
@@ -47,6 +47,13 @@ targets:
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, fr, es, de]
+        # The version and build number from the settings above (the release workflow sets the build number).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # HTTPS and encrypted DNS only: exempt from export compliance, no question at each upload.
+        ITSAppUsesNonExemptEncryption: false
+        # Portals and proxies on the local network.
+        NSLocalNetworkUsageDescription: IPTV connects to the providers you add, including those on your local network.
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
@@ -80,8 +87,17 @@ targets:
     info:
       path: Support/macOS/Info.plist
       properties:
+        # Required by the Mac App Store.
+        LSApplicationCategoryType: public.app-category.entertainment
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, fr, es, de]
+        # The version and build number from the settings above (the release workflow sets the build number).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # HTTPS and encrypted DNS only: exempt from export compliance, no question at each upload.
+        ITSAppUsesNonExemptEncryption: false
+        # Portals and proxies on the local network.
+        NSLocalNetworkUsageDescription: IPTV connects to the providers you add, including those on your local network.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     entitlements:
@@ -111,6 +127,13 @@ targets:
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, fr, es, de]
+        # The version and build number from the settings above (the release workflow sets the build number).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # HTTPS and encrypted DNS only: exempt from export compliance, no question at each upload.
+        ITSAppUsesNonExemptEncryption: false
+        # Portals and proxies on the local network.
+        NSLocalNetworkUsageDescription: IPTV connects to the providers you add, including those on your local network.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Top Shelf links: me.jstephan.iptv://open?item=… (detail), …://play?item=… (resume).
@@ -141,6 +164,9 @@ targets:
       properties:
         CFBundleDevelopmentRegion: en
         CFBundleDisplayName: IPTV
+        # An extension's version must match its app's.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         NSExtension:
