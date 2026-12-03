@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.3
+
+### Fixed
+- Apple TV : le Top Shelf (Reprendre au-dessus des apps) restait vide depuis la 1.9. L'app y écrivait sa liste dans
+  Application Support de l'App Group, où tvOS refuse l'écriture ; elle l'écrit désormais dans Caches, à côté des
+  affiches, et la réécrit à chaque lancement.
+
 ## 1.11.2
 
 ### Fixed
