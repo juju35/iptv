@@ -39,4 +39,4 @@ The app isn't directed at children and collects no data from anyone.
 
 ## Contact
 
-Questions: open an issue on [github.com/juju35/iptv](https://github.com/juju35/iptv/issues).
+Questions: open an issue on [github.com/juju35/iptv-apple](https://github.com/juju35/iptv-apple/issues).

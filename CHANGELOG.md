@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1
+
+### Fixed
+- Réglages › À propos et politique de confidentialité : liens vers le dépôt renommé juju35/iptv-apple.
+
 ## 1.11.0
 
 ### Changed

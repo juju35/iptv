@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Settings: the app's version, its privacy policy and the credits the services and libraries it uses ask for.
 struct AboutSection: View {
-    static let privacyURL = URL(string: "https://github.com/juju35/iptv/blob/main/PRIVACY.md")
-    static let sourceURL = URL(string: "https://github.com/juju35/iptv")
+    static let privacyURL = URL(string: "https://github.com/juju35/iptv-apple/blob/main/PRIVACY.md")
+    static let sourceURL = URL(string: "https://github.com/juju35/iptv-apple")
 
     private var version: String {
         let info = Bundle.main.infoDictionary
