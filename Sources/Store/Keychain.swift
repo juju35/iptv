@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-/// Secrets (provider passwords, the TMDB key) in the iCloud Keychain: encrypted and synced end to end across the
-/// user's devices, where iCloud Key-Value Store and UserDefaults kept them as plain text.
+/// A copy of the provider passwords in the keychain, on each device (the synced list keeps them too: an Apple TV
+/// doesn't get the iCloud Keychain's items).
 enum Keychain {
     private static let service = "me.jstephan.iptv"
 

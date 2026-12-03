@@ -8,9 +8,9 @@ developer doesn't collect, receive or sell any data about you.
 
 ## What stays on your devices
 
-- **Your providers** (name, server address, username, MAC address) are saved on your device and synced to your other
-  devices through your iCloud account (iCloud Key-Value Store). **Passwords and your TMDB key** are kept in your iCloud
-  Keychain, encrypted end to end.
+- **Your providers** (name, server address, username, password, MAC address) and **your TMDB key** are saved on your
+  device and synced to your other devices through your iCloud account (iCloud Key-Value Store); passwords are also
+  kept in the device's keychain.
 - **Your settings, favorites, home lists and watch progress** are saved on your device and synced through iCloud.
 - **Caches** (lists, programme guide, artwork, TMDB / TVmaze / iTunes answers) stay on the device and can be emptied in
   Settings.

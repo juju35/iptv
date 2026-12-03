@@ -2,8 +2,8 @@ import Foundation
 
 /// Persists providers in iCloud Key-Value Store so accounts sync across
 /// iPhone, Mac and Apple TV. Falls back to UserDefaults when iCloud is
-/// unavailable. The *selected* provider stays local to each device. Passwords go to the iCloud Keychain
-/// (`Keychain`), not into the synced list.
+/// unavailable. The *selected* provider stays local to each device. Passwords sync with the list; the keychain
+/// (`Keychain`) keeps a copy of them on each device.
 final class ProviderSyncStore {
     static let providersKey = "iptv.providers"
 
@@ -38,14 +38,16 @@ final class ProviderSyncStore {
         }
         kvs.synchronize()
         seedCloudIfNeeded()
-        moveLegacyPasswordsToKeychain()
+        restoreSyncedPasswords()
     }
 
-    /// Lists saved before 1.10.0 carry the passwords: save them again, which moves them to the keychain.
-    private func moveLegacyPasswordsToKeychain() {
+    /// 1.10 and 1.11 took the passwords out of the synced list, into the keychain only: the device that still
+    /// has them there puts them back, so they reach the others (the Apple TV) again.
+    private func restoreSyncedPasswords() {
         let stored = decode(kvs.data(forKey: Self.providersKey) ?? defaults.data(forKey: Self.providersKey))
-        guard stored.contains(where: { !$0.password.isEmpty }) else { return }
-        save(stored)
+        let restored = stored.map(withSecrets)
+        guard restored != stored else { return }
+        save(restored)
     }
 
     /// Calls `onReady` on the main queue once iCloud answers for the first time, or after `timeout` as it may
@@ -81,6 +83,8 @@ final class ProviderSyncStore {
                 defaults.set(data, forKey: Self.providersKey)
             }
             hasCloudCopy = hasCloudCopy || kvs.data(forKey: Self.providersKey) != nil
+            // Another device saved the list without the passwords this one still has: put them back.
+            restoreSyncedPasswords()
             onExternalChange?(load())
         }
         endWaitingForCloud()
@@ -112,7 +116,7 @@ final class ProviderSyncStore {
         decode(kvs.data(forKey: Self.providersKey) ?? defaults.data(forKey: Self.providersKey)).map(withSecrets)
     }
 
-    /// The provider with its password from the keychain, which may reach a new device after the list does.
+    /// The provider with its password from the keychain when the list has none (saved by 1.10 or 1.11).
     func withSecrets(_ provider: Provider) -> Provider {
         guard provider.password.isEmpty, let password = Keychain.string(for: Self.passwordAccount(provider.id))
         else { return provider }
@@ -129,16 +133,12 @@ final class ProviderSyncStore {
     private static func passwordAccount(_ id: Provider.ID) -> String { "provider.\(id.uuidString).password" }
 
     func save(_ providers: [Provider]) {
-        // An empty password leaves the keychain alone: this device may not have received it yet.
-        let stored = providers.map { provider -> Provider in
-            guard !provider.password.isEmpty,
-                  Keychain.set(provider.password, for: Self.passwordAccount(provider.id))
-            else { return provider }
-            var stripped = provider
-            stripped.password = ""
-            return stripped
+        // A copy of each password in the keychain, but the synced list keeps them: an Apple TV doesn't get
+        // the iCloud Keychain's items (1.10 and 1.11 left it without passwords). Empty: this device may not have it.
+        for provider in providers where !provider.password.isEmpty {
+            Keychain.set(provider.password, for: Self.passwordAccount(provider.id))
         }
-        guard let data = try? JSONEncoder().encode(stored) else { return }
+        guard let data = try? JSONEncoder().encode(providers) else { return }
         kvs.set(data, forKey: Self.providersKey)
         kvs.synchronize()
         defaults.set(data, forKey: Self.providersKey)

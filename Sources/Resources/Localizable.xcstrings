@@ -2357,24 +2357,24 @@
         }
       }
     },
-    "Optional. With a TMDB key (API key or read access token), details show trailers and cast, and missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Kept in your iCloud Keychain." : {
+    "Optional. With a TMDB key (API key or read access token), details show trailers and cast, and missing episode titles and summaries come from TMDB in the app's language first, then from the iTunes Store and TVmaze. Synced through iCloud." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) zeigen die Details Trailer und Besetzung, und fehlende Episodentitel und -beschreibungen kommen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. In deinem iCloud-Schlüsselbund gespeichert."
+            "value" : "Optional. Mit einem TMDB-Schlüssel (API-Schlüssel oder Lesezugriffstoken) zeigen die Details Trailer und Besetzung, und fehlende Episodentitel und -beschreibungen kommen zuerst von TMDB in der Sprache der App, dann aus dem iTunes Store und von TVmaze. Über iCloud synchronisiert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los detalles muestran tráileres y reparto, y los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Guardada en tu llavero de iCloud."
+            "value" : "Opcional. Con una clave de TMDB (clave de API o token de acceso de lectura), los detalles muestran tráileres y reparto, y los títulos y resúmenes de episodios que faltan vienen primero de TMDB en el idioma de la app y luego de iTunes Store y TVmaze. Sincronizado con iCloud."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les fiches montrent les bandes-annonces et le casting, et les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Conservée dans votre trousseau iCloud."
+            "value" : "Facultatif. Avec une clé TMDB (clé d'API ou jeton d'accès en lecture), les fiches montrent les bandes-annonces et le casting, et les titres et résumés d'épisodes manquants viennent d'abord de TMDB dans la langue de l'app, puis de l'iTunes Store et de TVmaze. Synchronisé via iCloud."
           }
         }
       }

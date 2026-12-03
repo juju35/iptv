@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.2
+
+### Fixed
+- Apple TV : films et séries refusaient de se lire (« VLC n'a pas pu ouvrir ce flux », adresse sans mot de passe).
+  Depuis la 1.10, les mots de passe des fournisseurs quittaient la liste synchronisée par iCloud pour le seul
+  trousseau iCloud, qui n'arrive pas sur l'Apple TV. Ils retournent dans la liste synchronisée (le trousseau en
+  garde une copie sur chaque appareil) : l'iPhone, l'iPad ou le Mac qui les a encore les y remet à son prochain
+  lancement, et l'Apple TV les reçoit.
+- Clé TMDB : de nouveau synchronisée avec les autres réglages ; celle que la 1.10 avait mise dans le trousseau
+  retourne dans les réglages synchronisés.
+
 ## 1.11.1
 
 ### Fixed
