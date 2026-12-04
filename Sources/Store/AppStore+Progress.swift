@@ -27,12 +27,21 @@ extension AppStore {
             .filter(\.isResumable)
             .sorted { $0.updatedAt > $1.updatedAt }
             .compactMap { progress in
-                // The loaded lists first; else the item saved with the progress.
-                let saved = progress.item.flatMap { $0.id.hasPrefix(providerPrefix) ? $0 : nil }
+                // The loaded lists first; else the item saved with the progress, unless the filters hide it (a
+                // hidden list's title stayed in Continue Watching, on Home and on Movies / Series › All).
+                let saved = progress.item.flatMap { $0.id.hasPrefix(providerPrefix) && !isHidden($0) ? $0 : nil }
                 guard let item = visibleItemsById[progress.itemId] ?? saved, kind == nil || item.kind == kind,
                       seen.insert(item.id).inserted else { return nil }
                 return ContinueWatchingEntry(item: item, progress: progress)
             }
+    }
+
+    /// Hidden by the loaded lists' filters or, before those are in, by its own list being hidden.
+    private func isHidden(_ item: MediaItem) -> Bool {
+        hiddenItemIds.contains(item.id) || item.categoryIds.contains {
+            hiddenCategories.contains(CategoryListOption.key(provider: selectedProvider?.id, kind: item.kind,
+                                                             category: $0))
+        }
     }
 
     /// Drops a movie or series (all its episodes) from Continue Watching, on every device: the entries stay,

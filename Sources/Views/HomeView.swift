@@ -83,8 +83,10 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             content
-                .background(AppBackdrop())
-                .refreshableIfSupported { await store.reload(force: true) }
+                .background(SectionBackdrop())
+                // In a task of its own: the pull to refresh's task can be cancelled while the lists redraw, which
+                // cancelled the requests and showed "cancelled" as an error.
+                .refreshableIfSupported { await Task { await store.reload(force: true) }.value }
                 .providerToolbar(barHasTitle: false)
                 .navigationDestination(item: $seeAll) { row in
                     HomeListGrid(row: row) { selection = DetailSelection(item: $0) }
@@ -146,13 +148,15 @@ struct HomeView: View {
             ErrorBanner(message: error) { Task { await store.reload(force: true) } }
         }
 
+        let favorites = store.favorites(nil).filter { $0.kind != .live }
+        HomeHeader(onMyList: favorites.isEmpty ? nil : { seeAll = HomeRow.myList(favorites) })
+
         // Continue Watching, My List, then each kind's Top 10 and its lists (movies, then series).
         let continueWatching = store.continueWatching(nil)
         ContinueWatchingRow(entries: continueWatching, posterWidth: rowPosterWidth,
                             onSeeAll: { seeAll = HomeRow.continueWatching(continueWatching.map(\.item)) },
                             onSelect: { selection = DetailSelection(item: $0) })
 
-        let favorites = store.favorites(nil).filter { $0.kind != .live }
         if !favorites.isEmpty {
             MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth,
                      onSeeAll: { seeAll = HomeRow.myList(favorites) },

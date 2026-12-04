@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.15.0
+
+### Added
+- Accueil : en-tête avec l'icône et le nom Zaptiva, sur le ciel de nuit de l'icône, sur toutes les plateformes.
+- Accueil (iPhone, iPad, Mac) : raccourcis Films, Séries et Direct (avec leur logo) et Ma liste sous l'en-tête.
+
+### Fixed
+- Listes masquées : leurs titres ne reviennent plus par « Reprendre » (Accueil, Films et Séries › Tout), même avant
+  le chargement des listes.
+- Accueil : tirer pour rafraîchir n'affiche plus l'erreur « annulé ».
+- iPhone et iPad (dont iPhone Duo) : la recherche de Films, Séries et Direct est de nouveau un champ sous la
+  barre, et non plus une loupe affichée deux fois.
+- iPhone en portrait : le ciel de nuit est calé à droite, la lune et la constellation Lecture ne sortent plus de
+  l'écran.
+
 ## 1.14.0
 
 ### Added

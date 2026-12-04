@@ -76,6 +76,8 @@ final class AppStore: ObservableObject {
     private static let cacheLifetimeKey = "iptv.cacheLifetime"
     /// Visible items by id, to resolve Continue Watching entries and favorites.
     private(set) var visibleItemsById: [String: MediaItem] = [:]
+    /// The loaded items the filters hide (hidden lists, languages…): Continue Watching leaves them out too.
+    private(set) var hiddenItemIds: Set<String> = []
 
     /// Watch progress by `PlaybackProgress.key`, synced through iCloud.
     /// Written by recordProgress / removeFromContinueWatching (AppStore+Progress.swift) and the iCloud merge.
@@ -299,6 +301,9 @@ final class AppStore: ObservableObject {
                 catalogUpdatedAt = Date()
                 if usesCache, !fetched.isEmpty { CatalogCache.save(fetched, providerID: provider.id) }
             }
+        } catch where error is CancellationError || (error as? URLError)?.code == .cancelled {
+            // Cancelled by the caller, not a provider failure: "cancelled" showed up as the error after a pull
+            // to refresh.
         } catch {
             lastError = error.localizedDescription
         }
@@ -373,8 +378,7 @@ extension AppStore {
         }
         updateListOptions(provider: provider, displayName: displayName)
 
-        let hiddenLanguages = hiddenLanguages
-        let hiddenQualities = hiddenQualities
+        let (hiddenLanguages, hiddenQualities) = (self.hiddenLanguages, self.hiddenQualities)
         let hidesTest = hidesTestChannels
         let testLiveLists: Set<String> = hidesTest
             ? Set(catalog.liveCategories.filter { ContentTags.isTest($0.name) }.map(\.id)) : []
@@ -414,6 +418,7 @@ extension AppStore {
         seriesItems = catalog.seriesItems.filter(isVisible)
         visibleItemsById = Dictionary((liveItems + movieItems + seriesItems).map { ($0.id, $0) },
                                       uniquingKeysWith: { first, _ in first })
+        hiddenItemIds = Set(allItems.filter { visibleItemsById[$0.id] == nil }.map(\.id))
     }
 
     /// The lists offered in Settings, with their item counts.

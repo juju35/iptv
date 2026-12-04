@@ -34,7 +34,9 @@ struct SectionBackdrop: View {
             AppBackdrop()
             Color.clear
                 .frame(height: Self.height)
-                .overlay(alignment: .top) {
+                // Right-aligned: on a narrow screen the moon and the Play constellation, on the right of the
+                // picture, stay in view.
+                .overlay(alignment: .topTrailing) {
                     Image("HeaderNight")
                         .resizable()
                         .scaledToFill()
