@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.2
+
+### Fixed
+- Apple TV : Réglages › À propos était hors d'atteinte, la télécommande ne descendait pas jusque-là. Ses lignes
+  (version, liens, mentions) peuvent maintenant prendre le focus, et les mentions forment une ligne au lieu du
+  pied de section, que l'Apple TV ne fait pas défiler.
+
 ## 1.12.1
 
 ### Fixed
