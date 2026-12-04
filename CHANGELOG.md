@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.12.1
+
+### Fixed
+- Mac : l'app s'appelait encore « IPTV » dans le Finder, le Dock et Launchpad, qui affichent le nom du fichier de
+  l'app et pas son nom d'affichage. Elle s'appelle désormais Zaptiva.app (archive de la release : `zaptiva-…-macos.zip`).
+  Sur un Mac où IPTV.app est déjà installée, la nouvelle version s'installe à côté : supprimer l'ancienne, les réglages
+  et les fournisseurs sont conservés.
+
 ## 1.12.0
 
 ### Added
