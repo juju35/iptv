@@ -39,18 +39,25 @@ struct AboutSection: View {
                 provider, who is responsible for it.
                 """)
             // TMDB asks for its logo next to this notice (themoviedb.org/about/logos-attribution).
-            Image("TMDBLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 12)
-                .padding(.top, 4)
-                .accessibilityLabel(Text(verbatim: "TMDB"))
+            logo("TMDBLogo", name: "TMDB", height: 12)
             Text(verbatim: "This product uses the TMDB API but is not endorsed or certified by TMDB.")
+            logo("TVmazeLogo", name: "TVmaze", height: 16)
             Text("Cast and episode details may come from TVmaze (CC BY-SA 4.0) and the iTunes Store.")
+            logo("VLCLogo", name: "VLC", height: 20)
             Text("Playback of some formats uses VLCKit by VideoLAN (LGPL 2.1).")
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
+    }
+
+    /// A credited service's or library's logo, above its line.
+    private func logo(_ asset: String, name: String, height: CGFloat) -> some View {
+        Image(asset)
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .padding(.top, 4)
+            .accessibilityLabel(Text(verbatim: name))
     }
 
     /// A link, or the address on Apple TV, which has no browser.
