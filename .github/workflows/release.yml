@@ -78,8 +78,8 @@ jobs:
             -destination 'generic/platform=macOS' -derivedDataPath build/mac \
             CURRENT_PROJECT_VERSION="$build" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | xcbeautify --renderer github-actions
-          ditto -c -k --keepParent build/mac/Build/Products/Release/IPTV.app \
-            "iptv-$version-macos.zip"
+          ditto -c -k --keepParent build/mac/Build/Products/Release/Zaptiva.app \
+            "zaptiva-$version-macos.zip"
           .github/scripts/release-notes.sh "$version" > notes.md
           test -s notes.md
 
@@ -92,7 +92,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: |
             iptv-${{ steps.version.outputs.version }}-ios-simulator.zip
-            iptv-${{ steps.version.outputs.version }}-macos.zip
+            zaptiva-${{ steps.version.outputs.version }}-macos.zip
           body_path: notes.md
           make_latest: true
 

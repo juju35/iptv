@@ -15,7 +15,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    MARKETING_VERSION: "1.12.0"
+    MARKETING_VERSION: "1.12.1"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
     # Kept here so regenerating the project with xcodegen doesn't drop the signing team.
@@ -54,7 +54,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Portals and proxies on the local network.
         NSLocalNetworkUsageDescription: Zaptiva connects to the providers you add, including those on your local network.
-        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the builds).
+        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the iOS and tvOS builds).
         CFBundleDisplayName: Zaptiva
         CFBundleName: Zaptiva
         UILaunchScreen: {}
@@ -101,7 +101,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Portals and proxies on the local network.
         NSLocalNetworkUsageDescription: Zaptiva connects to the providers you add, including those on your local network.
-        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the builds).
+        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the iOS and tvOS builds).
         CFBundleDisplayName: Zaptiva
         CFBundleName: Zaptiva
         NSAppTransportSecurity:
@@ -115,8 +115,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.jstephan.iptv
-        # Same app name on every platform (the target names would show as IPTV-macOS / IPTV-tvOS).
-        PRODUCT_NAME: IPTV
+        # Finder, the Dock and Launchpad show a Mac app's file name, not CFBundleDisplayName: Zaptiva.app. The
+        # Swift module keeps the name of the iOS and tvOS builds.
+        PRODUCT_NAME: Zaptiva
+        PRODUCT_MODULE_NAME: IPTV
 
   IPTV-tvOS:
     type: application
@@ -140,7 +142,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Portals and proxies on the local network.
         NSLocalNetworkUsageDescription: Zaptiva connects to the providers you add, including those on your local network.
-        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the builds).
+        # The name under the icon and in the Mac menu bar (PRODUCT_NAME stays IPTV for the iOS and tvOS builds).
         CFBundleDisplayName: Zaptiva
         CFBundleName: Zaptiva
         NSAppTransportSecurity:
