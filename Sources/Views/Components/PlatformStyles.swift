@@ -76,13 +76,20 @@ extension View {
         #endif
     }
 
-    /// A tab's title: shown elsewhere, left out on Apple TV where the tab bar already names the screen.
+    /// A tab's title: left out on Apple TV where the tab bar already names the screen. Elsewhere it names the
+    /// screen (window, back buttons) but the bar doesn't draw it: `SectionHeader` shows it in the content, with the
+    /// section's logo.
     @ViewBuilder
     func tabScreenTitle(_ title: String) -> some View {
         #if os(tvOS)
         self
+        #elseif os(iOS)
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
         #else
         navigationTitle(title)
+            .toolbar(removing: .title)
         #endif
     }
 

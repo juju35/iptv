@@ -89,8 +89,8 @@ struct LiveTVView: View {
                     compactLayout
                 }
             }
-            .background(AppBackdrop())
-            .tabScreenTitle("Live TV")
+            .background(SectionBackdrop())
+            .tabScreenTitle(String(localized: "Live TV"))
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))
             .detailPresentation(item: $detailItem) { item in
@@ -124,6 +124,15 @@ struct LiveTVView: View {
     // MARK: Layouts
 
     private var wideLayout: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            #if !os(tvOS)
+            SectionHeader(title: String(localized: "Live TV"), section: .live)
+            #endif
+            columns
+        }
+    }
+
+    private var columns: some View {
         HStack(spacing: 0) {
             CategorySidebar(options: groups, selection: $group)
                 .frame(width: Theme.sidebarWidth)
@@ -149,7 +158,11 @@ struct LiveTVView: View {
     /// The chips scroll with the channels: with them above the list, the navigation bar didn't find the
     /// scroll view and left an empty gap in place of the search field.
     private var compactLayout: some View {
-        channelList(header: AnyView(CategoryChips(options: groups, selection: $group).padding(.vertical, 8)))
+        channelList(header: AnyView(VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: String(localized: "Live TV"), section: .live)
+            CategoryChips(options: groups, selection: $group)
+        }
+        .padding(.vertical, 8)))
     }
 
     private var channelList: some View {

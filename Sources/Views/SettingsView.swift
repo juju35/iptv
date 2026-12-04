@@ -9,6 +9,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                #if !os(tvOS)
+                SectionHeader(title: String(localized: "Settings"), section: .settings)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                #endif
                 Section {
                     ForEach(store.providers) { provider in
                         Button {
@@ -133,7 +138,13 @@ struct SettingsView: View {
                 AboutSection()
             }
             .settingsPickerStyle()
+            #if os(tvOS)
             .navigationTitle("Settings")
+            #else
+            .scrollContentBackground(.hidden)
+            .tabScreenTitle(String(localized: "Settings"))
+            #endif
+            .background(SectionBackdrop())
             .task { await store.refreshAccountInfo() }
             .sheet(isPresented: $showingAdd) {
                 ProviderFormView(provider: nil)

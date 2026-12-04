@@ -69,6 +69,7 @@ struct BrowseView: View {
     /// Started movies / series and favorites first, unless the user is narrowing the list down.
     private var header: some View {
         VStack(alignment: .leading, spacing: 22) {
+            SectionHeader(title: title, section: kind == .movie ? .movies : .series)
             CategoryChips(options: categoryOptions, selection: $selectedCategory)
             if search.isEmpty && selectedCategory == nil {
                 let started = store.continueWatching(kind)
@@ -114,7 +115,7 @@ struct BrowseView: View {
     var body: some View {
         NavigationStack {
             content
-            .background(AppBackdrop())
+            .background(SectionBackdrop())
             .tabScreenTitle(title)
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))
