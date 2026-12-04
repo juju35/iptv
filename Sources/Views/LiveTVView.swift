@@ -128,29 +128,25 @@ struct LiveTVView: View {
             #if !os(tvOS)
             SectionHeader(title: String(localized: "Live TV"), section: .live)
             #endif
-            columns
-        }
-    }
-
-    private var columns: some View {
-        HStack(spacing: 0) {
-            CategorySidebar(options: groups, selection: $group)
-                .frame(width: Theme.sidebarWidth)
-            Divider().overlay(.white.opacity(0.08))
-            channelList
-                .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
-            Divider().overlay(.white.opacity(0.08))
-            if let channel = highlighted ?? channels.first {
-                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
-                                 // From the tap until the player is gone: between the request and the player's
-                                 // appearance, a preview starting again took the decoder (sound, no picture).
-                                 pausesPreview: resolvingID != nil || playback != nil) {
-                    watch(channel)
+            HStack(spacing: 0) {
+                CategorySidebar(options: groups, selection: $group)
+                    .frame(width: Theme.sidebarWidth)
+                Divider().overlay(.white.opacity(0.08))
+                channelList
+                    .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
+                Divider().overlay(.white.opacity(0.08))
+                if let channel = highlighted ?? channels.first {
+                    ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
+                                     // From the tap until the player is gone: between the request and the player's
+                                     // appearance, a preview starting again took the decoder (sound, no picture).
+                                     pausesPreview: resolvingID != nil || playback != nil) {
+                        watch(channel)
+                    }
+                    .id(channel.id)
+                } else {
+                    ContentUnavailableView("No channels", systemImage: "tv.slash")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .id(channel.id)
-            } else {
-                ContentUnavailableView("No channels", systemImage: "tv.slash")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
