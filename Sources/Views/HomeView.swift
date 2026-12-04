@@ -84,7 +84,9 @@ struct HomeView: View {
         NavigationStack {
             content
                 .background(SectionBackdrop())
-                .refreshableIfSupported { await store.reload(force: true) }
+                // In a task of its own: the pull to refresh's task can be cancelled while the lists redraw, which
+                // cancelled the requests and showed "cancelled" as an error.
+                .refreshableIfSupported { await Task { await store.reload(force: true) }.value }
                 .providerToolbar(barHasTitle: false)
                 .navigationDestination(item: $seeAll) { row in
                     HomeListGrid(row: row) { selection = DetailSelection(item: $0) }

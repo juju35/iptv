@@ -301,6 +301,9 @@ final class AppStore: ObservableObject {
                 catalogUpdatedAt = Date()
                 if usesCache, !fetched.isEmpty { CatalogCache.save(fetched, providerID: provider.id) }
             }
+        } catch where error is CancellationError || (error as? URLError)?.code == .cancelled {
+            // Cancelled by the caller, not a provider failure: "cancelled" showed up as the error after a pull
+            // to refresh.
         } catch {
             lastError = error.localizedDescription
         }
@@ -375,8 +378,7 @@ extension AppStore {
         }
         updateListOptions(provider: provider, displayName: displayName)
 
-        let hiddenLanguages = hiddenLanguages
-        let hiddenQualities = hiddenQualities
+        let (hiddenLanguages, hiddenQualities) = (self.hiddenLanguages, self.hiddenQualities)
         let hidesTest = hidesTestChannels
         let testLiveLists: Set<String> = hidesTest
             ? Set(catalog.liveCategories.filter { ContentTags.isTest($0.name) }.map(\.id)) : []

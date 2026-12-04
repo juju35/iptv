@@ -9,6 +9,7 @@
 ### Fixed
 - Listes masquées : leurs titres ne reviennent plus par « Reprendre » (Accueil, Films et Séries › Tout), même avant
   le chargement des listes.
+- Accueil : tirer pour rafraîchir n'affiche plus l'erreur « annulé ».
 - iPhone en portrait : le ciel de nuit est calé à droite, la lune et la constellation Lecture ne sortent plus de
   l'écran.
 
