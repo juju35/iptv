@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.14.0
+
+### Added
+- Un logo par section (Accueil, Films, Séries, Direct, Réglages), dans le style de l'icône : une constellation dans
+  le ciel de nuit de son écran. Il remplace les symboles dans la barre d'onglets (iPhone, iPad, Mac) et précède le
+  titre de chaque écran.
+- Films, Séries, Direct et Réglages : le ciel de nuit de l'icône (étoiles, constellation Lecture, lune, collines) en
+  haut de l'écran, fondu dans le fond de l'app, Apple TV comprise.
+- Direct : point rouge et heure à côté du titre.
+
+### Changed
+- iPhone, iPad et Mac : le titre de Films, Séries, Direct et Réglages est affiché dans l'écran, avec son logo, et non
+  plus dans la barre de navigation.
+
 ## 1.13.0
 
 ### Fixed

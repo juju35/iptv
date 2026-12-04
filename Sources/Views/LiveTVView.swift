@@ -89,8 +89,8 @@ struct LiveTVView: View {
                     compactLayout
                 }
             }
-            .background(AppBackdrop())
-            .tabScreenTitle("Live TV")
+            .background(SectionBackdrop())
+            .tabScreenTitle(String(localized: "Live TV"))
             .providerToolbar()
             .modifier(BrowseSearch(text: $search))
             .detailPresentation(item: $detailItem) { item in
@@ -124,24 +124,29 @@ struct LiveTVView: View {
     // MARK: Layouts
 
     private var wideLayout: some View {
-        HStack(spacing: 0) {
-            CategorySidebar(options: groups, selection: $group)
-                .frame(width: Theme.sidebarWidth)
-            Divider().overlay(.white.opacity(0.08))
-            channelList
-                .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
-            Divider().overlay(.white.opacity(0.08))
-            if let channel = highlighted ?? channels.first {
-                ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
-                                 // From the tap until the player is gone: between the request and the player's
-                                 // appearance, a preview starting again took the decoder (sound, no picture).
-                                 pausesPreview: resolvingID != nil || playback != nil) {
-                    watch(channel)
+        VStack(alignment: .leading, spacing: 12) {
+            #if !os(tvOS)
+            SectionHeader(title: String(localized: "Live TV"), section: .live)
+            #endif
+            HStack(spacing: 0) {
+                CategorySidebar(options: groups, selection: $group)
+                    .frame(width: Theme.sidebarWidth)
+                Divider().overlay(.white.opacity(0.08))
+                channelList
+                    .frame(minWidth: Theme.channelListMinWidth, maxWidth: Theme.channelListMaxWidth)
+                Divider().overlay(.white.opacity(0.08))
+                if let channel = highlighted ?? channels.first {
+                    ChannelInfoPanel(channel: channel, isResolving: resolvingID == channel.id, error: playError,
+                                     // From the tap until the player is gone: between the request and the player's
+                                     // appearance, a preview starting again took the decoder (sound, no picture).
+                                     pausesPreview: resolvingID != nil || playback != nil) {
+                        watch(channel)
+                    }
+                    .id(channel.id)
+                } else {
+                    ContentUnavailableView("No channels", systemImage: "tv.slash")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .id(channel.id)
-            } else {
-                ContentUnavailableView("No channels", systemImage: "tv.slash")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
@@ -149,7 +154,11 @@ struct LiveTVView: View {
     /// The chips scroll with the channels: with them above the list, the navigation bar didn't find the
     /// scroll view and left an empty gap in place of the search field.
     private var compactLayout: some View {
-        channelList(header: AnyView(CategoryChips(options: groups, selection: $group).padding(.vertical, 8)))
+        channelList(header: AnyView(VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: String(localized: "Live TV"), section: .live)
+            CategoryChips(options: groups, selection: $group)
+        }
+        .padding(.vertical, 8)))
     }
 
     private var channelList: some View {
