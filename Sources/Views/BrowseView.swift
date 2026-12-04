@@ -184,7 +184,13 @@ struct BrowseSearch: ViewModifier {
 
     private func systemSearch(_ content: Content) -> some View {
         content
+            #if os(iOS)
+            // A field under the bar, always: with the bar's title moved into the content (inline bar), the
+            // system turned the search into a magnifying glass button, twice over on iPhone Duo's side tab bar.
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))
+            #else
             .searchable(text: $text)
+            #endif
             .modifier(ClearingSearchDropsFocus(text: $text))
     }
 }
