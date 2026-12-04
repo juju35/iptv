@@ -7,6 +7,8 @@
 - Accueil (iPhone, iPad, Mac) : raccourcis Films, Séries et Direct (avec leur logo) et Ma liste sous l'en-tête.
 
 ### Fixed
+- Listes masquées : leurs titres ne reviennent plus par « Reprendre » (Accueil, Films et Séries › Tout), même avant
+  le chargement des listes.
 - iPhone en portrait : le ciel de nuit est calé à droite, la lune et la constellation Lecture ne sortent plus de
   l'écran.
 

@@ -76,6 +76,8 @@ final class AppStore: ObservableObject {
     private static let cacheLifetimeKey = "iptv.cacheLifetime"
     /// Visible items by id, to resolve Continue Watching entries and favorites.
     private(set) var visibleItemsById: [String: MediaItem] = [:]
+    /// The loaded items the filters hide (hidden lists, languages…): Continue Watching leaves them out too.
+    private(set) var hiddenItemIds: Set<String> = []
 
     /// Watch progress by `PlaybackProgress.key`, synced through iCloud.
     /// Written by recordProgress / removeFromContinueWatching (AppStore+Progress.swift) and the iCloud merge.
@@ -414,6 +416,7 @@ extension AppStore {
         seriesItems = catalog.seriesItems.filter(isVisible)
         visibleItemsById = Dictionary((liveItems + movieItems + seriesItems).map { ($0.id, $0) },
                                       uniquingKeysWith: { first, _ in first })
+        hiddenItemIds = Set(allItems.filter { visibleItemsById[$0.id] == nil }.map(\.id))
     }
 
     /// The lists offered in Settings, with their item counts.
