@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.0
+
+### Added
+- Accueil : en-tête avec l'icône et le nom Zaptiva, sur le ciel de nuit de l'icône, sur toutes les plateformes.
+- Accueil (iPhone, iPad, Mac) : raccourcis Films, Séries et Direct (avec leur logo) et Ma liste sous l'en-tête.
+
+### Fixed
+- iPhone en portrait : le ciel de nuit est calé à droite, la lune et la constellation Lecture ne sortent plus de
+  l'écran.
+
 ## 1.14.0
 
 ### Added

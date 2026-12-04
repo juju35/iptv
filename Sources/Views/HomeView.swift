@@ -83,7 +83,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             content
-                .background(AppBackdrop())
+                .background(SectionBackdrop())
                 .refreshableIfSupported { await store.reload(force: true) }
                 .providerToolbar(barHasTitle: false)
                 .navigationDestination(item: $seeAll) { row in
@@ -146,13 +146,15 @@ struct HomeView: View {
             ErrorBanner(message: error) { Task { await store.reload(force: true) } }
         }
 
+        let favorites = store.favorites(nil).filter { $0.kind != .live }
+        HomeHeader(onMyList: favorites.isEmpty ? nil : { seeAll = HomeRow.myList(favorites) })
+
         // Continue Watching, My List, then each kind's Top 10 and its lists (movies, then series).
         let continueWatching = store.continueWatching(nil)
         ContinueWatchingRow(entries: continueWatching, posterWidth: rowPosterWidth,
                             onSeeAll: { seeAll = HomeRow.continueWatching(continueWatching.map(\.item)) },
                             onSelect: { selection = DetailSelection(item: $0) })
 
-        let favorites = store.favorites(nil).filter { $0.kind != .live }
         if !favorites.isEmpty {
             MediaRow(title: String(localized: "My List"), items: favorites, posterWidth: rowPosterWidth,
                      onSeeAll: { seeAll = HomeRow.myList(favorites) },
