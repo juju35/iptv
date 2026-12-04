@@ -25,6 +25,13 @@ struct AboutSection: View {
                     Zaptiva doesn't provide any channels or content: it plays the subscription you get from your \
                     provider, who is responsible for it.
                     """)
+                // TMDB asks for its logo next to this notice (themoviedb.org/about/logos-attribution).
+                Image("TMDBLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 12)
+                    .padding(.top, 4)
+                    .accessibilityLabel(Text(verbatim: "TMDB"))
                 Text(verbatim: "This product uses the TMDB API but is not endorsed or certified by TMDB.")
                 Text("Cast and episode details may come from TVmaze (CC BY-SA 4.0) and the iTunes Store.")
                 Text("Playback of some formats uses VLCKit by VideoLAN (LGPL 2.1).")
