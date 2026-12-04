@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0
+
+### Added
+- Réglages › À propos : logo officiel de TMDB à côté de la mention « This product uses the TMDB API… », comme le
+  demandent les conditions de TMDB.
+
 ## 1.11.3
 
 ### Fixed
