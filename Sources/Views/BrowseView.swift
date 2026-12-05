@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// Grid browser for a media kind, with category filter and search.
 struct BrowseView: View {
@@ -185,14 +188,21 @@ struct BrowseSearch: ViewModifier {
     private func systemSearch(_ content: Content) -> some View {
         content
             #if os(iOS)
-            // A field under the bar, always: with the bar's title moved into the content (inline bar), the
-            // system turned the search into a magnifying glass button, twice over on iPhone Duo's side tab bar.
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))
+            // A field under the bar: with the bar's title moved into the content (inline bar), the system's own
+            // placement turned the search into a magnifying glass button, twice over on iPhone Duo's side tab bar.
+            // iPhone hides it until the list is pulled down, as before; iPad keeps it in view.
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: Self.drawerMode))
             #else
             .searchable(text: $text)
             #endif
             .modifier(ClearingSearchDropsFocus(text: $text))
     }
+
+    #if os(iOS)
+    private static var drawerMode: SearchFieldPlacement.NavigationBarDrawerDisplayMode {
+        UIDevice.current.userInterfaceIdiom == .phone ? .automatic : .always
+    }
+    #endif
 }
 
 #if os(iOS)
