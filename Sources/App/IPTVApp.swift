@@ -132,25 +132,25 @@ struct MainTabView: View {
                     launchFocusPlaced = true
                 }
                 #endif
-                .tabItem { AppSection.home.tabLabel("Home", systemImage: "house.fill") }
+                .tabItem { AppSection.home.tabLabel("Home") }
                 .tag(MainTab.home)
             // No empty tabs: a provider with no movies or no series doesn't get their tab.
             if !store.missingKinds.contains(.movie) {
                 BrowseView(kind: .movie, title: String(localized: "Movies"))
                     .id(resets[.movies, default: 0])
-                    .tabItem { AppSection.movies.tabLabel("Movies", systemImage: "film") }
+                    .tabItem { AppSection.movies.tabLabel("Movies") }
                     .tag(MainTab.movies)
             }
             if !store.missingKinds.contains(.series) {
                 BrowseView(kind: .series, title: String(localized: "Series"))
                     .id(resets[.series, default: 0])
-                    .tabItem { AppSection.series.tabLabel("Series", systemImage: "play.rectangle.on.rectangle") }
+                    .tabItem { AppSection.series.tabLabel("Series") }
                     .tag(MainTab.series)
             }
             // After the on-demand tabs.
             LiveTVView()
                 .id(resets[.live, default: 0])
-                .tabItem { AppSection.live.tabLabel("Live TV", systemImage: "tv") }
+                .tabItem { AppSection.live.tabLabel("Live TV") }
                 .tag(MainTab.live)
             #if os(tvOS)
             // Last, a magnifying glass alone: the only place to search on Apple TV.
@@ -162,7 +162,7 @@ struct MainTabView: View {
             // Apple TV opens Settings from the provider menu: the tab bar keeps to content.
             SettingsView()
                 .id(resets[.settings, default: 0])
-                .tabItem { AppSection.settings.tabLabel("Settings", systemImage: "gearshape") }
+                .tabItem { AppSection.settings.tabLabel("Settings") }
                 .tag(MainTab.settings)
             #endif
         }
