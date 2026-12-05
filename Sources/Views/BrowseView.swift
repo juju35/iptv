@@ -287,7 +287,6 @@ private extension View {
 }
 #endif
 
-
 #if os(iOS)
 /// Search field that doesn't go through `UISearchController`. Its clear button also drops
 /// the focus, like `ClearingSearchDropsFocus` does for the system field.
