@@ -1,11 +1,22 @@
 # Changelog
 
-## 1.15.1
+## 1.16.1
 
 ### Fixed
 - Séries : l'épisode suivant ne se lance plus au milieu d'un épisode quand le serveur coupe le flux en cours de
   lecture. Le lecteur ne passe à la suite qu'à moins d'une minute de la fin ; sinon il reprend là où le flux s'est
   arrêté (jusqu'à trois fois de suite), puis affiche « Le flux a été interrompu. ».
+
+## 1.16.0
+
+### Changed
+- Barre d'onglets, barre latérale (iPad, iPhone Duo, Mac) et raccourcis de l'Accueil : des symboles nets (maison,
+  film, écran, télévision, engrenage) à la place des logos-constellation, illisibles à cette taille.
+- Logos de section à côté des titres : traits deux fois plus épais, sans les petites étoiles de fond.
+
+### Fixed
+- iPhone : la recherche de Films, Séries et Direct se cache de nouveau sous la barre et apparaît en tirant la
+  liste vers le bas ; elle reste affichée sur iPad.
 
 ## 1.15.0
 

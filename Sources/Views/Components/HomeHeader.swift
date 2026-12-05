@@ -57,7 +57,7 @@ struct HomeHeader: View {
 }
 
 #if !os(tvOS)
-/// Movies, Series, Live TV and My List, each after its section's logo; a provider without movies or series has no
+/// Movies, Series, Live TV and My List, each after its section's symbol; a provider without movies or series has no
 /// such tab, so no shortcut either.
 private struct HomeShortcuts: View {
     @EnvironmentObject private var store: AppStore
@@ -82,15 +82,13 @@ private struct HomeShortcuts: View {
         }
     }
 
-    /// My List has no section of its own: no logo.
+    /// My List has no section of its own: no symbol.
     private func chip(_ title: LocalizedStringKey, section: AppSection?,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let section {
-                    Image(section.logo)
-                        .resizable()
-                        .frame(width: 18, height: 18)
+                    Image(systemName: section.symbol)
                         .accessibilityHidden(true)
                 }
                 Text(title)

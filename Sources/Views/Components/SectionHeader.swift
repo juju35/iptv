@@ -4,7 +4,8 @@ import SwiftUI
 enum AppSection {
     case home, movies, series, live, settings
 
-    /// The logo in the asset catalog: a 24 pt vector, drawn in its own colours (tab bars included).
+    /// The logo in the asset catalog: a vector drawn in its own colours, beside the section's title. Too fine for the
+    /// tab bars and the sidebar, which show `symbol`.
     var logo: String {
         switch self {
         case .home: "SectionHome"
@@ -15,14 +16,21 @@ enum AppSection {
         }
     }
 
-    /// A tab's label: the section's logo, except on Apple TV whose tab bar shows the titles alone.
-    @ViewBuilder
-    func tabLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        #if os(tvOS)
-        Label(title, systemImage: systemImage)
-        #else
-        Label(title, image: logo)
-        #endif
+    /// The SF Symbol of the tab bars, the sidebar and Home's shortcuts: the logos' fine constellations were not
+    /// legible at that size.
+    var symbol: String {
+        switch self {
+        case .home: "house.fill"
+        case .movies: "film"
+        case .series: "play.rectangle.on.rectangle"
+        case .live: "tv"
+        case .settings: "gearshape"
+        }
+    }
+
+    /// A tab's label: the section's symbol (Apple TV's tab bar shows the titles alone).
+    func tabLabel(_ title: LocalizedStringKey) -> some View {
+        Label(title, systemImage: symbol)
     }
 }
 
