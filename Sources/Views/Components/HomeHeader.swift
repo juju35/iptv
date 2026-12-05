@@ -11,20 +11,12 @@ extension EnvironmentValues {
     @Entry var openTab = OpenTabAction { _ in }
 }
 
-/// Top of Home, over the icon's night sky: the app's icon and name; on iPhone, iPad and Mac, shortcuts to Movies,
-/// Series, Live TV and My List (Apple TV reaches them from its tab bar).
+/// Top of Home, over the icon's night sky: the app's icon and name. No shortcuts to the sections: they repeated the
+/// tab bar or the sidebar on every device (My List has its own row).
 struct HomeHeader: View {
-    /// My List's "See All"; nil while it is empty.
-    let onMyList: (() -> Void)?
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            brand
-                .padding(.horizontal)
-            #if !os(tvOS)
-            HomeShortcuts(onMyList: onMyList)
-            #endif
-        }
+        brand
+            .padding(.horizontal)
     }
 
     private var brand: some View {
@@ -55,52 +47,3 @@ struct HomeHeader: View {
     private static let font = Font.largeTitle.bold()
     #endif
 }
-
-#if !os(tvOS)
-/// Movies, Series, Live TV and My List, each after its section's symbol; a provider without movies or series has no
-/// such tab, so no shortcut either.
-private struct HomeShortcuts: View {
-    @EnvironmentObject private var store: AppStore
-    @Environment(\.openTab) private var openTab
-    let onMyList: (() -> Void)?
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if !store.missingKinds.contains(.movie) {
-                    chip("Movies", section: .movies) { openTab(.movies) }
-                }
-                if !store.missingKinds.contains(.series) {
-                    chip("Series", section: .series) { openTab(.series) }
-                }
-                chip("Live TV", section: .live) { openTab(.live) }
-                if let onMyList {
-                    chip("My List", section: nil, action: onMyList)
-                }
-            }
-            .padding(.horizontal)
-        }
-    }
-
-    /// My List has no section of its own: no symbol.
-    private func chip(_ title: LocalizedStringKey, section: AppSection?,
-                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let section {
-                    Image(systemName: section.symbol)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .font(.subheadline.weight(.medium))
-            .padding(.leading, section == nil ? 14 : 8)
-            .padding(.trailing, 14)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Theme.surface))
-            .foregroundStyle(.white)
-        }
-        .buttonStyle(.plain)
-    }
-}
-#endif

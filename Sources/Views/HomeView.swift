@@ -149,7 +149,7 @@ struct HomeView: View {
         }
 
         let favorites = store.favorites(nil).filter { $0.kind != .live }
-        HomeHeader(onMyList: favorites.isEmpty ? nil : { seeAll = HomeRow.myList(favorites) })
+        HomeHeader()
 
         // Continue Watching, My List, then each kind's Top 10 and its lists (movies, then series).
         let continueWatching = store.continueWatching(nil)

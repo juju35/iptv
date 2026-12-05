@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.4
+
+### Fixed
+- Accueil (iPhone, iPhone Duo, iPad, Mac) : plus de raccourcis Films, Séries, Direct et Ma liste sous l'en-tête,
+  qui répétaient la barre d'onglets ou la barre latérale (Ma liste garde sa rangée).
+
 ## 1.16.3
 
 ### Fixed
