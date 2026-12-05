@@ -267,8 +267,9 @@ private struct PullDownSearchScroll<Content: View>: View {
         }
     }
 
-    private static let searchID = "pull-down-search"
-    private static let contentID = "pull-down-content"
+    // Computed: a generic type can't have stored static properties.
+    private static var searchID: String { "pull-down-search" }
+    private static var contentID: String { "pull-down-content" }
 }
 #endif
 
