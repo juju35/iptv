@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.1
+
+### Fixed
+- Listes masquées : « Tout » et la recherche ne montrent plus leurs éléments (ex. films italiens dans « Tout » avec
+  la liste des films italiens masquée). Un flux que le fournisseur liste une fois par liste n'est plus gardé qu'une
+  fois, avec toutes ses listes : il est masqué dès que l'une d'elles l'est.
+
 ## 1.16.0
 
 ### Changed
