@@ -49,7 +49,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     @ObservationIgnored private var isStopping = false
     @ObservationIgnored private var wasSeekable = false
     /// What plays, to open it again where it stopped when the server cuts the stream off (see `streamStopped()`).
-    @ObservationIgnored private var current: (url: URL, request: PlaybackRequest, muted: Bool)?
+    @ObservationIgnored private var current: OpenedStream?
     /// Last position and duration VLC gave, in milliseconds (VLC no longer has them once the stream has ended).
     @ObservationIgnored private var lastTime: Int32 = 0
     @ObservationIgnored private var lastLength: Int32 = 0
@@ -127,7 +127,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if request.startPosition > 0 {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
-        current = (url, request, muted)
+        current = OpenedStream(url: url, request: request, muted: muted)
         player.media = media
         delayApplied = false
         // The host only: Xtream stream URLs carry the account's username and password.
@@ -309,6 +309,12 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     /// Where a reopening is: waiting before opening the stream again, then until VLC opens it (the old stream's
     /// stop events, which come in between, are not the new one ending).
     private enum ReconnectPhase { case none, waiting, awaitingOpen }
+
+    private struct OpenedStream {
+        let url: URL
+        let request: PlaybackRequest
+        let muted: Bool
+    }
 
     /// The stream stopped by itself. IPTV servers often close the connection partway through a file (connection
     /// limit, timeout): VLC then reports the end of the stream, which only means the episode ended (and the next
