@@ -10,6 +10,9 @@
   affiché sous la barre (iPad). Mac : inchangé.
 
 ### Fixed
+- Direct (iPhone, iPad, Apple TV) : une chaîne qui se fige se relance d'elle-même. Sans image qui avance pendant
+  10 s, ou si le flux s'arrête ou tombe en erreur après avoir joué, la chaîne est rouverte (5 fois de suite au plus
+  avant d'afficher l'erreur) ; le chargement s'affiche dès 3 s de gel.
 - CI : retrait de l'action d'ouverture d'onglet de l'Accueil, inutilisée depuis la suppression des raccourcis
   (échec de l'analyse de code mort).
 
