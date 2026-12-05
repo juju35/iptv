@@ -242,34 +242,37 @@ private struct PullDownSearchScroll<Content: View>: View {
     @ViewBuilder var content: Content
     /// The scroll view's height: the content is at least that tall, so the field can always scroll out of view.
     @State private var viewport: CGFloat = 0
+    /// The field's height: how far the list starts scrolled, the field just above the top edge.
+    @State private var fieldHeight: CGFloat = 0
+    @State private var position = ScrollPosition(edge: .top)
     @State private var startedOnContent = false
 
     var body: some View {
-        // `scrollPosition`'s starting value was ignored: the list opened on the field. Scrolled to the content once
-        // the scroll view knows its size instead (on appear, it hasn't it yet).
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    InlineSearchField(text: $text)
-                        .id(Self.searchID)
-                    content
-                        .frame(minHeight: viewport, alignment: .top)
-                        .id(Self.contentID)
-                }
+        ScrollView {
+            VStack(spacing: 0) {
+                InlineSearchField(text: $text)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        fieldHeight = height
+                        startOnContent()
+                    }
+                content
+                    .frame(minHeight: viewport, alignment: .top)
             }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
-                viewport = height
-                // The first size known: the content can now be scrolled to, the field above it out of view.
-                guard height > 0, !startedOnContent, text.isEmpty else { return }
-                startedOnContent = true
-                DispatchQueue.main.async { proxy.scrollTo(Self.contentID, anchor: .top) }
-            }
+        }
+        // An offset, not an item's id: scrolling to the content's id left half the field in view under the bars.
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
+            viewport = height
+            startOnContent()
         }
     }
 
-    // Computed: a generic type can't have stored static properties.
-    private static var searchID: String { "pull-down-search" }
-    private static var contentID: String { "pull-down-content" }
+    /// Once both sizes are known, and only then: the list opens with the field scrolled out of view.
+    private func startOnContent() {
+        guard !startedOnContent, viewport > 0, fieldHeight > 0, text.isEmpty else { return }
+        startedOnContent = true
+        DispatchQueue.main.async { position.scrollTo(y: fieldHeight) }
+    }
 }
 #endif
 
