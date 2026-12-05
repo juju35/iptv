@@ -3,9 +3,9 @@
 ## 1.15.1
 
 ### Fixed
-- Listes masquées : « Tout » et la recherche ne montrent plus leurs éléments. Un flux que le fournisseur liste deux
-  fois (une fois par liste) n'est plus gardé qu'une fois, sa première entrée, comme sur Android : la copie d'une
-  liste visible ne ramène plus un élément d'une liste masquée.
+- Listes masquées : « Tout » et la recherche ne montrent plus leurs éléments (ex. films italiens dans « Tout » avec
+  la liste des films italiens masquée). Un flux que le fournisseur liste une fois par liste n'est plus gardé qu'une
+  fois, avec toutes ses listes : il est masqué dès que l'une d'elles l'est.
 
 ## 1.15.0
 

@@ -357,11 +357,11 @@ extension AppStore {
             ContentTags.language(of: item.name) ?? item.categoryId.flatMap { categoryLanguage[$0] }
         }
 
-        // Once each, as on Android: panels list a stream twice now and then (once per list), and the copy from a
-        // visible list brought a hidden list's item back into "All" and the search.
-        let (catalogLive, catalogMovies, catalogSeries) = (Self.firstOfEach(catalog.liveItems),
-                                                          Self.firstOfEach(catalog.movieItems),
-                                                          Self.firstOfEach(catalog.seriesItems))
+        // Once each: panels list a stream again for each of its lists, and the copy from a visible list brought a
+        // hidden list's item back into "All" and the search. Its lists are merged, so it is hidden with any of them.
+        let (catalogLive, catalogMovies, catalogSeries) = (Self.mergingDuplicates(catalog.liveItems),
+                                                          Self.mergingDuplicates(catalog.movieItems),
+                                                          Self.mergingDuplicates(catalog.seriesItems))
         let allItems = catalogLive + catalogMovies + catalogSeries
         languageOptions = ContentTags.options(allItems.compactMap(language(of:)))
         qualityOptions = ContentTags.options(catalogLive.compactMap { ContentTags.quality(of: $0.name) })
@@ -445,11 +445,24 @@ extension AppStore {
         ]
     }
 
-    /// The first entry of each id, in the provider's order.
-    static func firstOfEach(_ items: [MediaItem]) -> [MediaItem] {
-        var seen = Set<String>()
-        seen.reserveCapacity(items.count)
-        return items.filter { seen.insert($0.id).inserted }
+    /// Each id once, where the provider first lists it, with the lists of all its entries: an item listed again
+    /// in another list belongs to both, so hiding either one hides it.
+    static func mergingDuplicates(_ items: [MediaItem]) -> [MediaItem] {
+        var merged: [MediaItem] = []
+        merged.reserveCapacity(items.count)
+        var position: [String: Int] = [:]
+        position.reserveCapacity(items.count)
+        for item in items {
+            guard let index = position[item.id] else {
+                position[item.id] = merged.count
+                merged.append(item)
+                continue
+            }
+            let known = merged[index].categoryIds
+            let added = item.categoryIds.filter { !known.contains($0) }
+            if !added.isEmpty { merged[index].otherCategoryIds = (merged[index].otherCategoryIds ?? []) + added }
+        }
+        return merged
     }
 
     // MARK: - Favorites
