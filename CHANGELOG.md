@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.1
+
+### Fixed
+- Séries : l'épisode suivant ne se lance plus au milieu d'un épisode quand le serveur coupe le flux en cours de
+  lecture. Le lecteur ne passe à la suite qu'à moins d'une minute de la fin ; sinon il reprend là où le flux s'est
+  arrêté (jusqu'à trois fois de suite), puis affiche « Le flux a été interrompu. ».
+
 ## 1.15.0
 
 ### Added

@@ -3900,6 +3900,28 @@
         }
       }
     },
+    "The stream was interrupted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Stream wurde unterbrochen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transmisión se interrumpió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le flux a été interrompu."
+          }
+        }
+      }
+    },
     "The system player can't play .%@ files; only MP4/MOV and HLS streams are supported." : {
       "localizations" : {
         "de" : {

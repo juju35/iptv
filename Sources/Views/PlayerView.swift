@@ -28,6 +28,8 @@ final class PlayerController {
     private var playerStatusObservation: NSKeyValueObservation?
     private var failureObserver: (any NSObjectProtocol)?
     private var endObserver: (any NSObjectProtocol)?
+    /// Times playback went on after the item ended early (see `playedToEnd()`).
+    private var resumes = 0
 
     /// `subtitle`: the episode, or the programme on now for a live channel (AVKit's second title line).
     func start(_ request: PlaybackRequest, subtitle: String? = nil) {
@@ -69,7 +71,7 @@ final class PlayerController {
         endObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.didEnd = true }
+            Task { @MainActor [weak self] in self?.playedToEnd() }
         }
         failureObserver = NotificationCenter.default.addObserver(
             forName: AVPlayerItem.failedToPlayToEndTimeNotification,
@@ -94,6 +96,28 @@ final class PlayerController {
         self.player = player
         debugLog("[Player] playing a stream from \(request.url.host ?? "?")") // Xtream URLs carry the password.
         player.play()
+    }
+
+    /// The item reports its end. A server that closes the connection partway through a file can end it early: the
+    /// next episode only starts within a minute of the duration; otherwise playback goes on from where it stopped,
+    /// a few times in a row (an unknown duration counts as the end).
+    private func playedToEnd() {
+        guard let player, let item = player.currentItem else { return }
+        let position = player.currentTime().seconds
+        let duration = item.duration.seconds
+        guard duration.isFinite, duration > 0, duration - position > 60 else {
+            didEnd = true
+            return
+        }
+        guard resumes < 3 else {
+            errorMessage = String(localized: "The stream was interrupted.")
+            return
+        }
+        resumes += 1
+        debugLog("[Player] item ended at \(Int(position))s of \(Int(duration))s, resuming (\(resumes))")
+        player.seek(to: CMTime(seconds: position, preferredTimescale: 600)) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.player?.play() }
+        }
     }
 
     /// Once: resumes where the viewer stopped and picks the audio and subtitle languages chosen in Settings.
