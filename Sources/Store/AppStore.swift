@@ -57,7 +57,12 @@ final class AppStore: ObservableObject {
     @Published private(set) var qualityOptions: [ContentTags.Option] = []
 
     /// Everything the provider returned, before filtering.
-    private(set) var catalog = Catalog()
+    private(set) var catalog = Catalog() {
+        didSet { uniqueItems = nil }
+    }
+    /// `catalog`'s items once each (see `mergingDuplicates`), worked out once per catalog rather than at every
+    /// filter change.
+    private var uniqueItems: (live: [MediaItem], movies: [MediaItem], series: [MediaItem])?
     /// Provider `catalog` belongs to, so switching providers doesn't show the previous lists.
     private var catalogProviderID: Provider.ID?
     /// When the shown lists were fetched from the provider (from the cache or just now).
@@ -359,9 +364,13 @@ extension AppStore {
 
         // Once each: panels list a stream again for each of its lists, and the copy from a visible list brought a
         // hidden list's item back into "All" and the search. Its lists are merged, so it is hidden with any of them.
-        let (catalogLive, catalogMovies, catalogSeries) = (Self.mergingDuplicates(catalog.liveItems),
-                                                          Self.mergingDuplicates(catalog.movieItems),
-                                                          Self.mergingDuplicates(catalog.seriesItems))
+        if uniqueItems == nil {
+            uniqueItems = (live: Self.mergingDuplicates(catalog.liveItems),
+                           movies: Self.mergingDuplicates(catalog.movieItems),
+                           series: Self.mergingDuplicates(catalog.seriesItems))
+        }
+        let (catalogLive, catalogMovies, catalogSeries) = (uniqueItems?.live ?? [], uniqueItems?.movies ?? [],
+                                                          uniqueItems?.series ?? [])
         let allItems = catalogLive + catalogMovies + catalogSeries
         languageOptions = ContentTags.options(allItems.compactMap(language(of:)))
         qualityOptions = ContentTags.options(catalogLive.compactMap { ContentTags.quality(of: $0.name) })
@@ -446,7 +455,8 @@ extension AppStore {
     }
 
     /// Each id once, where the provider first lists it, with the lists of all its entries: an item listed again
-    /// in another list belongs to both, so hiding either one hides it.
+    /// in another list belongs to both, so hiding either one hides it. One pass; an item is only copied when it
+    /// comes again with a list it isn't in yet.
     static func mergingDuplicates(_ items: [MediaItem]) -> [MediaItem] {
         var merged: [MediaItem] = []
         merged.reserveCapacity(items.count)
