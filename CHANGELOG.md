@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.16.6
+
+### Fixed
+- iPhone : Films, Séries et Direct s'ouvrent bien avec la recherche hors de vue, au-dessus de la liste (la 1.16.5
+  ouvrait sur le champ) ; une liste courte peut aussi la cacher.
+
 ## 1.16.5
 
 ### Fixed

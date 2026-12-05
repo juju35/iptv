@@ -240,21 +240,35 @@ struct SearchScroll<Content: View>: View {
 private struct PullDownSearchScroll<Content: View>: View {
     @Binding var text: String
     @ViewBuilder var content: Content
-    /// Starts on the content, the field just above it.
-    @State private var position: String? = "content"
+    /// The scroll view's height: the content is at least that tall, so the field can always scroll out of view.
+    @State private var viewport: CGFloat = 0
+    @State private var startedOnContent = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                InlineSearchField(text: $text)
-                    .id("search")
-                content
-                    .id("content")
+        // `scrollPosition`'s starting value was ignored: the list opened on the field. Scrolled to the content once
+        // the scroll view knows its size instead (on appear, it hasn't it yet).
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    InlineSearchField(text: $text)
+                        .id(Self.searchID)
+                    content
+                        .frame(minHeight: viewport, alignment: .top)
+                        .id(Self.contentID)
+                }
             }
-            .scrollTargetLayout()
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
+                viewport = height
+                // The first size known: the content can now be scrolled to, the field above it out of view.
+                guard height > 0, !startedOnContent, text.isEmpty else { return }
+                startedOnContent = true
+                DispatchQueue.main.async { proxy.scrollTo(Self.contentID, anchor: .top) }
+            }
         }
-        .scrollPosition(id: $position, anchor: .top)
     }
+
+    private static let searchID = "pull-down-search"
+    private static let contentID = "pull-down-content"
 }
 #endif
 
