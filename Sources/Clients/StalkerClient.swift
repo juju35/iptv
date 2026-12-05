@@ -141,44 +141,66 @@ final class StalkerClient: IPTVClient {
         }
     }
 
+    /// `get_ordered_list` pages: portals send ~14 entries a page, so a large catalogue is thousands of pages.
+    /// As on Android: `maxPages` at most, `pageRequests` asked at a time (20 pages one by one stopped at 280 titles).
+    private static let maxPages = 400
+    private static let pageRequests = 4
+
     private func vodItems(kind: MediaKind, categoryId: String?) async throws -> [MediaItem] {
         let type = kind == .movie ? "vod" : "series"
-        var items: [MediaItem] = []
-        var page = 1
-        var totalPages = 1
-        while page <= min(totalPages, 20) {
-            var extra = [URLQueryItem(name: "p", value: String(page)),
+        func page(_ number: Int) async throws -> (total: Int?, entries: [[String: Any]])? {
+            var extra = [URLQueryItem(name: "p", value: String(number)),
                          URLQueryItem(name: "sortby", value: "added")]
             if let categoryId { extra.append(URLQueryItem(name: "category", value: categoryId)) }
             let js = try await fetchJS(type: type, action: "get_ordered_list", extra: extra)
-            guard let dict = js as? [String: Any],
-                  let data = dict["data"] as? [[String: Any]] else { break }
-            if page == 1 {
-                let total = (dict["total_items"] as? Int)
-                    ?? Int("\(dict["total_items"] ?? "0")") ?? data.count
-                let perPage = max(data.count, 1)
-                totalPages = max(1, Int(ceil(Double(total) / Double(perPage))))
-            }
-            items.append(contentsOf: data.compactMap { vod in
-                guard let id = vod["id"].map({ "\($0)" }),
-                      let name = vod["name"] as? String else { return nil }
-                let cmd = vod["cmd"] as? String ?? "/media/\(id).mpg"
-                return MediaItem(
-                    id: "\(provider.id)-\(kind.rawValue)-\(id)",
-                    kind: kind,
-                    name: name,
-                    posterURL: (vod["screenshot_uri"] as? String).flatMap { self.absoluteURL($0) },
-                    // Loading everything at once passes no category: take the item's own.
-                    categoryId: vod["category_id"].map { "\($0)" } ?? categoryId,
-                    playbackRef: cmd,
-                    rating: Double("\(vod["rating_imdb"] ?? "")"),
-                    plot: vod["description"] as? String,
-                    year: vod["year"].map { "\($0)" }
-                )
-            })
-            page += 1
+            guard let dict = js as? [String: Any], let data = dict["data"] as? [[String: Any]] else { return nil }
+            let total = (dict["total_items"] as? Int) ?? Int("\(dict["total_items"] ?? "")")
+            return (total, data)
         }
+        guard let first = try await page(1), !first.entries.isEmpty else { return [] }
+        var items = first.entries.compactMap { vodItem($0, kind: kind, categoryId: categoryId) }
+        let pageCount = min(Self.maxPages,
+                            max(1, Int(ceil(Double(first.total ?? first.entries.count) / Double(first.entries.count)))))
+        guard pageCount > 1 else { return items }
+        // A few at a time, put back in the portal's order; a page that fails is left out, as on Android.
+        var pages: [Int: [MediaItem]] = [:]
+        await withTaskGroup(of: (Int, [MediaItem]).self) { group in
+            var next = 2
+            func add() {
+                guard next <= pageCount else { return }
+                let number = next
+                next += 1
+                group.addTask {
+                    let entries = (try? await page(number))?.entries ?? []
+                    return (number, entries.compactMap { self.vodItem($0, kind: kind, categoryId: categoryId) })
+                }
+            }
+            for _ in 0..<Self.pageRequests { add() }
+            for await (number, found) in group {
+                pages[number] = found
+                add()
+            }
+        }
+        for number in 2...pageCount { items += pages[number] ?? [] }
         return items
+    }
+
+    private func vodItem(_ vod: [String: Any], kind: MediaKind, categoryId: String?) -> MediaItem? {
+        guard let id = vod["id"].map({ "\($0)" }),
+              let name = vod["name"] as? String else { return nil }
+        let cmd = vod["cmd"] as? String ?? "/media/\(id).mpg"
+        return MediaItem(
+            id: "\(provider.id)-\(kind.rawValue)-\(id)",
+            kind: kind,
+            name: name,
+            posterURL: (vod["screenshot_uri"] as? String).flatMap { self.absoluteURL($0) },
+            // Loading everything at once passes no category: take the item's own.
+            categoryId: vod["category_id"].map { "\($0)" } ?? categoryId,
+            playbackRef: cmd,
+            rating: Double("\(vod["rating_imdb"] ?? "")"),
+            plot: vod["description"] as? String,
+            year: vod["year"].map { "\($0)" }
+        )
     }
 
     func seriesDetail(for item: MediaItem) async throws -> SeriesDetail {
