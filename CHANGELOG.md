@@ -5,6 +5,8 @@
 ### Fixed
 - iPhone : Films, Séries et Direct s'ouvrent bien avec la recherche hors de vue, au-dessus de la liste (la 1.16.5
   ouvrait sur le champ) ; une liste courte peut aussi la cacher.
+- CI : retrait de l'action d'ouverture d'onglet de l'Accueil, inutilisée depuis la suppression des raccourcis
+  (échec de l'analyse de code mort).
 
 ## 1.16.5
 

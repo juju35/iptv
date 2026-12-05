@@ -1,16 +1,5 @@
 import SwiftUI
 
-/// Opens another tab of the main tab view: Home's shortcuts.
-struct OpenTabAction {
-    let open: (MainTab) -> Void
-
-    func callAsFunction(_ tab: MainTab) { open(tab) }
-}
-
-extension EnvironmentValues {
-    @Entry var openTab = OpenTabAction { _ in }
-}
-
 /// Top of Home, over the icon's night sky: the app's icon and name. No shortcuts to the sections: they repeated the
 /// tab bar or the sidebar on every device (My List has its own row).
 struct HomeHeader: View {

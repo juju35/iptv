@@ -166,8 +166,6 @@ struct MainTabView: View {
                 .tag(MainTab.settings)
             #endif
         }
-        // Home's shortcuts to Movies, Series and Live TV.
-        .environment(\.openTab, OpenTabAction { tab = $0 })
         .brandTint()
         .keyboardDismissal()
         .onChange(of: tab) { left, _ in resets[left, default: 0] += 1 }
