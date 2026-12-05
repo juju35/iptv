@@ -1,10 +1,15 @@
 # Changelog
 
-## 1.16.6
+## 1.17.0
+
+### Changed
+- iPhone (Duo compris) et iPad : la recherche de Films, Séries, Direct et des filtres passe par un bouton loupe dans
+  la barre du haut. Il ouvre le champ en bas de l'écran, au-dessus du clavier, avec un bouton de fermeture, comme
+  les apps du système. Le champ reste affiché pendant une recherche, clavier rangé ; il se ferme avec ce bouton ou
+  quand le clavier part sans rien de saisi. Remplace le champ à tirer vers le bas (iPhone) et le champ toujours
+  affiché sous la barre (iPad). Mac : inchangé.
 
 ### Fixed
-- iPhone : Films, Séries et Direct s'ouvrent bien avec la recherche hors de vue, au-dessus de la liste (la 1.16.5
-  ouvrait sur le champ) ; une liste courte peut aussi la cacher.
 - CI : retrait de l'action d'ouverture d'onglet de l'Accueil, inutilisée depuis la suppression des raccourcis
   (échec de l'analyse de code mort).
 

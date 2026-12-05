@@ -92,7 +92,7 @@ struct LiveTVView: View {
             .background(SectionBackdrop())
             .tabScreenTitle(String(localized: "Live TV"))
             .providerToolbar()
-            .modifier(BrowseSearch(text: $search, pullsDown: !isWide))
+            .modifier(BrowseSearch(text: $search))
             .detailPresentation(item: $detailItem) { item in
                 MediaDetailView(item: item)
             }
@@ -167,7 +167,7 @@ struct LiveTVView: View {
 
     private func channelList(header: AnyView?) -> some View {
         ChannelList(channels: channels, highlightedID: isWide ? highlightedID : nil, onSelect: select,
-                    header: header, search: isWide ? nil : $search) { channel in
+                    header: header) { channel in
             highlighted = channel
             playError = nil
         }

@@ -1,7 +1,4 @@
 import SwiftUI
-#if os(iOS)
-import UIKit
-#endif
 
 /// Grid browser for a media kind, with category filter and search.
 struct BrowseView: View {
@@ -104,7 +101,7 @@ struct BrowseView: View {
                      chips: { CategoryChips(options: categoryOptions, selection: $selectedCategory) })
         .ignoresSafeArea(edges: .bottom)
         #else
-        SearchScroll(text: $search) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
                 posterGrid
@@ -121,7 +118,7 @@ struct BrowseView: View {
             .background(SectionBackdrop())
             .tabScreenTitle(title)
             .providerToolbar()
-            .modifier(BrowseSearch(text: $search, pullsDown: true))
+            .modifier(BrowseSearch(text: $search))
             .detailPresentation(item: $selectedItem) { item in
                 MediaDetailView(item: item)
             }
@@ -163,118 +160,133 @@ enum SearchDebounce {
     }
 }
 
-/// System search everywhere except for the iOS app running on a Mac ("Designed for iPad"),
-/// where activating `UISearchController` inside the tab view crashes in UIKit
-/// ("Accessing the focus system through UIScreen is no longer supported").
-/// That case gets a plain text field pinned above the content instead.
+/// iPhone and iPad: a magnifying glass in the toolbar opens the field at the bottom, over the keyboard, with a
+/// button to close it (like the system's apps). The iOS app running on a Mac ("Designed for iPad") gets a plain
+/// field pinned above the content: activating `UISearchController` inside the tab view crashes in UIKit there
+/// ("Accessing the focus system through UIScreen is no longer supported"). The Mac app keeps the system's search.
 struct BrowseSearch: ViewModifier {
     @Binding var text: String
-    /// The screen draws the field itself above its scrolling content on iPhone (`SearchScroll`), hidden until the
-    /// list is pulled down.
-    var pullsDown = false
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if ProcessInfo.processInfo.isiOSAppOnMac {
             content.safeAreaInset(edge: .top) { InlineSearchField(text: $text).background(Theme.background) }
-        } else if pullsDown && PullDownSearch.isActive {
-            content
         } else {
-            systemSearch(content)
+            content.modifier(ButtonSearch(text: $text))
         }
         #elseif os(tvOS)
         // Apple TV searches from its own tab (SearchView): no keyboard over every list.
         content
         #else
-        systemSearch(content)
-        #endif
-    }
-
-    private func systemSearch(_ content: Content) -> some View {
         content
-            #if os(iOS)
-            // A field under the bar, always: with the bar's title moved into the content (inline bar), the
-            // system turned the search into a magnifying glass button, twice over on iPhone Duo's side tab bar.
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))
-            #else
             .searchable(text: $text)
-            #endif
             .modifier(ClearingSearchDropsFocus(text: $text))
-    }
-}
-
-/// Whether a screen's search sits above its content, pulled down into view: iPhone (Duo included), where the system's
-/// field stayed in view since the titles moved into the content.
-@MainActor
-enum PullDownSearch {
-    static var isActive: Bool {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .phone && !ProcessInfo.processInfo.isiOSAppOnMac
-        #else
-        false
-        #endif
-    }
-}
-
-/// A screen's scroll view; on iPhone with the search field above the content, out of view until the list is pulled
-/// down (as with the large titles before), and kept in view while a search is typed.
-struct SearchScroll<Content: View>: View {
-    @Binding var text: String
-    var pullsDown = true
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        #if os(iOS)
-        if pullsDown && PullDownSearch.isActive {
-            PullDownSearchScroll(text: $text) { content }
-        } else {
-            ScrollView { content }
-        }
-        #else
-        ScrollView { content }
         #endif
     }
 }
 
 #if os(iOS)
-private struct PullDownSearchScroll<Content: View>: View {
+/// The search button and, once tapped, the bottom search bar with the keyboard. The bar stays while a search is
+/// shown (the keyboard put away); it goes with its close button, or when the keyboard goes with nothing typed.
+private struct ButtonSearch: ViewModifier {
     @Binding var text: String
-    @ViewBuilder var content: Content
-    /// The scroll view's height: the content is at least that tall, so the field can always scroll out of view.
-    @State private var viewport: CGFloat = 0
-    /// The field's height: how far the list starts scrolled, the field just above the top edge.
-    @State private var fieldHeight: CGFloat = 0
-    @State private var position = ScrollPosition(edge: .top)
-    @State private var startedOnContent = false
+    @State private var isPresented = false
+    @FocusState private var isFocused: Bool
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                InlineSearchField(text: $text)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        fieldHeight = height
-                        startOnContent()
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: open) {
+                        Image(systemName: "magnifyingglass")
                     }
-                content
-                    .frame(minHeight: viewport, alignment: .top)
+                    .accessibilityLabel("Search")
+                }
             }
-        }
-        // An offset, not an item's id: scrolling to the content's id left half the field in view under the bars.
-        .scrollPosition($position)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, height in
-            viewport = height
-            startOnContent()
-        }
+            .safeAreaInset(edge: .bottom) {
+                if isPresented {
+                    BottomSearchBar(text: $text, isFocused: $isFocused, onClose: close)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: isPresented)
+            .onChange(of: isFocused) { _, focused in
+                if !focused && text.isEmpty { isPresented = false }
+            }
     }
 
-    /// Once both sizes are known, and only then: the list opens with the field scrolled out of view.
-    private func startOnContent() {
-        guard !startedOnContent, viewport > 0, fieldHeight > 0, text.isEmpty else { return }
-        startedOnContent = true
-        DispatchQueue.main.async { position.scrollTo(y: fieldHeight) }
+    private func open() {
+        isPresented = true
+        // Once the field is in the hierarchy: focusing it in the same update did nothing.
+        DispatchQueue.main.async { isFocused = true }
+    }
+
+    private func close() {
+        text = ""
+        isFocused = false
+        isPresented = false
+    }
+}
+
+/// The field in a capsule and the round close button beside it, over the keyboard.
+private struct BottomSearchBar: View {
+    @Binding var text: String
+    var isFocused: FocusState<Bool>.Binding
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("Search", text: $text)
+                    .focused(isFocused)
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !text.isEmpty {
+                    Button { text = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: Self.height)
+            .searchBarBackground(in: .capsule)
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.title3.weight(.medium))
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .searchBarBackground(in: .circle)
+            .accessibilityLabel("Close")
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+
+    private static let height: CGFloat = 48
+}
+
+private extension View {
+    /// Liquid Glass where available, the app's surface before.
+    @ViewBuilder
+    func searchBarBackground(in shape: some Shape) -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.interactive(), in: shape)
+        } else {
+            background(Theme.surface, in: shape)
+        }
     }
 }
 #endif
+
 
 #if os(iOS)
 /// Search field that doesn't go through `UISearchController`. Its clear button also drops
@@ -313,29 +325,22 @@ private struct InlineSearchField: View {
 }
 #endif
 
+#if os(macOS)
 /// Unfocuses the search field when its clear (×) button empties it, so the keyboard
 /// doesn't come back. Backspacing the last character keeps the focus: only a jump from
-/// several characters to none counts as clearing. Needs `searchFocused` (iOS 18, macOS 15; not on tvOS).
+/// several characters to none counts as clearing.
 private struct ClearingSearchDropsFocus: ViewModifier {
     @Binding var text: String
     @FocusState private var isFocused: Bool
 
     func body(content: Content) -> some View {
-        #if os(tvOS)
-        // No searchFocused on tvOS: the search screen has its own keyboard and dismisses it itself.
         content
-        #else
-        if #available(iOS 18, macOS 15, *) {
-            content
-                .searchFocused($isFocused)
-                .onChange(of: text) { oldValue, newValue in
-                    if newValue.isEmpty && oldValue.count > 1 {
-                        isFocused = false
-                    }
+            .searchFocused($isFocused)
+            .onChange(of: text) { oldValue, newValue in
+                if newValue.isEmpty && oldValue.count > 1 {
+                    isFocused = false
                 }
-        } else {
-            content
-        }
-        #endif
+            }
     }
 }
+#endif
