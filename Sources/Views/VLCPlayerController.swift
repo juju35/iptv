@@ -48,6 +48,16 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     private(set) var didEnd = false
     @ObservationIgnored private var isStopping = false
     @ObservationIgnored private var wasSeekable = false
+    /// What plays, to open it again where it stopped when the server cuts the stream off (see `streamStopped()`).
+    @ObservationIgnored private var current: OpenedStream?
+    /// Last position and duration VLC gave, in milliseconds (VLC no longer has them once the stream has ended).
+    @ObservationIgnored private var lastTime: Int32 = 0
+    @ObservationIgnored private var lastLength: Int32 = 0
+    /// Reopenings in a row, and where the last one resumed: reset once playback goes on 30 seconds past it.
+    @ObservationIgnored private var reconnects = 0
+    @ObservationIgnored private var reconnectedAt: Int32 = 0
+    @ObservationIgnored private var reconnect = ReconnectPhase.none
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     /// 0…1 progress; only meaningful when `isSeekable`.
     var position: Float = 0
     /// Where the user is dragging the playhead (0…1): applied once they stop moving (see `scrub(to:)`).
@@ -117,6 +127,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if request.startPosition > 0 {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
+        current = OpenedStream(url: url, request: request, muted: muted)
         player.media = media
         delayApplied = false
         // The host only: Xtream stream URLs carry the account's username and password.
@@ -131,6 +142,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         isStopping = true
         startTask?.cancel()
         scrubCommit?.cancel()
+        reconnectTask?.cancel()
         guard hasPlayer else { return }
         VLCPlayerRetirement.retire(player)
     }
@@ -274,20 +286,75 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         switch state {
         case .opening, .buffering:
             isBuffering = true
+            if reconnect == .awaitingOpen { reconnect = .none }
         case .playing, .paused, .esAdded:
             isBuffering = false
+            if reconnect == .awaitingOpen { reconnect = .none }
             syncTracks()
         case .error:
+            guard reconnect != .waiting else { break }
+            reconnect = .none
             isBuffering = false
             errorMessage = String(localized: "VLC could not open this stream.")
         case .ended, .stopped:
-            isBuffering = false
             // Only a movie or episode that played (live streams have no end to go on from).
-            if !isStopping, wasSeekable { didEnd = true }
+            guard !isStopping, !didEnd, reconnect == .none else { break }
+            isBuffering = false
+            if wasSeekable { streamStopped() }
         @unknown default:
             break
         }
     }
+
+    /// Where a reopening is: waiting before opening the stream again, then until VLC opens it (the old stream's
+    /// stop events, which come in between, are not the new one ending).
+    private enum ReconnectPhase { case none, waiting, awaitingOpen }
+
+    private struct OpenedStream {
+        let url: URL
+        let request: PlaybackRequest
+        let muted: Bool
+    }
+
+    /// The stream stopped by itself. IPTV servers often close the connection partway through a file (connection
+    /// limit, timeout): VLC then reports the end of the stream, which only means the episode ended (and the next
+    /// one starts) if it stopped at its end. Otherwise it is opened again where it stopped, a few times in a row.
+    private func streamStopped() {
+        let remaining = lastLength > 0 ? lastLength - lastTime : nil
+        if let remaining, remaining <= Self.endTolerance {
+            didEnd = true
+            return
+        }
+        guard reconnects < Self.maxReconnects, let current else {
+            // No duration to tell: after reopening it several times, it is taken as its end.
+            if remaining == nil {
+                didEnd = true
+            } else {
+                errorMessage = String(localized: "The stream was interrupted.")
+            }
+            return
+        }
+        reconnects += 1
+        reconnectedAt = lastTime
+        reconnect = .waiting
+        isBuffering = true
+        var request = current.request
+        request.startPosition = Double(max(lastTime - 2000, 0)) / 1000
+        let attempt = reconnects
+        debugLog("[VLC] stream stopped at \(lastTime / 1000)s of \(lastLength / 1000)s, reopening (\(attempt))")
+        reconnectTask = Task { [weak self] in
+            guard let self else { return }
+            player.stop()
+            try? await Task.sleep(for: .seconds(attempt))
+            guard !Task.isCancelled, !isStopping else { return }
+            reconnect = .awaitingOpen
+            play(current.url, request: request, muted: current.muted)
+        }
+    }
+
+    /// Within this much of its duration, a stream that stops has played to its end (milliseconds).
+    private static let endTolerance: Int32 = 60_000
+    private static let maxReconnects = 3
 
     private func syncTime() {
         isBuffering = false
@@ -295,6 +362,9 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         if !hasVideo, player.hasVideoOut { hasVideo = true }
         if player.isSeekable {
             wasSeekable = true
+            lastTime = player.time.intValue
+            if let length = player.media?.length.intValue, length > 0 { lastLength = length }
+            if reconnects > 0, lastTime - reconnectedAt > 30_000 { reconnects = 0 }
             position = player.position
             elapsedText = player.time.stringValue
             remainingText = player.remainingTime?.stringValue ?? "--:--"
