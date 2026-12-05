@@ -357,9 +357,14 @@ extension AppStore {
             ContentTags.language(of: item.name) ?? item.categoryId.flatMap { categoryLanguage[$0] }
         }
 
-        let allItems = catalog.liveItems + catalog.movieItems + catalog.seriesItems
+        // Once each, as on Android: panels list a stream twice now and then (once per list), and the copy from a
+        // visible list brought a hidden list's item back into "All" and the search.
+        let (catalogLive, catalogMovies, catalogSeries) = (Self.firstOfEach(catalog.liveItems),
+                                                          Self.firstOfEach(catalog.movieItems),
+                                                          Self.firstOfEach(catalog.seriesItems))
+        let allItems = catalogLive + catalogMovies + catalogSeries
         languageOptions = ContentTags.options(allItems.compactMap(language(of:)))
-        qualityOptions = ContentTags.options(catalog.liveItems.compactMap { ContentTags.quality(of: $0.name) })
+        qualityOptions = ContentTags.options(catalogLive.compactMap { ContentTags.quality(of: $0.name) })
 
         let removals = listNameRemovals
         let cleans = cleansListNames
@@ -376,7 +381,8 @@ extension AppStore {
         func isHiddenList(_ kind: MediaKind, _ categoryId: String) -> Bool {
             hiddenLists.contains(CategoryListOption.key(provider: provider, kind: kind, category: categoryId))
         }
-        updateListOptions(provider: provider, displayName: displayName)
+        updateListOptions(provider: provider, displayName: displayName,
+                          items: [.live: catalogLive, .movie: catalogMovies, .series: catalogSeries])
 
         let (hiddenLanguages, hiddenQualities) = (self.hiddenLanguages, self.hiddenQualities)
         let hidesTest = hidesTestChannels
@@ -413,16 +419,17 @@ extension AppStore {
             .map(displayed)
         seriesCategories = catalog.seriesCategories.filter { isVisible($0) && !isHiddenList(.series, $0.id) }
             .map(displayed)
-        liveItems = catalog.liveItems.filter(isVisible)
-        movieItems = catalog.movieItems.filter(isVisible)
-        seriesItems = catalog.seriesItems.filter(isVisible)
+        liveItems = catalogLive.filter(isVisible)
+        movieItems = catalogMovies.filter(isVisible)
+        seriesItems = catalogSeries.filter(isVisible)
         visibleItemsById = Dictionary((liveItems + movieItems + seriesItems).map { ($0.id, $0) },
                                       uniquingKeysWith: { first, _ in first })
         hiddenItemIds = Set(allItems.filter { visibleItemsById[$0.id] == nil }.map(\.id))
     }
 
     /// The lists offered in Settings, with their item counts.
-    private func updateListOptions(provider: Provider.ID?, displayName: (String) -> String) {
+    private func updateListOptions(provider: Provider.ID?, displayName: (String) -> String,
+                                   items: [MediaKind: [MediaItem]]) {
         func options(_ kind: MediaKind, _ categories: [ContentCategory], _ items: [MediaItem])
             -> [CategoryListOption] {
             let counts = Dictionary(items.flatMap(\.categoryIds).map { ($0, 1) }, uniquingKeysWith: +)
@@ -432,10 +439,17 @@ extension AppStore {
             }
         }
         listOptions = [
-            .live: options(.live, catalog.liveCategories, catalog.liveItems),
-            .movie: options(.movie, catalog.movieCategories, catalog.movieItems),
-            .series: options(.series, catalog.seriesCategories, catalog.seriesItems),
+            .live: options(.live, catalog.liveCategories, items[.live] ?? []),
+            .movie: options(.movie, catalog.movieCategories, items[.movie] ?? []),
+            .series: options(.series, catalog.seriesCategories, items[.series] ?? []),
         ]
+    }
+
+    /// The first entry of each id, in the provider's order.
+    static func firstOfEach(_ items: [MediaItem]) -> [MediaItem] {
+        var seen = Set<String>()
+        seen.reserveCapacity(items.count)
+        return items.filter { seen.insert($0.id).inserted }
     }
 
     // MARK: - Favorites

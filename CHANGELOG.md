@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.1
+
+### Fixed
+- Listes masquées : « Tout » et la recherche ne montrent plus leurs éléments. Un flux que le fournisseur liste deux
+  fois (une fois par liste) n'est plus gardé qu'une fois, sa première entrée, comme sur Android : la copie d'une
+  liste visible ne ramène plus un élément d'une liste masquée.
+
 ## 1.15.0
 
 ### Added
