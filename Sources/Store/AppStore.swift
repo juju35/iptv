@@ -463,27 +463,6 @@ extension AppStore {
         return unique
     }
 
-    /// Each id once, where the provider first lists it, with the lists of all its entries: an item listed again
-    /// in another list belongs to both, so hiding either one hides it. One pass; an item is only copied when it
-    /// comes again with a list it isn't in yet.
-    static func mergingDuplicates(_ items: [MediaItem]) -> [MediaItem] {
-        var merged: [MediaItem] = []
-        merged.reserveCapacity(items.count)
-        var position: [String: Int] = [:]
-        position.reserveCapacity(items.count)
-        for item in items {
-            guard let index = position[item.id] else {
-                position[item.id] = merged.count
-                merged.append(item)
-                continue
-            }
-            let known = merged[index].categoryIds
-            let added = item.categoryIds.filter { !known.contains($0) }
-            if !added.isEmpty { merged[index].otherCategoryIds = (merged[index].otherCategoryIds ?? []) + added }
-        }
-        return merged
-    }
-
     // MARK: - Favorites
 
     func isFavorite(_ item: MediaItem) -> Bool {
