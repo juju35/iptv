@@ -58,6 +58,16 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     @ObservationIgnored private var reconnectedAt: Int32 = 0
     @ObservationIgnored private var reconnect = ReconnectPhase.none
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    /// Live channels: when the picture last moved on, the watchdog that reopens a channel frozen for
+    /// `liveStallTimeout`, and the reopenings in a row (reset once the channel plays on 30 seconds).
+    @ObservationIgnored private var lastProgressAt = ContinuousClock.now
+    @ObservationIgnored private var liveWatchdog: Task<Void, Never>?
+    @ObservationIgnored private var liveReconnects = 0
+    @ObservationIgnored private var liveReconnectedAt = ContinuousClock.now
+    /// The channel played at some point: one that fails to open at all is an error straight away, not reopened.
+    @ObservationIgnored private var hasPlayed = false
+    /// Paused from the controls: a paused channel isn't frozen.
+    @ObservationIgnored private var pausedByUser = false
     /// 0…1 progress; only meaningful when `isSeekable`.
     var position: Float = 0
     /// Where the user is dragging the playhead (0…1): applied once they stop moving (see `scrub(to:)`).
@@ -128,6 +138,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
         current = OpenedStream(url: url, request: request, muted: muted)
+        lastProgressAt = .now
+        if request.channel != nil { watchLiveStream() }
         player.media = media
         delayApplied = false
         // The host only: Xtream stream URLs carry the account's username and password.
@@ -143,6 +155,7 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
         startTask?.cancel()
         scrubCommit?.cancel()
         reconnectTask?.cancel()
+        liveWatchdog?.cancel()
         guard hasPlayer else { return }
         VLCPlayerRetirement.retire(player)
     }
@@ -154,6 +167,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     }
 
     func togglePlayPause() {
+        pausedByUser = player.isPlaying
+        lastProgressAt = .now
         if player.isPlaying { player.pause() } else { player.play() }
     }
 
@@ -292,15 +307,11 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             if reconnect == .awaitingOpen { reconnect = .none }
             syncTracks()
         case .error:
-            guard reconnect != .waiting else { break }
-            reconnect = .none
-            isBuffering = false
-            errorMessage = String(localized: "VLC could not open this stream.")
+            streamFailed()
         case .ended, .stopped:
-            // Only a movie or episode that played (live streams have no end to go on from).
             guard !isStopping, !didEnd, reconnect == .none else { break }
             isBuffering = false
-            if wasSeekable { streamStopped() }
+            streamEnded()
         @unknown default:
             break
         }
@@ -358,6 +369,9 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
 
     private func syncTime() {
         isBuffering = false
+        lastProgressAt = .now
+        hasPlayed = true
+        if liveReconnects > 0, ContinuousClock.now - liveReconnectedAt > .seconds(30) { liveReconnects = 0 }
         enforceSubtitlesOff()
         if !hasVideo, player.hasVideoOut { hasVideo = true }
         if player.isSeekable {
@@ -373,6 +387,81 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             remainingText = ""
         }
     }
+}
+
+// MARK: - Interruptions
+
+extension VLCPlayerController {
+    /// VLC couldn't open or go on with the stream: a live channel that played is opened again.
+    private func streamFailed() {
+        guard reconnect != .waiting else { return }
+        reconnect = .none
+        if isLive, hasPlayed, !isStopping {
+            liveStalled("failed")
+            return
+        }
+        isBuffering = false
+        errorMessage = String(localized: "VLC could not open this stream.")
+    }
+
+    /// The stream ended by itself: a movie or episode goes on where it stopped, a live channel that played is
+    /// opened again.
+    private func streamEnded() {
+        if wasSeekable {
+            streamStopped()
+        } else if isLive, hasPlayed {
+            liveStalled("ended")
+        }
+    }
+
+    private var isLive: Bool { current?.request.channel != nil && !wasSeekable }
+
+    /// Live channels: checks every second that the picture moves on. Frozen for a moment, the spinner shows;
+    /// frozen for `liveStallTimeout` (VLC still says it plays, or keeps buffering), the channel is opened again.
+    private func watchLiveStream() {
+        liveWatchdog?.cancel()
+        liveWatchdog = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                guard !isStopping, !pausedByUser, reconnect == .none, errorMessage == nil else { continue }
+                let frozen = ContinuousClock.now - lastProgressAt
+                if frozen > Self.liveStallTimeout {
+                    liveStalled("froze")
+                } else if frozen > .seconds(3), !isBuffering {
+                    isBuffering = true
+                }
+            }
+        }
+    }
+
+    /// A live channel froze, ended or failed: opened again from now, a few times in a row before giving up.
+    private func liveStalled(_ reason: String) {
+        guard let current, !isStopping, reconnect == .none else { return }
+        guard liveReconnects < Self.maxLiveReconnects else {
+            isBuffering = false
+            errorMessage = String(localized: "The stream was interrupted.")
+            return
+        }
+        liveReconnects += 1
+        liveReconnectedAt = .now
+        reconnect = .waiting
+        isBuffering = true
+        let attempt = liveReconnects
+        debugLog("[VLC] live stream \(reason), reopening (\(attempt))")
+        reconnectTask = Task { [weak self] in
+            guard let self else { return }
+            player.stop()
+            try? await Task.sleep(for: .seconds(min(attempt, 3)))
+            guard !Task.isCancelled, !isStopping else { return }
+            reconnect = .awaitingOpen
+            play(current.url, request: current.request, muted: current.muted)
+        }
+    }
+
+    /// Without the picture moving on for this long, a live channel is taken as frozen (the buffer is 3 seconds).
+    private static let liveStallTimeout = Duration.seconds(10)
+    private static let maxLiveReconnects = 5
 }
 
 /// VLC players on their way out: each one is stopped, then kept until VLC has stopped it (its decoding and

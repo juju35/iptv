@@ -10,8 +10,6 @@ struct ChannelList: View {
     /// Scrolls with the channels (the category chips on iPhone): the page's root stays the scroll view, which
     /// the navigation bar needs to show its search field.
     var header: AnyView?
-    /// iPhone: the search field to pull down above the list (`SearchScroll`); nil where the system's field is used.
-    var search: Binding<String>?
     /// Apple TV: the channel the focus rests on, once it stops moving.
     var onFocusRest: (MediaItem) -> Void = { _ in } // swiftlint:disable:this unused_declaration
 
@@ -25,7 +23,7 @@ struct ChannelList: View {
     }
 
     private var list: some View {
-        SearchScroll(text: search ?? .constant(""), pullsDown: search != nil) {
+        ScrollView {
             VStack(spacing: 0) {
                 header
                 LazyVStack(spacing: 4) {

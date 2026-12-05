@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.17.0
+
+### Changed
+- iPhone (Duo compris) et iPad : la recherche de Films, Séries, Direct et des filtres passe par un bouton loupe dans
+  la barre du haut. Il ouvre le champ en bas de l'écran, au-dessus du clavier, avec un bouton de fermeture, comme
+  les apps du système. Le champ reste affiché pendant une recherche, clavier rangé ; il se ferme avec ce bouton ou
+  quand le clavier part sans rien de saisi. Remplace le champ à tirer vers le bas (iPhone) et le champ toujours
+  affiché sous la barre (iPad). Mac : inchangé.
+
+### Fixed
+- Direct (iPhone, iPad, Apple TV) : une chaîne qui se fige se relance d'elle-même. Sans image qui avance pendant
+  10 s, ou si le flux s'arrête ou tombe en erreur après avoir joué, la chaîne est rouverte (5 fois de suite au plus
+  avant d'afficher l'erreur) ; le chargement s'affiche dès 3 s de gel.
+- CI : retrait de l'action d'ouverture d'onglet de l'Accueil, inutilisée depuis la suppression des raccourcis
+  (échec de l'analyse de code mort).
+
 ## 1.16.5
 
 ### Fixed
