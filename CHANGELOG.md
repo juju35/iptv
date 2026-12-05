@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.2
+
+### Fixed
+- Avertissements de compilation : la détection du gel des directs lit les statistiques de VLC par `statistics`
+  au lieu des compteurs dépréciés.
+
 ## 1.17.1
 
 ### Fixed

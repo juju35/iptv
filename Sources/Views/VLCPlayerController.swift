@@ -439,8 +439,8 @@ extension VLCPlayerController {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
-                let media = player.media
-                let decoded = Int64(media?.numberOfDisplayedPictures ?? 0) + Int64(media?.numberOfDecodedAudioBlocks ?? 0)
+                let stats = player.media?.statistics
+                let decoded = Int64(stats?.displayedPictures ?? 0) + Int64(stats?.decodedAudio ?? 0)
                 let verdict = stall.tick(decoded: decoded, hasPlayed: hasPlayed)
                 guard !isStopping, !pausedByUser, !reopensOnResume, reconnect == .none, errorMessage == nil
                 else { continue }
