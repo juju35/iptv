@@ -209,22 +209,24 @@ private struct ButtonSearch: ViewModifier {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.snappy, value: isPresented)
             .onChange(of: isFocused) { _, focused in
-                if !focused && text.isEmpty { isPresented = false }
+                if !focused && text.isEmpty { withAnimation(.snappy) { isPresented = false } }
             }
     }
 
+    /// Shows the bar, which takes the focus once in place (`BottomSearchBar`); already shown, focuses it again.
     private func open() {
-        isPresented = true
-        // Once the field is in the hierarchy: focusing it in the same update did nothing.
-        DispatchQueue.main.async { isFocused = true }
+        if isPresented {
+            isFocused = true
+        } else {
+            withAnimation(.snappy) { isPresented = true }
+        }
     }
 
     private func close() {
         text = ""
         isFocused = false
-        isPresented = false
+        withAnimation(.snappy) { isPresented = false }
     }
 }
 
@@ -265,10 +267,12 @@ private struct BottomSearchBar: View {
             }
             .buttonStyle(.plain)
             .searchBarBackground(in: .circle)
-            .accessibilityLabel("Close")
+            .accessibilityLabel("Close search")
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        // In place: focusing the field while the bar was still being inserted did nothing.
+        .onAppear { isFocused.wrappedValue = true }
     }
 
     private static let height: CGFloat = 48

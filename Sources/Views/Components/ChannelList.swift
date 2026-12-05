@@ -7,8 +7,8 @@ struct ChannelList: View {
     /// The channel shown in the info panel, marked in the list (large screens).
     let highlightedID: String?
     let onSelect: (MediaItem) -> Void
-    /// Scrolls with the channels (the category chips on iPhone): the page's root stays the scroll view, which
-    /// the navigation bar needs to show its search field.
+    /// Scrolls with the channels (the category chips on iPhone): the page's root stays the scroll view, which the
+    /// Mac's search field in the toolbar needs.
     var header: AnyView?
     /// Apple TV: the channel the focus rests on, once it stops moving.
     var onFocusRest: (MediaItem) -> Void = { _ in } // swiftlint:disable:this unused_declaration
