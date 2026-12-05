@@ -1,7 +1,6 @@
 import AVFoundation
 import Observation
 
-
 /// Owns the AVPlayer and reports loading failures so they are visible to the user.
 @MainActor
 @Observable
