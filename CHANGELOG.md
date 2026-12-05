@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.2
+
+### Fixed
+- Stalker : les films et séries ne s'arrêtent plus aux 280 premiers (20 pages). Comme sur Android, jusqu'à 400 pages
+  (environ 5 600 titres par type), demandées 4 à la fois pour que le chargement reste rapide.
+
 ## 1.15.0
 
 ### Added
