@@ -58,16 +58,15 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     @ObservationIgnored private var reconnectedAt: Int32 = 0
     @ObservationIgnored private var reconnect = ReconnectPhase.none
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
-    /// Live channels: when the picture last moved on, the watchdog that reopens a channel frozen for
-    /// `liveStallTimeout`, and the reopenings in a row (reset once the channel plays on 30 seconds).
-    @ObservationIgnored private var lastProgressAt = ContinuousClock.now
+    /// Live channels: the watchdog that reopens a frozen channel, and what it goes by.
     @ObservationIgnored private var liveWatchdog: Task<Void, Never>?
-    @ObservationIgnored private var liveReconnects = 0
-    @ObservationIgnored private var liveReconnectedAt = ContinuousClock.now
+    @ObservationIgnored private var stall = LiveStallDetector()
     /// The channel played at some point: one that fails to open at all is an error straight away, not reopened.
     @ObservationIgnored private var hasPlayed = false
-    /// Paused from the controls: a paused channel isn't frozen.
+    /// Paused from the controls: a paused channel isn't frozen. A channel the server dropped while paused is opened
+    /// again when the user resumes it, not before.
     @ObservationIgnored private var pausedByUser = false
+    @ObservationIgnored private var reopensOnResume = false
     /// 0…1 progress; only meaningful when `isSeekable`.
     var position: Float = 0
     /// Where the user is dragging the playhead (0…1): applied once they stop moving (see `scrub(to:)`).
@@ -138,7 +137,9 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
             media.addOption(":start-time=\(Int(request.startPosition))")
         }
         current = OpenedStream(url: url, request: request, muted: muted)
-        lastProgressAt = .now
+        stall.streamOpened()
+        pausedByUser = false
+        reopensOnResume = false
         if request.channel != nil { watchLiveStream() }
         player.media = media
         delayApplied = false
@@ -167,8 +168,12 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
     }
 
     func togglePlayPause() {
+        stall.progressed()
+        if reopensOnResume, let current {
+            play(current.url, request: current.request, muted: current.muted)
+            return
+        }
         pausedByUser = player.isPlaying
-        lastProgressAt = .now
         if player.isPlaying { player.pause() } else { player.play() }
     }
 
@@ -369,9 +374,8 @@ final class VLCPlayerController: NSObject, VLCMediaPlayerDelegate {
 
     private func syncTime() {
         isBuffering = false
-        lastProgressAt = .now
+        stall.progressed()
         hasPlayed = true
-        if liveReconnects > 0, ContinuousClock.now - liveReconnectedAt > .seconds(30) { liveReconnects = 0 }
         enforceSubtitlesOff()
         if !hasVideo, player.hasVideoOut { hasVideo = true }
         if player.isSeekable {
@@ -397,7 +401,7 @@ extension VLCPlayerController {
         guard reconnect != .waiting else { return }
         reconnect = .none
         if isLive, hasPlayed, !isStopping {
-            liveStalled("failed")
+            liveInterrupted("failed")
             return
         }
         isBuffering = false
@@ -410,8 +414,19 @@ extension VLCPlayerController {
         if wasSeekable {
             streamStopped()
         } else if isLive, hasPlayed {
-            liveStalled("ended")
+            liveInterrupted("ended")
         }
+    }
+
+    /// A live channel that played ended or failed: opened again, or once resumed if the user had paused it (servers
+    /// drop paused connections).
+    private func liveInterrupted(_ reason: String) {
+        guard !pausedByUser else {
+            reopensOnResume = true
+            isBuffering = false
+            return
+        }
+        liveStalled(reason)
     }
 
     private var isLive: Bool { current?.request.channel != nil && !wasSeekable }
@@ -424,12 +439,16 @@ extension VLCPlayerController {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !Task.isCancelled else { return }
-                guard !isStopping, !pausedByUser, reconnect == .none, errorMessage == nil else { continue }
-                let frozen = ContinuousClock.now - lastProgressAt
-                if frozen > Self.liveStallTimeout {
-                    liveStalled("froze")
-                } else if frozen > .seconds(3), !isBuffering {
-                    isBuffering = true
+                let media = player.media
+                let decoded = Int64(media?.numberOfDisplayedPictures ?? 0) + Int64(media?.numberOfDecodedAudioBlocks ?? 0)
+                let verdict = stall.tick(decoded: decoded, hasPlayed: hasPlayed)
+                guard !isStopping, !pausedByUser, !reopensOnResume, reconnect == .none, errorMessage == nil
+                else { continue }
+                switch verdict {
+                case .frozen: liveStalled("froze")
+                case .slow: isBuffering = true
+                case .moving: if isBuffering, player.isPlaying { isBuffering = false }
+                case .waiting: break
                 }
             }
         }
@@ -438,16 +457,13 @@ extension VLCPlayerController {
     /// A live channel froze, ended or failed: opened again from now, a few times in a row before giving up.
     private func liveStalled(_ reason: String) {
         guard let current, !isStopping, reconnect == .none else { return }
-        guard liveReconnects < Self.maxLiveReconnects else {
+        guard let attempt = stall.nextReopening() else {
             isBuffering = false
             errorMessage = String(localized: "The stream was interrupted.")
             return
         }
-        liveReconnects += 1
-        liveReconnectedAt = .now
         reconnect = .waiting
         isBuffering = true
-        let attempt = liveReconnects
         debugLog("[VLC] live stream \(reason), reopening (\(attempt))")
         reconnectTask = Task { [weak self] in
             guard let self else { return }
@@ -456,41 +472,6 @@ extension VLCPlayerController {
             guard !Task.isCancelled, !isStopping else { return }
             reconnect = .awaitingOpen
             play(current.url, request: current.request, muted: current.muted)
-        }
-    }
-
-    /// Without the picture moving on for this long, a live channel is taken as frozen (the buffer is 3 seconds).
-    private static let liveStallTimeout = Duration.seconds(10)
-    private static let maxLiveReconnects = 5
-}
-
-/// VLC players on their way out: each one is stopped, then kept until VLC has stopped it (its decoding and
-/// network threads still use it, and its drawable, until then), and only then let go.
-@MainActor
-enum VLCPlayerRetirement {
-    private static var retiring: [ObjectIdentifier: VLCMediaPlayer] = [:]
-
-    static func retire(_ player: VLCMediaPlayer) {
-        let key = ObjectIdentifier(player)
-        guard retiring[key] == nil else { return }
-        // The controller going away no longer hears about it.
-        player.delegate = nil
-        retiring[key] = player
-        player.stop()
-        Task { @MainActor in
-            // A stream that won't let go is released after ten seconds anyway.
-            for _ in 0..<40 where !isStopped(player) {
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-            player.drawable = nil
-            retiring[key] = nil
-        }
-    }
-
-    private static func isStopped(_ player: VLCMediaPlayer) -> Bool {
-        switch player.state {
-        case .stopped, .ended, .error: true
-        default: !player.isPlaying && player.media == nil
         }
     }
 }

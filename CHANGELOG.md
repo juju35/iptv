@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.17.1
+
+### Fixed
+- Direct : une chaîne mise en pause que le serveur coupe ne repart plus toute seule ; elle se rouvre à la reprise, et
+  la détection du gel fonctionne de nouveau ensuite.
+- Direct : une chaîne lente à s'ouvrir a 25 s avant d'être relancée (10 s une fois qu'elle a joué), au lieu d'être
+  relancée en boucle puis affichée en erreur.
+- Direct : le gel se juge aussi aux images affichées et au son décodé, pour les flux dont l'horloge n'avance pas ;
+  plus de relance au retour au premier plan.
+- Recherche (iPhone, iPad) : le clavier sort à coup sûr à l'ouverture du champ, seule la barre s'anime, et le bouton
+  de fermeture est annoncé « Fermer la recherche » par VoiceOver.
+
 ## 1.17.0
 
 ### Changed
