@@ -1,10 +1,28 @@
 # Changelog
 
-## 1.15.2
+## 1.16.2
 
 ### Fixed
 - Stalker : les films et séries ne s'arrêtent plus aux 280 premiers (20 pages). Comme sur Android, jusqu'à 400 pages
   (environ 5 600 titres par type), demandées 4 à la fois pour que le chargement reste rapide.
+
+## 1.16.1
+
+### Fixed
+- Listes masquées : « Tout » et la recherche ne montrent plus leurs éléments (ex. films italiens dans « Tout » avec
+  la liste des films italiens masquée). Un flux que le fournisseur liste une fois par liste n'est plus gardé qu'une
+  fois, avec toutes ses listes : il est masqué dès que l'une d'elles l'est.
+
+## 1.16.0
+
+### Changed
+- Barre d'onglets, barre latérale (iPad, iPhone Duo, Mac) et raccourcis de l'Accueil : des symboles nets (maison,
+  film, écran, télévision, engrenage) à la place des logos-constellation, illisibles à cette taille.
+- Logos de section à côté des titres : traits deux fois plus épais, sans les petites étoiles de fond.
+
+### Fixed
+- iPhone : la recherche de Films, Séries et Direct se cache de nouveau sous la barre et apparaît en tirant la
+  liste vers le bas ; elle reste affichée sur iPad.
 
 ## 1.15.0
 
