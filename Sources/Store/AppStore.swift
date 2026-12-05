@@ -62,7 +62,7 @@ final class AppStore: ObservableObject {
     }
     /// `catalog`'s items once each (see `mergingDuplicates`), worked out once per catalog rather than at every
     /// filter change.
-    private var uniqueItems: (live: [MediaItem], movies: [MediaItem], series: [MediaItem])?
+    private var uniqueItems: [MediaKind: [MediaItem]]?
     /// Provider `catalog` belongs to, so switching providers doesn't show the previous lists.
     private var catalogProviderID: Provider.ID?
     /// When the shown lists were fetched from the provider (from the cache or just now).
@@ -362,15 +362,8 @@ extension AppStore {
             ContentTags.language(of: item.name) ?? item.categoryId.flatMap { categoryLanguage[$0] }
         }
 
-        // Once each: panels list a stream again for each of its lists, and the copy from a visible list brought a
-        // hidden list's item back into "All" and the search. Its lists are merged, so it is hidden with any of them.
-        if uniqueItems == nil {
-            uniqueItems = (live: Self.mergingDuplicates(catalog.liveItems),
-                           movies: Self.mergingDuplicates(catalog.movieItems),
-                           series: Self.mergingDuplicates(catalog.seriesItems))
-        }
-        let (catalogLive, catalogMovies, catalogSeries) = (uniqueItems?.live ?? [], uniqueItems?.movies ?? [],
-                                                          uniqueItems?.series ?? [])
+        let unique = uniqueCatalogItems()
+        let (catalogLive, catalogMovies, catalogSeries) = (unique[.live] ?? [], unique[.movie] ?? [], unique[.series] ?? [])
         let allItems = catalogLive + catalogMovies + catalogSeries
         languageOptions = ContentTags.options(allItems.compactMap(language(of:)))
         qualityOptions = ContentTags.options(catalogLive.compactMap { ContentTags.quality(of: $0.name) })
@@ -390,8 +383,7 @@ extension AppStore {
         func isHiddenList(_ kind: MediaKind, _ categoryId: String) -> Bool {
             hiddenLists.contains(CategoryListOption.key(provider: provider, kind: kind, category: categoryId))
         }
-        updateListOptions(provider: provider, displayName: displayName,
-                          items: [.live: catalogLive, .movie: catalogMovies, .series: catalogSeries])
+        updateListOptions(provider: provider, displayName: displayName, items: unique)
 
         let (hiddenLanguages, hiddenQualities) = (self.hiddenLanguages, self.hiddenQualities)
         let hidesTest = hidesTestChannels
@@ -431,6 +423,11 @@ extension AppStore {
         liveItems = catalogLive.filter(isVisible)
         movieItems = catalogMovies.filter(isVisible)
         seriesItems = catalogSeries.filter(isVisible)
+        updateVisibleIds(allItems: allItems)
+    }
+
+    /// Visible items by id, and the loaded ones the filters hide, for Continue Watching and favorites.
+    private func updateVisibleIds(allItems: [MediaItem]) {
         visibleItemsById = Dictionary((liveItems + movieItems + seriesItems).map { ($0.id, $0) },
                                       uniquingKeysWith: { first, _ in first })
         hiddenItemIds = Set(allItems.filter { visibleItemsById[$0.id] == nil }.map(\.id))
@@ -452,6 +449,18 @@ extension AppStore {
             .movie: options(.movie, catalog.movieCategories, items[.movie] ?? []),
             .series: options(.series, catalog.seriesCategories, items[.series] ?? []),
         ]
+    }
+
+    /// `catalog`'s items once each, by kind. Panels list a stream again for each of its lists, and the copy from a
+    /// visible list brought a hidden list's item back into "All" and the search: its lists are merged, so it is
+    /// hidden with any of them.
+    private func uniqueCatalogItems() -> [MediaKind: [MediaItem]] {
+        if let uniqueItems { return uniqueItems }
+        let unique: [MediaKind: [MediaItem]] = [.live: Self.mergingDuplicates(catalog.liveItems),
+                                                .movie: Self.mergingDuplicates(catalog.movieItems),
+                                                .series: Self.mergingDuplicates(catalog.seriesItems)]
+        uniqueItems = unique
+        return unique
     }
 
     /// Each id once, where the provider first lists it, with the lists of all its entries: an item listed again
