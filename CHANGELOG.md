@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.5
+
+### Fixed
+- iPhone (Duo compris) : la recherche de Films, Séries et Direct est de nouveau cachée au-dessus de la liste et
+  apparaît en la tirant vers le bas ; elle reste affichée pendant une recherche. La 1.16.0 ne suffisait pas : le
+  champ du système restait visible depuis que les titres sont dans le contenu. iPad et Mac : inchangé, toujours
+  affichée.
+
 ## 1.16.4
 
 ### Fixed
